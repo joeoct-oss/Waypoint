@@ -35,12 +35,12 @@ ROOT = Path(__file__).resolve().parent.parent
 LIST = ROOT / ".github" / "allowed-actions.txt"
 FOLDERS = [ROOT / ".github" / "workflows", ROOT / ".github" / "actions"]
 # A step's or a job's `uses:`, quoted or not, with any comment after it.
-USES = re.compile(r"""^\s*(?:-\s+)?uses:\s*["']?([^"'\s#]+)""", re.M)
-# `owner/*`, or `owner/repo@ref` with an optional path after the repo; the ref may be `*`.
+USES = re.compile(r"""^\s*(?:-\s+)?uses:\s*["']?([^"'\s#]+)""", re.MULTILINE)
 # A key whose value is a block scalar (`run: |`, `script: >-`): the lines under it are text.
 BLOCK = re.compile(r"^(\s*)(?:-\s+)?[\w.-]+:\s*[|>][-+0-9]*\s*(?:#.*)?$")
 # The organisation's own actions, which its setting allows without a list entry.
 OWNER = "joeoct-oss"
+# `owner/*`, or `owner/repo@ref` with an optional path after the repo; the ref may be `*`.
 ENTRY = re.compile(r"^[\w.-]+/(?:\*|[\w.-]+(?:/[\w.*/-]+)?@\S+)$")
 
 
