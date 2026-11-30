@@ -154,8 +154,9 @@ COMMANDS = {
     # A merge commit only (2026-11-30: every pull request lands as one, so its signed commits
     # stay main's history), with or without --auto. --subject sets the merge commit's title, the
     # pull request title followed by "(#<number>)", in place of GitHub's "Merge pull request #n
-    # from <branch>"; its body stays GitHub's. No --delete-branch here: the head could be the pushed branch this run deletes, and the
-    # repo deletes a merged head itself; a branch is deleted through gh api, which is checked.
+    # from <branch>"; its body stays GitHub's. No --delete-branch here: the head could be the
+    # pushed branch this run deletes, and the repo deletes a merged head itself; a branch is
+    # deleted through gh api, which is checked.
     ("pr", "merge"): (
         [ISSUE_NUMBER],
         {
