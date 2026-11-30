@@ -339,7 +339,7 @@ def check_keys(path, kind, fields):
 def check_head(path, fields):
     """A pull request's head must be a work branch: never main, a release, publish/ or claude/."""
     head = fields["head"]
-    if not WORK_BRANCH.match(head) or TOOL_PREFIX.match(head):
+    if not WORK_BRANCH.match(head) or TOOL_PREFIX.match(head) or head.startswith("release/"):
         raise PublishError(
             f"{path} head {head!r} isn't a work branch named by the branch rule, <type>/<issue number>-<plain words>"
         )
@@ -415,6 +415,27 @@ def input_files(words):
     """The --input files of a checked gh api command."""
     parts = api_parts(words)
     return parts[2] if parts else []
+
+
+def file_mode_errors(entries):
+    """Every file in the text commit's folder must be a plain file, never a link: gh reads an
+    --input file from the working tree, so a link would send a file of the runner's instead.
+    entries are the (mode, path) pairs git ls-tree lists."""
+    return [
+        f"{path} isn't a plain file (mode {mode}); the folder holds only plain text files"
+        for mode, path in entries
+        if mode not in ("100644", "100755")
+    ]
+
+
+def file_modes(commit, paths):
+    """The (mode, path) of each of paths in commit's tree."""
+    entries = []
+    for line in git("ls-tree", "-z", commit, "--", *paths).split("\0"):
+        if line:
+            meta, path = line.split("\t", 1)
+            entries.append((meta.split()[0], path))
+    return entries
 
 
 def input_file_errors(commands, published_paths):
@@ -561,6 +582,10 @@ def is_ancestor(older, newer):
         check=False,
         capture_output=True,
     )
+    # 1 means "not an ancestor"; anything else is git failing, such as a commit it doesn't have.
+    if result.returncode not in (0, 1):
+        detail = result.stderr.decode("utf-8", "replace").strip()
+        raise PublishError(f"git couldn't compare {older[:12]} with {newer[:12]}: {detail}")
     return result.returncode == 0
 
 
@@ -611,10 +636,14 @@ def move_head(github, fields, work_commit):
     return action
 
 
-def post_pull_request(github, fields, body, work_commit):
+def post_pull_request(github, fields, body, work_commit, path, summary):
+    """Opens or updates the pull request from head into base and writes its link to the summary
+    as soon as it exists, so a failed assignee or reviewer request after it still shows it."""
     action = move_head(github, fields, work_commit)
     head = fields["head"]
-    pulls = github.request("GET", f"/pulls?state=open&head={github.owner}:{head}")
+    base = fields.get("base", "main")
+    # The head and the base both, so a message for another base never edits this one's text.
+    pulls = github.request("GET", f"/pulls?state=open&head={github.owner}:{head}&base={base}")
     if pulls:
         number = pulls[0]["number"]
         pull = github.request("PATCH", f"/pulls/{number}", {"title": fields["title"], "body": body})
@@ -627,12 +656,14 @@ def post_pull_request(github, fields, body, work_commit):
                 "title": fields["title"],
                 "body": body,
                 "head": head,
-                "base": fields.get("base", "main"),
+                "base": base,
                 "draft": fields.get("draft", "true") == "true",
             },
         )
         number = pull["number"]
         verb = "Opened"
+    head_note = {"keep": "head unchanged", "create": f"made {head}", "fast-forward": f"moved {head}"}[action]
+    summary.write(f"- {path}: {verb} pull request [#{number}]({pull['html_url']}) ({head_note})")
     warnings = []
     if fields.get("assignees"):
         github.request("POST", f"/issues/{number}/assignees", {"assignees": logins(fields["assignees"])})
@@ -645,8 +676,7 @@ def post_pull_request(github, fields, body, work_commit):
         )
     if reviewers:
         github.request("POST", f"/pulls/{number}/requested_reviewers", {"reviewers": reviewers})
-    head_note = {"keep": "head unchanged", "create": f"made {head}", "fast-forward": f"moved {head}"}[action]
-    return f"{verb} pull request [#{number}]({pull['html_url']}) ({head_note})", warnings
+    return warnings
 
 
 def post_issue(github, fields, body):
@@ -668,6 +698,10 @@ def post_comment(github, fields, body):
         comment = github.request("POST", f"/pulls/{number}/comments/{fields['reply-to']}/replies", {"body": body})
         return f"Replied on #{number}: {comment['html_url']}", []
     if fields.get("edit"):
+        # GitHub edits a comment by its id alone, so check it is on the issue the message names.
+        current = github.request("GET", f"/issues/comments/{fields['edit']}")
+        if not current["issue_url"].endswith(f"/issues/{number}"):
+            raise PublishError(f"comment {fields['edit']} isn't on #{number}; it is on {current['html_url']}")
         comment = github.request("PATCH", f"/issues/comments/{fields['edit']}", {"body": body})
         return f"Edited a comment on #{number}: {comment['html_url']}", []
     comment = github.request("POST", f"/issues/{number}/comments", {"body": body})
@@ -727,12 +761,10 @@ def publish(github, path, message, work_commit, summary):
         run_commands(github, body, path, summary)
         return
     if kind == "pull-request":
-        line, warnings = post_pull_request(github, fields, body, work_commit)
-    elif kind == "issue":
-        line, warnings = post_issue(github, fields, body)
+        warnings = post_pull_request(github, fields, body, work_commit, path, summary)
     else:
-        line, warnings = post_comment(github, fields, body)
-    summary.write(f"- {path}: {line}")
+        line, warnings = post_issue(github, fields, body) if kind == "issue" else post_comment(github, fields, body)
+        summary.write(f"- {path}: {line}")
     for warning in warnings:
         print(f"::warning::{path}: {warning}")
 
@@ -932,6 +964,10 @@ def publish_text_commit(github, pushed_by, text_commit, branch, summary):
         return
     if errors:
         raise PublishError(errors[0])
+    text_paths = [path for path in changed_paths(text_commit) if path.startswith(TEXT_FOLDER)]
+    errors = file_mode_errors(file_modes(text_commit, text_paths))
+    if errors:
+        raise PublishError(errors[0])
     # Every message is read and checked before anything is published or moved.
     messages = read_messages(text_commit)
     errors = pushed_branch_errors(messages, branch)
@@ -1025,6 +1061,11 @@ def head_rule_cases():
         ("main as the head fails", errors_of("kind: pull-request\ntitle: Work\nhead: main\n---\nText\n"), 1),
         ("a claude/ head fails", errors_of("kind: pull-request\ntitle: Work\nhead: claude/1-work\n---\nText\n"), 1),
         ("a publish/ head fails", errors_of("kind: pull-request\ntitle: Work\nhead: publish/1-work\n---\nText\n"), 1),
+        (
+            "a release/ head fails, even one named like work",
+            errors_of("kind: pull-request\ntitle: Work\nhead: release/92-clock-hop\n---\nText\n"),
+            1,
+        ),
         (
             "a head the branch rule doesn't name fails",
             errors_of("kind: pull-request\ntitle: Work\nhead: release/1.2\n---\nText\n"),
@@ -1229,6 +1270,8 @@ def input_file_cases():
     """Which input files the folder may hold, and which a gh message needs the commit to carry."""
     return [
         ("a json input file passes", text_commit_errors([".github/text-to-publish/rule.json"]), 0),
+        ("a plain input file passes", file_mode_errors([("100644", ".github/text-to-publish/rule.json")]), 0),
+        ("a linked input file fails", file_mode_errors([("120000", ".github/text-to-publish/rule.json")]), 1),
         (
             "a file that is neither a message nor an input fails",
             text_commit_errors([".github/text-to-publish/run.sh"]),
