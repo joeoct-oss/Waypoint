@@ -1,7 +1,8 @@
 # Runs every check on a pull request to main and on a push to main, in stages: every later stage
 # waits for the fast checks, and the Apple tests wait for every stage 2 check, so a failure stops
 # the run before it spends Linux or macOS time.
-# 1. "Fast checks", seconds long: actionlint, zizmor, the script checks of scripts/test-linux.sh
+# 1. "Fast checks", seconds long: actionlint, zizmor, the organisation's Actions allow list
+#    (scripts/check-allowed-actions.py), the script checks of scripts/test-linux.sh
 #    (--checks-only; it gets PRIVATE_NAMES for the public text check), the coordinator size limit,
 #    lint (swift-format and SwiftLint, through scripts/lint.sh), dependency review when the
 #    package's dependencies changed, and which kinds of files changed.
@@ -94,6 +95,15 @@ jobs:
           "$RUNNER_TEMP/zizmor/bin/pip" install --quiet --no-deps --require-hashes \
             -r "$RUNNER_TEMP/zizmor.txt"
           "$RUNNER_TEMP/zizmor/bin/zizmor" --offline --format=github .github/workflows
+
+      # Every action the workflows use is on the organisation's Actions allow list, whose copy is
+      # .github/allowed-actions.txt. GitHub doesn't start a workflow using an action off the list,
+      # and such a run shows no job and no log, so this names the action instead.
+      - name: Allowed actions
+        if: ${{ !cancelled() }}
+        run: |
+          scripts/check-allowed-actions.py --self-check
+          scripts/check-allowed-actions.py
 
       # The checks before the Swift build in scripts/test-linux.sh: they need bash, git, perl,
       # python3 and procps, which the runner has, so nothing is installed. PRIVATE_NAMES is a repo
