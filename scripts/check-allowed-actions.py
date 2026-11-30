@@ -34,10 +34,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LIST = ROOT / ".github" / "allowed-actions.txt"
 FOLDERS = [ROOT / ".github" / "workflows", ROOT / ".github" / "actions"]
-# A step's or a job's `uses:`, quoted or not, with any comment after it.
-USES = re.compile(r"""^\s*(?:-\s+)?uses:\s*["']?([^"'\s#]+)""", re.MULTILINE)
+# A step's or a job's `uses:`, the key and the value quoted or not, with any comment after it.
+USES = re.compile(r"""^\s*(?:-\s+)?["']?uses["']?:\s*["']?([^"'\s#]+)""", re.MULTILINE)
 # A key whose value is a block scalar (`run: |`, `script: >-`): the lines under it are text.
-BLOCK = re.compile(r"^(\s*)(?:-\s+)?[\w.-]+:\s*[|>][-+0-9]*\s*(?:#.*)?$")
+BLOCK = re.compile(r"^(\s*(?:-\s+)?)[\w.-]+:\s*[|>][-+0-9]*\s*(?:#.*)?$")
 # The organisation's own actions, which its setting allows without a list entry.
 OWNER = "joeoct-oss"
 # `owner/*`, or `owner/repo@ref` with an optional path after the repo; the ref may be `*`.
@@ -137,6 +137,10 @@ def self_check() -> None:
         "            - uses: still/text@v1\n"
         "          YAML\n"
         "      - uses: after/the-block@v1\n"
+        "      - name: |\n"
+        "          A long name\n"
+        "        uses: beside/a-block-name@v1\n"
+        "      - 'uses': quoted/key@v1\n"
         "  reuse:\n"
         "    uses: joeoct-oss/Waypoint/.github/workflows/ci.yml@25a659c7fef61939bfdd275723e7209d03cebc21\n"
     )
@@ -145,6 +149,8 @@ def self_check() -> None:
         ("ci.yml", "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9"),
         ("ci.yml", "pinned/action@v3"),
         ("ci.yml", "after/the-block@v1"),
+        ("ci.yml", "beside/a-block-name@v1"),
+        ("ci.yml", "quoted/key@v1"),
     ], (
         "local, listed and the organisation's own uses pass, script text isn't a use; "
         f"a path's entry doesn't cover its parent, nor a ref another: {found}"
