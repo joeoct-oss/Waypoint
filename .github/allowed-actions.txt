@@ -6,10 +6,10 @@
 # so a Dependabot bump of a listed action needs no settings change.
 #
 # GitHub doesn't start a workflow that uses an action missing from the organisation's list: the
-# run shows no job and no log, so it reads as a hang. Fast checks run
-# scripts/check-allowed-actions.py, which fails a pull request whose workflows use an action not
-# listed here and names it. To add an action, change the organisation's list first, then this
-# copy, in the same pull request as the workflow that uses it.
+# run shows no job and no log, so it reads as a hang. The cloud can't read the organisation's
+# setting, so this copy is how a pull request sees it. To add an action, change the
+# organisation's list first, then this copy, in the same pull request as the workflow that uses
+# it.
 actions/cache@*
 actions/cache/restore@*
 actions/cache/save@*
