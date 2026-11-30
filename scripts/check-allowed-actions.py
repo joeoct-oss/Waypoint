@@ -13,7 +13,9 @@ GitHub doesn't start such a workflow at all: its run shows no job and no log, so
 hang. The cloud can't read the organisation's setting, so .github/allowed-actions.txt is the
 copy this script checks against, and each change to the setting changes the copy too.
 
-Every `uses:` in .github/workflows and .github/actions is checked, except a local `./` one.
+Every `uses:` key in .github/workflows and .github/actions is checked, except a local `./` one
+and text inside a block scalar such as a `run: |` script. The organisation's own actions and
+reusable workflows (`joeoct-oss/...`) are allowed without an entry, as GitHub allows them.
 An entry matches the way GitHub matches it: `*` stands for any text, so `owner/repo@*` allows
 that action at any version, `owner/*` every action of that owner, and `actions/cache@*` doesn't
 allow `actions/cache/restore`, which needs its own entry.
@@ -35,6 +37,10 @@ FOLDERS = [ROOT / ".github" / "workflows", ROOT / ".github" / "actions"]
 # A step's or a job's `uses:`, quoted or not, with any comment after it.
 USES = re.compile(r"""^\s*(?:-\s+)?uses:\s*["']?([^"'\s#]+)""", re.M)
 # `owner/*`, or `owner/repo@ref` with an optional path after the repo; the ref may be `*`.
+# A key whose value is a block scalar (`run: |`, `script: >-`): the lines indented under it are text.
+BLOCK = re.compile(r"^(\s*)(?:-\s+)?[\w.-]+:\s*[|>][-+0-9]*\s*(?:#.*)?$")
+# The organisation's own actions, which its setting allows without a list entry.
+OWNER = "joeoct-oss"
 ENTRY = re.compile(r"^[\w.-]+/(?:\*|[\w.-]+(?:/[\w.*/-]+)?@\S+)$")
 
 
@@ -52,13 +58,31 @@ def read_entries(text):
     return entries, errors
 
 
+def without_block_text(text):
+    """The workflow's lines with the text of every block scalar left out."""
+    kept, block_indent = [], None
+    for line in text.splitlines():
+        indent = len(line) - len(line.lstrip())
+        if block_indent is not None:
+            if not line.strip() or indent > block_indent:
+                continue
+            block_indent = None
+        kept.append(line)
+        match = BLOCK.match(line)
+        if match:
+            block_indent = len(match.group(1))
+    return "\n".join(kept)
+
+
 def used_actions(text):
-    """Every action a workflow file uses, leaving out local ones."""
-    return [action for action in USES.findall(text) if not action.startswith("./")]
+    """Every action a workflow file uses, leaving out local ones and text in scripts."""
+    return [action for action in USES.findall(without_block_text(text)) if not action.startswith("./")]
 
 
 def is_allowed(action, entries):
     """Whether one of the entries allows the action, as GitHub decides it."""
+    if action.lower().startswith(OWNER + "/"):
+        return True
     return any(fnmatch.fnmatchcase(action, entry) for entry in entries)
 
 
@@ -104,12 +128,22 @@ def self_check():
         "      - uses: monalisa/octocat/sub@abc\n"
         "      - uses: pinned/action@v3\n"
         "      - run: echo 'uses: not/an-action@v1'\n"
+        "      - run: |\n"
+        "          cat <<'YAML'\n"
+        "          uses: also/not-an-action@v1\n"
+        "\n"
+        "            - uses: still/text@v1\n"
+        "          YAML\n"
+        "      - uses: after/the-block@v1\n"
+        "  reuse:\n"
+        "    uses: joeoct-oss/Waypoint/.github/workflows/ci.yml@25a659c7fef61939bfdd275723e7209d03cebc21\n"
     )
     found = blocked([("ci.yml", workflow)], entries)
     assert found == [
         ("ci.yml", "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9"),
         ("ci.yml", "pinned/action@v3"),
-    ], f"local and listed uses pass; a path's entry doesn't cover its parent, nor a ref another: {found}"
+        ("ci.yml", "after/the-block@v1"),
+    ], f"local, listed and the organisation's own uses pass, script text isn't a use; a path's entry doesn't cover its parent, nor a ref another: {found}"
     assert not is_allowed("actions/cache/restore@abc", ["actions/cache@*"]), "a parent doesn't cover a path"
     print("ok: the allow list check passes listed actions and names the others")
 
