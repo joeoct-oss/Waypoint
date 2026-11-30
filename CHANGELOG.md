@@ -212,6 +212,7 @@ All notable changes to Waypoint are listed here. The format follows [Keep a Chan
 
 ### Fixed
 
+- For contributors: **Coverage to Codecov** runs again. `codecov/codecov-action` calls `actions/github-script` inside its own steps, which the organisation's Actions allow list didn't hold, so GitHub refused the upload. The action is on the organisation's list and its copy in `.github/allowed-actions.txt`, which now says an allowed action's own actions must be listed too. Nothing in the package changes.
 - A failure handler that navigates no longer crashes the app after `maxQueuedChanges` calls were queued. The refused call called the handler, whose call was refused again, without end. Now `reentrantLoop` is reported once per outermost call and later refusals are dropped quietly.
 - Observation observers no longer see a transaction that changes two routers half applied: every router announces its change before any of them changes its state.
 - On iOS 17, a change made while a push was still being drawn on a busy device, such as a pop soon after a multi-step push, is no longer lost. The stack's transition hold counts from when the main thread is free after drawing, not from the path change.

@@ -9,13 +9,15 @@
 # run shows no job and no log, so it reads as a hang. The cloud can't read the organisation's
 # setting, so this copy is how a pull request sees it. To add an action, change the
 # organisation's list first, then this copy, in the same pull request as the workflow that uses
-# it.
+# it. An allowed action can call other actions inside its own steps, and GitHub refuses those
+# too, so list them as well: `codecov/codecov-action` calls `actions/github-script`.
 actions/cache@*
 actions/cache/restore@*
 actions/cache/save@*
 actions/checkout@*
 actions/dependency-review-action@*
 actions/download-artifact@*
+actions/github-script@*
 actions/upload-artifact@*
 codecov/codecov-action@*
 dependabot/fetch-metadata@*
