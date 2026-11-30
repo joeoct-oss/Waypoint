@@ -13,8 +13,9 @@ GitHub doesn't start such a workflow at all: its run shows no job and no log, so
 hang. The cloud can't read the organisation's setting, so .github/allowed-actions.txt is the
 copy this script checks against, and each change to the setting changes the copy too.
 
-Every `uses:` key in .github/workflows and .github/actions is checked, except a local `./` one
-and text inside a block scalar such as a `run: |` script. The organisation's own actions and
+Every file in .github/workflows and .github/actions is read as YAML, and every `uses` key in it
+is checked, in any style and at any depth, except a local `./` one; a `run:` script is text, so a
+`uses:` inside it isn't an action. The organisation's own actions and
 reusable workflows (`joeoct-oss/...`) are allowed without an entry, as GitHub allows them.
 An entry matches the way GitHub matches it: `*` stands for any text, so `owner/repo@*` allows
 that action at any version, `owner/*` every action of that owner, and `actions/cache@*` doesn't
@@ -31,13 +32,11 @@ import re
 import sys
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parent.parent
 LIST = ROOT / ".github" / "allowed-actions.txt"
 FOLDERS = [ROOT / ".github" / "workflows", ROOT / ".github" / "actions"]
-# A step's or a job's `uses:`, the key and the value quoted or not, with any comment after it.
-USES = re.compile(r"""^\s*(?:-\s+)?["']?uses["']?:\s*["']?([^"'\s#]+)""", re.MULTILINE)
-# A key whose value is a block scalar (`run: |`, `script: >-`): the lines under it are text.
-BLOCK = re.compile(r"^(\s*(?:-\s+)?)[\w.-]+:\s*[|>][-+0-9]*\s*(?:#.*)?$")
 # The organisation's own actions, which its setting allows without a list entry.
 OWNER = "joeoct-oss"
 # `owner/*`, or `owner/repo@ref` with an optional path after the repo; the ref may be `*`.
@@ -58,26 +57,20 @@ def read_entries(text: str) -> tuple[list[str], list[str]]:
     return entries, errors
 
 
-def without_block_text(text: str) -> str:
-    """The workflow's lines with the text of every block scalar left out."""
-    kept, block_indent = [], None
-    for line in text.splitlines():
-        indent = len(line) - len(line.lstrip())
-        if block_indent is not None:
-            if not line.strip() or indent > block_indent:
-                continue
-            block_indent = None
-        kept.append(line)
-        match = BLOCK.match(line)
-        if match:
-            block_indent = len(match.group(1))
-    return "\n".join(kept)
+def uses_values(node: object) -> list[str]:
+    """Every string under a `uses` key in a parsed YAML document, at any depth."""
+    if isinstance(node, dict):
+        found = [value for key, value in node.items() if key == "uses" and isinstance(value, str)]
+        return found + [action for value in node.values() for action in uses_values(value)]
+    if isinstance(node, list):
+        return [action for item in node for action in uses_values(item)]
+    return []
 
 
 def used_actions(text: str) -> list[str]:
-    """Every action a workflow file uses, leaving out local ones and text in scripts."""
-    uses = USES.findall(without_block_text(text))
-    return [action for action in uses if not action.startswith("./")]
+    """Every action a workflow file uses, leaving out local ones."""
+    actions = [action.strip() for action in uses_values(yaml.safe_load(text))]
+    return [action for action in actions if not action.startswith("./")]
 
 
 def is_allowed(action: str, entries: list[str]) -> bool:
@@ -129,7 +122,7 @@ def self_check() -> None:
         '      - uses: "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9"\n'
         "      - uses: monalisa/octocat/sub@abc\n"
         "      - uses: pinned/action@v3\n"
-        "      - run: echo 'uses: not/an-action@v1'\n"
+        "      - run: \"echo 'uses: not/an-action@v1'\"\n"
         "      - run: |\n"
         "          cat <<'YAML'\n"
         "          uses: also/not-an-action@v1\n"
@@ -141,6 +134,7 @@ def self_check() -> None:
         "          A long name\n"
         "        uses: beside/a-block-name@v1\n"
         "      - 'uses': quoted/key@v1\n"
+        "      - {name: Flow, uses: flow/style@v1}\n"
         "  reuse:\n"
         "    uses: joeoct-oss/Waypoint/.github/workflows/ci.yml@25a659c7fef61939bfdd275723e7209d03cebc21\n"
     )
@@ -151,6 +145,7 @@ def self_check() -> None:
         ("ci.yml", "after/the-block@v1"),
         ("ci.yml", "beside/a-block-name@v1"),
         ("ci.yml", "quoted/key@v1"),
+        ("ci.yml", "flow/style@v1"),
     ], (
         "local, listed and the organisation's own uses pass, script text isn't a use; "
         f"a path's entry doesn't cover its parent, nor a ref another: {found}"
