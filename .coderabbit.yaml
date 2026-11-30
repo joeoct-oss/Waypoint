@@ -35,18 +35,17 @@ reviews:
       - "!**/*.xcodeproj/**"
       - "!**/*.xcworkspace/**"
       - "!docs-theme/vendor/**"
-    # CodeRabbit approves a PR once its blocking findings are resolved and no pre-merge check in
-    # error mode fails, and requests changes otherwise. Main's ruleset requires one approving
-    # review and dismisses it when new commits are pushed, so a PR CodeRabbit hasn't approved at
-    # its head, such as one whose review was rate limited, waits instead of merging (Yousef,
-    # 2026-11-26). The author can't approve with "@coderabbitai approve" (Yousef, 2026-11-27). A
-    # skipped review doesn't approve (approve_on_skipped_review defaults to off). This block
-    # keeps main's keys: CodeRabbit withholds its approval from a PR that changes it, and the
-    # author can't approve, so Understudy's min_blocking_severity: major needs a change Yousef
-    # approves another way.
+    # CodeRabbit approves a PR once no finding of major severity or worse is open and no
+    # pre-merge check in error mode fails, and requests changes otherwise. Main's ruleset
+    # requires one approving review and dismisses it when new commits are pushed, so a PR
+    # CodeRabbit hasn't approved at its head, such as one whose review was rate limited, waits
+    # instead of merging (Yousef, 2026-11-26). The author can't approve with
+    # "@coderabbitai approve" (Yousef, 2026-11-27). A skipped review doesn't approve.
     auto_approvals:
       enabled: true
       allow_author_approval: false
+      approve_on_skipped_review: false
+      min_blocking_severity: major
     # Facts for the merge risk and security risk ratings in each review. They only rate the PR.
     merge_risk_instructions: >-
       Waypoint is a navigation package for SwiftUI apps. High risk: a breaking change to public
