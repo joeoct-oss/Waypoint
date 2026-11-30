@@ -22,4 +22,5 @@ A change is breaking when it:
 - raises a platform minimum or `swift-tools-version` in `Package.swift`.
 
 The check is met when the PR has no breaking change, or `CHANGELOG.md` gains an entry under
-`## Unreleased` that says the change is breaking and what apps change. Additions alone pass.
+`## Unreleased` that says the change is breaking and what apps change. Additions that match none of the items
+above pass.
