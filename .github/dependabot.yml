@@ -3,7 +3,7 @@
 # are bumped by hand. Dependabot's pull requests read SONAR_TOKEN from the repo's Dependabot
 # secrets, since they get none of its Actions secrets. Their titles stay Dependabot's own: a
 # grouped title can't be changed, and a commit-message prefix would only add one. CodeRabbit's
-# title check passes dependabot/ branches instead (.coderabbit.yaml).
+# title check passes dependabot/ branches instead (.coderabbit/pre-merge-checks/pr-title.md).
 version: 2
 updates:
   - package-ecosystem: github-actions

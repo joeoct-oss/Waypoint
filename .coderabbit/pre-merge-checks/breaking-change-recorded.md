@@ -1,0 +1,13 @@
+---
+id: breaking-change-recorded
+name: "Breaking change recorded"
+mode: error
+report: coderabbit
+paths:
+  - "Sources/**/*.swift"
+  - "Package.swift"
+---
+
+# Breaking change recorded
+
+Fail if the PR removes or renames a public or open declaration under Sources/, changes a public signature, argument label, default argument, generic constraints or isolation, removes a public protocol conformance (Sendable included), adds a protocol requirement without a default, adds a case to a public enum, or raises a platform minimum or swift-tools-version in Package.swift, and CHANGELOG.md gains no entry under Unreleased that says it is breaking. Additions alone pass.
