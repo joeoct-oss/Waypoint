@@ -13,9 +13,8 @@ review catches what they miss. Apply a rule only to the lines the pull request a
 
 Waypoint's own rules:
 
-- An added or renamed file opens with the seven-line file header: `//`, the file's own name,
-  Waypoint (or the example app's target name in `Example/`), `//`, "Created by Yousef Mohamed
-  <youseef.elserwey@gmail.com>.", "Copyright © <year> Yousef Mohamed. MIT License." and `//`.
+- An added or renamed file opens with the seven-line file header in `CONTRIBUTING.md`, with the
+  file's own name, Waypoint (or the example app's target name in `Example/`) and its author.
   Source fixtures in test string literals are not files.
 - `CODE_STYLE.md`'s rules apply to sources, tests, DocC snippets and the example app alike, since
   readers copy all of them.
