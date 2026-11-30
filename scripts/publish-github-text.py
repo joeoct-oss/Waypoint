@@ -151,12 +151,20 @@ COMMANDS = {
         {**LABEL_FLAGS, "--add-reviewer": LOGIN_LIST, "--remove-reviewer": LOGIN_LIST, "--base": BRANCH_NAME},
     ),
     ("pr", "ready"): ([ISSUE_NUMBER], {"--undo": None}),
-    # Squash only, and never a message of its own: GitHub builds it from the signed commits.
-    # No --delete-branch here: the head could be the pushed branch this run deletes, and the
+    # A merge commit only (2026-11-30: every pull request lands as one, so its signed commits
+    # stay main's history), with or without --auto. --subject sets the merge commit's title, the
+    # pull request title followed by "(#<number>)", in place of GitHub's "Merge pull request #n
+    # from <branch>"; its body stays GitHub's. No --delete-branch here: the head could be the pushed branch this run deletes, and the
     # repo deletes a merged head itself; a branch is deleted through gh api, which is checked.
     ("pr", "merge"): (
         [ISSUE_NUMBER],
-        {"--squash": None, "--auto": None, "--disable-auto": None, "--match-head-commit": COMMIT_SHA},
+        {
+            "--merge": None,
+            "--auto": None,
+            "--disable-auto": None,
+            "--match-head-commit": COMMIT_SHA,
+            "--subject": ONE_LINE,
+        },
     ),
     ("pr", "close"): ([ISSUE_NUMBER], {}),
     ("pr", "reopen"): ([ISSUE_NUMBER], {}),
@@ -272,10 +280,10 @@ def parse_command(path, number, line, allow_input=True):
         check_api(path, number, positionals[0], pairs, allow_input)
     if (
         command == ("pr", "merge")
-        and all(name != "--squash" for name, _ in pairs)
+        and all(name != "--merge" for name, _ in pairs)
         and all(name != "--disable-auto" for name, _ in pairs)
     ):
-        raise PublishError(f"{path} line {number}: gh pr merge needs --squash")
+        raise PublishError(f"{path} line {number}: gh pr merge needs --merge")
     return words
 
 
@@ -1154,8 +1162,9 @@ def allowed_command_cases():
         "gh pr edit 12 --add-reviewer coderabbitai --add-assignee JoeOCT91",
         "gh pr ready 12",
         "gh pr ready 12 --undo",
-        "gh pr merge 12 --squash --auto",
-        "gh pr merge 12 --squash --match-head-commit " + "a" * 40,
+        "gh pr merge 12 --merge --auto",
+        "gh pr merge 12 --merge --auto --subject 'Check the pull request rules (#12)'",
+        "gh pr merge 12 --merge --match-head-commit " + "a" * 40,
         "gh pr merge 12 --disable-auto",
         "gh pr close 12",
         "gh issue edit 128 --add-label ci --title 'A new title'",
@@ -1176,11 +1185,12 @@ def allowed_command_cases():
 REFUSED_COMMANDS = (
     ("not gh", "git push origin main"),
     ("a command not listed", "gh repo delete joeoct-oss/Waypoint --yes"),
-    ("another repo", "gh pr merge 12 --squash --repo someone/else"),
+    ("another repo", "gh pr merge 12 --merge --repo someone/else"),
     ("a body from the runner", "gh pr edit 12 --body-file /etc/passwd"),
-    ("a merge message", "gh pr merge 12 --squash --subject 'Mine'"),
-    ("a merge without squash", "gh pr merge 12 --merge"),
-    ("a merge that deletes its head", "gh pr merge 12 --squash --delete-branch"),
+    ("a merge commit body", "gh pr merge 12 --merge --body 'Mine'"),
+    ("a squash merge", "gh pr merge 12 --squash"),
+    ("an auto-merge that names no method", "gh pr merge 12 --auto"),
+    ("a merge that deletes its head", "gh pr merge 12 --merge --delete-branch"),
     ("a close that deletes its head", "gh pr close 12 --delete-branch"),
     ("a shell trick as the number", "gh pr ready '12; rm -rf /'"),
     ("a missing number", "gh pr ready"),
