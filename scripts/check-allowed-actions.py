@@ -13,10 +13,13 @@ GitHub doesn't start such a workflow at all: its run shows no job and no log, so
 hang. The cloud can't read the organisation's setting, so .github/allowed-actions.txt is the
 copy this script checks against, and each change to the setting changes the copy too.
 
-Every file in .github/workflows and .github/actions is read as YAML, and every `uses` key in it
-is checked, in any style and at any depth, except a local `./` one; a `run:` script is text, so a
-`uses:` inside it isn't an action. The organisation's own actions and
+Every `uses:` key in .github/workflows and .github/actions is checked, except a local `./` one
+and text inside a block scalar such as a `run: |` script. The organisation's own actions and
 reusable workflows (`joeoct-oss/...`) are allowed without an entry, as GitHub allows them.
+The script reads lines, not YAML, so it needs only the standard library: a `uses` key must be a
+block key (`uses: owner/repo@sha`, the key quoted or not), and one inside a flow mapping
+(`{uses: ...}`) is an error that asks for that form. `uses` is never a variable name in an
+`env:` map, since it would read as an action.
 An entry matches the way GitHub matches it: `*` stands for any text, so `owner/repo@*` allows
 that action at any version, `owner/*` every action of that owner, and `actions/cache@*` doesn't
 allow `actions/cache/restore`, which needs its own entry.
@@ -32,11 +35,15 @@ import re
 import sys
 from pathlib import Path
 
-import yaml
-
 ROOT = Path(__file__).resolve().parent.parent
 LIST = ROOT / ".github" / "allowed-actions.txt"
 FOLDERS = [ROOT / ".github" / "workflows", ROOT / ".github" / "actions"]
+# A step's or a job's `uses:`, the key and the value quoted or not, with any comment after it.
+USES = re.compile(r"""^\s*(?:-\s+)?["']?uses["']?:\s*["']?([^"'\s#]+)""", re.MULTILINE)
+# A key whose value is a block scalar (`run: |`, `script: >-`): the lines under it are text.
+BLOCK = re.compile(r"^(\s*(?:-\s+)?)[\w.-]+:\s*[|>][-+0-9]*\s*(?:#.*)?$")
+# A `uses` key inside a flow mapping (`{... uses: ...}`), which the line pattern can't read.
+FLOW_USES = re.compile(r"""\{[^}\n]*["']?\buses["']?\s*:""")
 # The organisation's own actions, which its setting allows without a list entry.
 OWNER = "joeoct-oss"
 # `owner/*`, or `owner/repo@ref` with an optional path after the repo; the ref may be `*`.
@@ -57,20 +64,31 @@ def read_entries(text: str) -> tuple[list[str], list[str]]:
     return entries, errors
 
 
-def uses_values(node: object) -> list[str]:
-    """Every string under a `uses` key in a parsed YAML document, at any depth."""
-    if isinstance(node, dict):
-        found = [value for key, value in node.items() if key == "uses" and isinstance(value, str)]
-        return found + [action for value in node.values() for action in uses_values(value)]
-    if isinstance(node, list):
-        return [action for item in node for action in uses_values(item)]
-    return []
+def without_block_text(text: str) -> str:
+    """The workflow's lines with the text of every block scalar left out."""
+    kept, block_indent = [], None
+    for line in text.splitlines():
+        indent = len(line) - len(line.lstrip())
+        if block_indent is not None:
+            if not line.strip() or indent > block_indent:
+                continue
+            block_indent = None
+        kept.append(line)
+        match = BLOCK.match(line)
+        if match:
+            block_indent = len(match.group(1))
+    return "\n".join(kept)
 
 
 def used_actions(text: str) -> list[str]:
-    """Every action a workflow file uses, leaving out local ones."""
-    actions = [action.strip() for action in uses_values(yaml.safe_load(text))]
-    return [action for action in actions if not action.startswith("./")]
+    """Every action a workflow file uses, leaving out local ones and text in scripts."""
+    uses = USES.findall(without_block_text(text))
+    return [action for action in uses if not action.startswith("./")]
+
+
+def flow_uses(text: str) -> int:
+    """How many `uses` keys sit inside a flow mapping, outside script text."""
+    return len(FLOW_USES.findall(without_block_text(text)))
 
 
 def is_allowed(action: str, entries: list[str]) -> bool:
@@ -122,7 +140,7 @@ def self_check() -> None:
         '      - uses: "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9"\n'
         "      - uses: monalisa/octocat/sub@abc\n"
         "      - uses: pinned/action@v3\n"
-        "      - run: \"echo 'uses: not/an-action@v1'\"\n"
+        "      - run: echo 'uses: not/an-action@v1'\n"
         "      - run: |\n"
         "          cat <<'YAML'\n"
         "          uses: also/not-an-action@v1\n"
@@ -134,7 +152,6 @@ def self_check() -> None:
         "          A long name\n"
         "        uses: beside/a-block-name@v1\n"
         "      - 'uses': quoted/key@v1\n"
-        "      - {name: Flow, uses: flow/style@v1}\n"
         "  reuse:\n"
         "    uses: joeoct-oss/Waypoint/.github/workflows/ci.yml@25a659c7fef61939bfdd275723e7209d03cebc21\n"
     )
@@ -145,11 +162,12 @@ def self_check() -> None:
         ("ci.yml", "after/the-block@v1"),
         ("ci.yml", "beside/a-block-name@v1"),
         ("ci.yml", "quoted/key@v1"),
-        ("ci.yml", "flow/style@v1"),
     ], (
         "local, listed and the organisation's own uses pass, script text isn't a use; "
         f"a path's entry doesn't cover its parent, nor a ref another: {found}"
     )
+    assert flow_uses("      - {name: Flow, uses: flow/style@v1}\n") == 1, "a flow mapping is refused"
+    assert flow_uses("      - run: |\n          echo '{uses: x}'\n") == 0, "script text isn't refused"
     assert not is_allowed("actions/cache/restore@abc", ["actions/cache@*"]), "a parent doesn't cover a path"
     print("ok: the allow list check passes listed actions and names the others")
 
@@ -165,7 +183,15 @@ def main(argv: list[str]) -> int:
     entries, errors = read_entries(LIST.read_text(encoding="utf-8"))
     for error in errors:
         print(f"error: {LIST.relative_to(ROOT)} {error}", file=sys.stderr)
-    found = blocked(workflow_files(), entries)
+    files = workflow_files()
+    unread = [name for name, text in files if flow_uses(text)]
+    for name in unread:
+        print(
+            f"error: {name} has a uses key inside {{...}}; write the step as block YAML, "
+            "with uses: on its own line, so this check can read it",
+            file=sys.stderr,
+        )
+    found = blocked(files, entries)
     for name, action in found:
         print(
             f"error: {name} uses {action}, which the organisation's Actions allow list doesn't hold, so "
@@ -173,7 +199,7 @@ def main(argv: list[str]) -> int:
             ".github/allowed-actions.txt",
             file=sys.stderr,
         )
-    if errors or found:
+    if errors or unread or found:
         return 1
     print(f"ok: every action the workflows use is in the allow list ({len(entries)} entries)")
     return 0
