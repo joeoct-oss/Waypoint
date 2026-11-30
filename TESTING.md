@@ -121,7 +121,7 @@ The Mac has a fixed pool of three simulators. Use them by name only.
    git merge-base --is-ancestor origin/main HEAD && echo "contains main"
    ```
 
-   Pass: `git status --porcelain` prints nothing, and the last command prints `contains main`. Write down the commit from `git rev-parse HEAD`. When it doesn't print `contains main`, write that down: the run doesn't include the latest `main`.
+   Pass: `git status --porcelain` prints nothing. Write down the commit from `git rev-parse HEAD`, and whether the last command prints `contains main`. A branch behind `main` still passes, since a branch never merges `main` in; when it doesn't print `contains main`, the run doesn't include the latest `main`, so say so with the result.
 
 ### Run
 
