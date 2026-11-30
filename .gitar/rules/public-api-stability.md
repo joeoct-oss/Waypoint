@@ -1,0 +1,25 @@
+---
+title: "Breaking changes are recorded"
+description: "A break in the public API reaches every app with the next release, so it must be in CHANGELOG.md"
+type: check
+when: "PRs that change Swift files under Sources/, or Package.swift"
+actions: "Mark the check unmet and name each breaking change that CHANGELOG.md doesn't record as breaking"
+---
+
+# Breaking changes are recorded
+
+Every change merged to `main` goes out in the next release, so a break reaches every app that
+updates.
+
+A change is breaking when it:
+
+- removes or renames a `public` or `open` declaration, or changes its signature, argument label,
+  default argument, generic constraints or isolation;
+- drops a public protocol conformance, `Sendable` included;
+- adds a protocol requirement without a default, or a case to a public enum;
+- changes what a public router, coordinator or flow does in a way an app can see: the order in
+  which navigation is delivered, what is cancelled, or what a result returns;
+- raises a platform minimum or `swift-tools-version` in `Package.swift`.
+
+The check is met when the PR has no breaking change, or `CHANGELOG.md` gains an entry under
+`## Unreleased` that says the change is breaking and what apps change. Additions alone pass.
