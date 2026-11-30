@@ -83,9 +83,10 @@ ATTRIBUTION = [
     # The host must be claude.ai or one of its subdomains: a bare site link ("https://claude.ai",
     # or the same with a full stop after it) fails, while a longer host such as
     # claude.ai.example.com or one that only ends in the name, such as not-claude.ai, passes. A
-    # link's user information is skipped, so the host after an "@" is the one that counts.
+    # link's user information is skipped, so the host after an "@" is the one that counts, and a
+    # path on another host, such as example.com/claude.ai/docs, isn't the site.
     re.compile(
-        r"(?<![\w.@-])([\w-]+\.)*claude\.ai/"
+        r"(?<![\w.@/-])([\w-]+\.)*claude\.ai/"
         r"|https?://([^\s/@]*@)?([\w-]+\.)*claude\.ai(?![\w@-]|\.\w)",
         re.IGNORECASE,
     ),
@@ -215,7 +216,7 @@ def credits_a_tool(line):
     return any(pattern.search(line) for pattern in ATTRIBUTION)
 
 
-def credit_errors(where, text):
+def credit_errors(where: str, text: str) -> list[str]:
     """Each line of the text that credits a tool, or, when the credit is wrapped over several
     lines (as in a Markdown paragraph), the wrapped part."""
     errors = [
@@ -231,7 +232,7 @@ def credit_errors(where, text):
     return []
 
 
-def added_blocks(lines, numbers):
+def added_blocks(lines: list[str], numbers: list[int]) -> list[str]:
     """The added lines joined into blocks of consecutive lines, so a credit wrapped over two
     added lines is seen whole while lines from separate hunks are never joined. Without
     numbers, the lines count as one block."""
@@ -251,7 +252,13 @@ def added_blocks(lines, numbers):
     return blocks
 
 
-def attribution_errors(title, body, commit_messages, added, added_numbers=None):
+def attribution_errors(
+    title: str,
+    body: str,
+    commit_messages: list[str],
+    added: dict[str, list[str]],
+    added_numbers: dict[str, list[int]] | None = None,
+) -> list[str]:
     """added maps each changed file to its added lines, and added_numbers maps it to their line
     numbers."""
     errors = []
@@ -272,7 +279,7 @@ def attribution_errors(title, body, commit_messages, added, added_numbers=None):
     return sorted(set(errors))
 
 
-def commit_errors(commits):
+def commit_errors(commits: list[tuple[str, int]]) -> list[str]:
     """commits are (subject, number of parents) pairs, one per commit the pull request adds."""
     errors = []
     for subject, parents in commits:
@@ -283,7 +290,7 @@ def commit_errors(commits):
     return errors
 
 
-def unpublished_text_errors(changed):
+def unpublished_text_errors(changed: list[str]) -> list[str]:
     """The changed files under the text folder, which never merge."""
     return [
         f"{path} is text to publish, which never merges; remove it from the branch"
@@ -472,6 +479,7 @@ HYPHENATED_HOST = "See https://not-claude" + ".ai/docs and docs.not-claude" + ".
 BARE_SUBDOMAIN_PATH = "See www.claude" + ".ai/x"
 USER_INFO_LINK = "See https://reader@claude" + ".ai"
 OTHER_HOST_USER_INFO = "See https://claude" + ".ai@example.com/docs"
+OTHER_HOST_PATH = "See https://example.com/claude" + ".ai/docs and example.com/www.claude" + ".ai/x"
 WRITTEN_WITH = "Written " + f"with {CLAUDE_CODE}"
 MADE_USING = "Made " + "using ChatGPT"
 WRAPPED_CREDIT = "Written " + "with\nClaude Code"
@@ -495,7 +503,7 @@ CHANGELOG_SAMPLE = """# Changelog
 """
 
 
-def template_cases():
+def template_cases() -> list[tuple[str, list, int]]:
     """The template and one-issue cases."""
     return [
         ("a filled-in body passes the template", template_errors(FILLED, SAMPLE_TEMPLATE), 0),
@@ -518,7 +526,7 @@ def template_cases():
     ]
 
 
-def changelog_entry_cases():
+def changelog_entry_cases() -> list[tuple[str, list, int]]:
     """The CHANGELOG cases about where an added entry sits."""
     return [
         (
@@ -545,7 +553,7 @@ def changelog_entry_cases():
     ]
 
 
-def changelog_release_heading_cases():
+def changelog_release_heading_cases() -> list[tuple[str, list, int]]:
     """The CHANGELOG cases about a new release heading."""
     return [
         (
@@ -573,7 +581,7 @@ def changelog_release_heading_cases():
     ]
 
 
-def changelog_heading_cases():
+def changelog_heading_cases() -> list[tuple[str, list, int]]:
     """The CHANGELOG cases about editing a heading."""
     return [
         (
@@ -600,7 +608,7 @@ def changelog_heading_cases():
     ]
 
 
-def changelog_without_entry_cases():
+def changelog_without_entry_cases() -> list[tuple[str, list, int]]:
     """The CHANGELOG cases where the pull request adds no entry."""
     return [
         (
@@ -632,7 +640,7 @@ def changelog_without_entry_cases():
     ]
 
 
-def body_attribution_cases():
+def body_attribution_cases() -> list[tuple[str, list, int]]:
     """Each credit form in the body, and the credit lines at its top."""
     in_body = [
         ("a footer", FOOTER),
@@ -670,7 +678,7 @@ def body_attribution_cases():
     return cases
 
 
-def title_and_host_cases():
+def title_and_host_cases() -> list[tuple[str, list, int]]:
     """Credit in the title, and which host names count as the site."""
     return [
         ("a credit in the title fails", attribution_errors(WRITTEN_WITH, "", [], {}), 1),
@@ -697,6 +705,7 @@ def title_and_host_cases():
         ("a hyphenated host name passes", attribution_errors(HYPHENATED_HOST, "", [], {}), 0),
         ("a subdomain path fails", attribution_errors(BARE_SUBDOMAIN_PATH, "", [], {}), 1),
         ("a link with user information fails", attribution_errors(USER_INFO_LINK, "", [], {}), 1),
+        ("a path naming the site on another host passes", attribution_errors(OTHER_HOST_PATH, "", [], {}), 0),
         (
             "user information naming the site passes",
             attribution_errors(OTHER_HOST_USER_INFO, "", [], {}),
@@ -705,7 +714,7 @@ def title_and_host_cases():
     ]
 
 
-def commit_attribution_cases():
+def commit_attribution_cases() -> list[tuple[str, list, int]]:
     """Credit in commit messages."""
     return [
         (
@@ -735,7 +744,7 @@ def commit_attribution_cases():
 RULES_CHECK = ".coderabbit/pre-merge-checks/no-attribution.md"
 
 
-def added_line_cases():
+def added_line_cases() -> list[tuple[str, list, int]]:
     """Credit in the lines a pull request adds."""
     return [
         (
@@ -776,7 +785,7 @@ def added_line_cases():
     ]
 
 
-def private_reference_cases():
+def private_reference_cases() -> list[tuple[str, list, int]]:
     """Private planning references in added lines, and plain text that passes."""
     return [
         (
@@ -807,7 +816,7 @@ def private_reference_cases():
     ]
 
 
-def patch_cases():
+def patch_cases() -> list[tuple[str, list, int]]:
     """How a patch's added lines are read."""
     cases = []
     patch = "--- a/n.md\n+++ b/n.md\n@@ -0,0 +1,2 @@\n+++ looks like a header\n+second\n"
@@ -830,7 +839,7 @@ def patch_cases():
     return cases
 
 
-def unpublished_text_cases():
+def unpublished_text_cases() -> list[tuple[str, list, int]]:
     """The text folder never merges."""
     return [
         (
@@ -846,7 +855,7 @@ def unpublished_text_cases():
     ]
 
 
-def commit_cases():
+def commit_cases() -> list[tuple[str, list, int]]:
     """Each commit says why, and the branch holds no merge."""
     plain = ("Check the commits of a pull request", 1)
     chores = [
@@ -875,7 +884,7 @@ def commit_cases():
     ]
 
 
-def self_check_cases():
+def self_check_cases() -> list[tuple[str, list, int]]:
     """Each case is (name, errors found, errors expected): the table the self-check runs."""
     return (
         template_cases()
