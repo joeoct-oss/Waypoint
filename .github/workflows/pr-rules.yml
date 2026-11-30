@@ -1,24 +1,34 @@
 # Fails a pull request that breaks a yes-or-no pull request rule (Yousef, 2026-11-26): the
-# template filled in, one issue per PR, a CHANGELOG entry under Unreleased, and no AI or tool
-# attribution or private planning references. scripts/check-pr-rules.py holds the rules and
-# checks itself first. It reruns when the body is edited, so fixing the body clears it with no
-# new push. CodeRabbit's pre-merge checks of the same names explain a failure in words.
+# template filled in, one issue per PR, a CHANGELOG entry under Unreleased, no AI or tool
+# attribution (in the title, body, commits or added lines) or private planning references, no
+# file under .github/text-to-publish/, which never merges, and commits that each say why, with no
+# merge commit on the branch (2026-11-30), since every pull request lands as a merge commit.
+# scripts/check-pr-rules.py holds the rules and checks itself first. It reruns when the title or
+# body is edited, so fixing them clears it with no new push; a commit is fixed with a new push.
+# CodeRabbit's pre-merge checks of the same names explain a failure in words.
 # The same file is in every package repo. It runs no package code.
+# In a merge queue the check reports on the merge group as a skipped job, which passes: it reads
+# the pull request's text, which passed before the pull request joined the queue.
 name: Pull request rules
 
 on:
   pull_request:
-    types: [opened, edited, reopened, synchronize, ready_for_review]
+    types: [opened, edited, reopened, synchronize, ready_for_review, closed]
+  merge_group:
+    types: [checks_requested]
 
 permissions: {}
 
+# Closing the pull request cancels a check still running, and the close's own run skips it. Each
+# merge group has its own group, by commit.
 concurrency:
-  group: pr-rules-${{ github.event.pull_request.number }}
+  group: pr-rules-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
   pr-rules:
     name: Pull request rules
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
@@ -32,6 +42,7 @@ jobs:
         run: python3 -I scripts/check-pr-rules.py --self-check
       - name: Check the pull request
         env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           HEAD_REF: ${{ github.head_ref }}

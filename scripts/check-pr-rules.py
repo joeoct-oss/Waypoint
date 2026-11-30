@@ -11,20 +11,35 @@
 
 The rules (Yousef, 2026-11-26), each as one check:
 - Template: every section of .github/pull_request_template.md is in the body, and "What changed
-  and why", "Merge method" and "Tests" hold text of the author's own. The merge method names
-  squash or a merge commit, never a rebase.
+  and why" and "Tests" hold text of the author's own.
 - One issue: at most one "Closes", "Fixes" or "Resolves" line, with one reference, and at least
   one closing or "Part of" line.
 - CHANGELOG: an added line under "## Unreleased" (or a new version heading, for a release). With
   no CHANGELOG change, nothing under Sources/ or in Package.swift may change, and the body's
   "Docs and CHANGELOG" section says why in a line of its own.
-- No attribution: no AI or tool credit in the body, the commit messages or the added lines, and
-  no added line citing a private planning issue, a planning repo or a numbered decision.
+- No attribution: no AI or tool credit in the title, the body, the commit messages or the added
+  lines, and no added line citing a private planning issue, a planning repo or a numbered
+  decision. Credit means a "Generated", "Written", "Created" or "Made" with, by or using line
+  naming an AI tool, a Co-Authored-By trailer naming one, a Claude-Session trailer, any claude.ai
+  link (a session, a project or thread, an artifact, a chat or a share), and the hidden project
+  credit comment. Nothing is exempt, so the credit lines a tool puts at the top of a body fail
+  too (Yousef, 2026-11-28: text posted from the cloud is cleaned after, and this check is the
+  net that holds the merge until it is).
+- No text to publish: nothing under .github/text-to-publish/ changes. Those files carry the text
+  scripts/publish-github-text.py publishes, and that script never moves them onto a pull
+  request's branch, so one there was pushed by hand and must be taken out before the merge.
+- Commits tell the story: every pull request lands as a merge commit (2026-11-30), so its commits
+  become main's history and each must say why. A commit whose subject starts with "fixup!",
+  "squash!" or "amend!", or is only "WIP" or a review chore such as "Address review" or "Apply
+  suggestions from code review", fails: a review fix is a commit that says what it fixes and why.
+  So does a merge commit on the branch: merging main in is never needed, since the pull request
+  merges as it is.
 
 Pull requests Dependabot opened from its own dependabot/ branch carry no template and pass.
 CodeRabbit's pre-merge checks of the same names explain a failure in words; this script decides.
 
-Usage: check-pr-rules.py             reads PR_BODY, PR_AUTHOR, HEAD_REF, BASE_SHA, HEAD_SHA
+Usage: check-pr-rules.py             reads PR_TITLE, PR_BODY, PR_AUTHOR, HEAD_REF, BASE_SHA,
+                                     HEAD_SHA
        check-pr-rules.py --self-check  runs its own cases and exits
 """
 
@@ -42,32 +57,66 @@ UNRELEASED = "## Unreleased"
 MARKDOWN_HEADING = re.compile(r"^ {0,3}#{1,6}(\s|$)")
 VERSION_HEADING = re.compile(r"^## \d+\.\d+\.\d+\b")
 WHAT = "What changed and why"
-MERGE = "Merge method"
+COMMITS = "Commits"
 TESTS = "Tests"
 DOCS = "Docs and CHANGELOG"
-SECTIONS = [WHAT, MERGE, TESTS, DOCS, "Checklist"]
-AUTHOR_TEXT_SECTIONS = [WHAT, MERGE, TESTS]
+SECTIONS = [WHAT, COMMITS, TESTS, DOCS, "Checklist"]
+AUTHOR_TEXT_SECTIONS = [WHAT, TESTS]
 # These files hold the patterns below, so their own lines would always match.
 PATTERN_FILES = {"scripts/check-pr-rules.py", "scripts/check-public-text.sh", ".coderabbit.yaml"}
+# CodeRabbit's attribution check names the credit lines it looks for, so its added lines skip the
+# credit check; they are still checked for private references, since nothing there needs one.
+CREDIT_PATTERN_FILES = {".coderabbit/pre-merge-checks/no-attribution.md"}
 
-AI_TOOLS = r"(claude|anthropic|copilot|codex|cursor|chatgpt|openai|gemini|devin)"
+# The tool's name can't run on into a letter or digit, so "cursors" or "Devinder" is plain text.
+# An underscore may follow it, as in Markdown emphasis, so "_Made using ChatGPT_" still fails.
+AI_TOOLS = r"(claude|anthropic|copilot|codex|cursor|chatgpt|openai|gemini|devin)(?![a-z0-9])"
 ATTRIBUTION = [
     re.compile(r"co-authored-by:.*" + AI_TOOLS, re.IGNORECASE),
-    re.compile(r"^\s*claude-session:", re.IGNORECASE),
-    re.compile(r"generated (with|by)\W*(github\W+)?" + AI_TOOLS, re.IGNORECASE),
-    re.compile(r"claude\.ai/code/session", re.IGNORECASE),
+    re.compile(r"\bclaude-session\s*:", re.IGNORECASE),
+    re.compile(
+        r"(generated|written|created|made)[*_]*\s+[*_]*(with|by|using)[\W_]*(github[\W_]+)?" + AI_TOOLS,
+        re.IGNORECASE,
+    ),
+    # Any claude.ai link: a session, a project or thread, an artifact, a chat or a share. The
+    # "Requested by" credit line at the top of a body carries a project link, so it fails here.
+    # The host must be claude.ai or one of its subdomains: a bare site link ("https://claude.ai",
+    # or the same with a full stop after it) fails, while a longer host such as
+    # claude.ai.example.com or one that only ends in the name, such as not-claude.ai, passes. A
+    # link's user information is skipped, so the host after an "@" is the one that counts, and a
+    # path on another host, such as example.com/claude.ai/docs, isn't the site.
+    re.compile(
+        r"(?<![\w.@/-])([\w-]+\.)*claude\.ai/"
+        r"|https?://([^\s/@]*@)?([\w-]+\.)*claude\.ai(?![\w@-]|\.\w)",
+        re.IGNORECASE,
+    ),
+    # The hidden credit comment at the top of a generated body.
+    re.compile(r"claude-projects-attribution", re.IGNORECASE),
 ]
-# The two credit lines at the top of a body: an HTML comment and a "Requested by" line.
-CREDIT_LINE = re.compile(r"^\s*(<!-- claude-projects-attribution:.*-->|_Requested by .*_)\s*$")
 PRIVATE_REFS = [
     re.compile(r"planning\s*#\s*\d+", re.IGNORECASE),
     re.compile(r"\b[A-Za-z]+-planning\b"),
     re.compile(r"\bdecisions?\s+\d{3,4}\b", re.IGNORECASE),
 ]
+TEXT_FOLDER = ".github/text-to-publish/"
 CLOSING = re.compile(r"^\s*(closes|fixes|resolves)\b", re.IGNORECASE)
 PART_OF = re.compile(r"^\s*part of\b", re.IGNORECASE)
 # A reference is "#n" or "owner/repo#n"; counting the "#n" part is enough.
 REFERENCE = re.compile(r"#\d+")
+# A commit subject that only marks work in progress or a review round says nothing of why: a
+# fixup!, squash! or amend! subject, or a whole subject such as "WIP", "Address review comments",
+# "Fix review findings", "Review fixes" or GitHub's "Apply suggestions from code review".
+AUTOSQUASH = re.compile(r"^(fixup|squash|amend)!", re.IGNORECASE)
+CHORE_SUBJECT = re.compile(
+    r"^\s*("
+    r"wip"
+    r"|(address|addressed|fix|fixed|fixes|apply|applied)( the)?"
+    r" (review|code review|feedback|comments?|suggestions?)"
+    r"( (comments?|findings?|feedback|suggestions?|fixes))?( from code review)?"
+    r"|review (fix|fixes|comments?|feedback|changes)"
+    r")[\s.!]*$",
+    re.IGNORECASE,
+)
 
 
 def strip_comments(text):
@@ -97,23 +146,14 @@ def author_lines(body_lines, template_lines):
 
 
 def template_errors(body, template):
-    errors = []
     body_sections = sections(body)
     template_sections = sections(template)
-    for name in SECTIONS:
-        if name not in body_sections:
-            errors.append(f'the "## {name}" section is missing')
+    errors = [f'the "## {name}" section is missing' for name in SECTIONS if name not in body_sections]
     for name in AUTHOR_TEXT_SECTIONS:
         if name in body_sections:
             own = author_lines(body_sections[name], template_sections.get(name, []))
             if not own:
                 errors.append(f'"## {name}" holds no text of your own')
-    method = " ".join(body_sections.get(MERGE, [])).lower()
-    if MERGE in body_sections and method.strip():
-        if "rebase" in method:
-            errors.append(f'"## {MERGE}" names a rebase merge, which is never used')
-        elif "squash" not in method and "merge commit" not in method:
-            errors.append(f'"## {MERGE}" names neither squash nor a merge commit')
     return errors
 
 
@@ -124,9 +164,9 @@ def issue_errors(body):
     part_of = [line for line in lines if PART_OF.match(line) and REFERENCE.search(line)]
     if len(closing) > 1:
         errors.append(f"{len(closing)} closing lines: a pull request closes one issue")
-    for line in closing:
-        if len(REFERENCE.findall(line)) > 1:
-            errors.append(f'"{line.strip()}" closes more than one issue')
+    errors.extend(
+        f'"{line.strip()}" closes more than one issue' for line in closing if len(REFERENCE.findall(line)) > 1
+    )
     if not closing and not part_of:
         errors.append('no "Closes <owner/repo>#<n>" or "Part of <owner/repo>#<n>" line')
     return errors
@@ -140,21 +180,17 @@ def heading_above(lines, number):
 def added_changelog_errors(changelog, added_lines):
     lines = changelog.split("\n")
     new_headings = {number for number in added_lines if VERSION_HEADING.match(lines[number - 1])}
-    headings = [
-        heading_above(lines, number) for number in added_lines if lines[number - 1].strip()
-    ]
+    headings = [heading_above(lines, number) for number in added_lines if lines[number - 1].strip()]
     # Only an entry counts, never a heading: editing "## Unreleased" itself adds no entry.
     unreleased = any(
-        (heading := heading_above(lines, number)) is not None
-        and lines[heading - 1].strip() == UNRELEASED
+        (heading := heading_above(lines, number)) is not None and lines[heading - 1].strip() == UNRELEASED
         for number in added_lines
         if lines[number - 1].strip() and not MARKDOWN_HEADING.match(lines[number - 1])
     )
     errors = [
         f'{CHANGELOG} adds a line under "{lines[heading - 1].strip()}", which is already released'
         for heading in sorted({heading for heading in headings if heading is not None})
-        if lines[heading - 1].strip() != UNRELEASED
-        and heading not in new_headings
+        if lines[heading - 1].strip() != UNRELEASED and heading not in new_headings
     ]
     if not unreleased and not new_headings:
         errors.append(f'{CHANGELOG} gains no line under "{UNRELEASED}"')
@@ -166,7 +202,7 @@ def changelog_errors(changelog, added_lines, changed_files, body, template):
     if added_lines:
         return added_changelog_errors(changelog, added_lines)
     if CHANGELOG in changed_files:
-        return [f"{CHANGELOG} changes but gains no line under \"{UNRELEASED}\""]
+        return [f'{CHANGELOG} changes but gains no line under "{UNRELEASED}"']
     package = [f for f in changed_files if f.startswith("Sources/") or f == "Package.swift"]
     if package:
         return [f"{CHANGELOG} has no entry, and the package changes ({package[0]})"]
@@ -180,27 +216,87 @@ def credits_a_tool(line):
     return any(pattern.search(line) for pattern in ATTRIBUTION)
 
 
-def attribution_errors(body, commit_messages, added):
-    """added maps each changed file to its added lines."""
+def credit_errors(where: str, text: str) -> list[str]:
+    """Each line of the text that credits a tool, or, when the credit is wrapped over several
+    lines (as in a Markdown paragraph), the wrapped part."""
     errors = [
-        f'the body credits an AI or tool: "{line.strip()[:80]}"'
-        for line in body.splitlines()
-        if not CREDIT_LINE.match(line) and credits_a_tool(line)
+        f'{where} credits an AI or tool: "{line.strip()[:80]}"' for line in text.splitlines() if credits_a_tool(line)
     ]
-    errors += [
-        f'a commit message credits an AI or tool: "{line.strip()[:80]}"'
-        for message in commit_messages
-        for line in message.splitlines()
-        if credits_a_tool(line)
-    ]
+    if errors:
+        return errors
+    for pattern in ATTRIBUTION:
+        match = pattern.search(text)
+        if match:
+            wrapped = " ".join(match.group(0).split())
+            return [f'{where} credits an AI or tool over several lines: "{wrapped[:80]}"']
+    return []
+
+
+def added_blocks(lines: list[str], numbers: list[int]) -> list[str]:
+    """The added lines joined into blocks of consecutive lines, so a credit wrapped over two
+    added lines is seen whole while lines from separate hunks are never joined. Without
+    numbers, the lines count as one block."""
+    if not numbers:
+        return ["\n".join(lines)] if lines else []
+    blocks = []
+    block = []
+    previous = None
+    for number, line in zip(numbers, lines, strict=True):
+        if block and number != previous + 1:
+            blocks.append("\n".join(block))
+            block = []
+        block.append(line)
+        previous = number
+    if block:
+        blocks.append("\n".join(block))
+    return blocks
+
+
+def attribution_errors(
+    title: str,
+    body: str,
+    commit_messages: list[str],
+    added: dict[str, list[str]],
+    added_numbers: dict[str, list[int]] | None = None,
+) -> list[str]:
+    """added maps each changed file to its added lines, and added_numbers maps it to their line
+    numbers."""
+    errors = []
+    if credits_a_tool(title):
+        errors.append(f'the title credits an AI or tool: "{title.strip()[:80]}"')
+    errors += credit_errors("the body", body)
+    for message in commit_messages:
+        errors += credit_errors("a commit message", message)
     for path, lines in added.items():
         if path in PATTERN_FILES:
             continue
-        if any(credits_a_tool(line) for line in lines):
+        numbers = (added_numbers or {}).get(path, [])
+        checks_credits = path not in CREDIT_PATTERN_FILES
+        if checks_credits and any(credits_a_tool(block) for block in added_blocks(lines, numbers)):
             errors.append(f"{path} adds AI or tool attribution")
         if any(pattern.search(line) for line in lines for pattern in PRIVATE_REFS):
             errors.append(f"{path} adds a private planning or decision reference")
     return sorted(set(errors))
+
+
+def commit_errors(commits: list[tuple[str, int]]) -> list[str]:
+    """commits are (subject, number of parents) pairs, one per commit the pull request adds."""
+    errors = []
+    for subject, parents in commits:
+        if parents > 1:
+            errors.append(f'"{subject[:80]}" is a merge commit; the pull request merges as it is, so drop it')
+        elif AUTOSQUASH.match(subject) or CHORE_SUBJECT.match(subject):
+            errors.append(f'"{subject[:80]}" doesn\'t say why; reword it to say what it changes and why')
+    return errors
+
+
+def unpublished_text_errors(changed: list[str]) -> list[str]:
+    """The changed files under the text folder, which never merge."""
+    return [
+        f"{path} is text to publish, which never merges; remove it from the branch"
+        for path in changed
+        if path.startswith(TEXT_FOLDER)
+    ]
 
 
 GIT = shutil.which("git") or "git"
@@ -273,14 +369,22 @@ def run():
     changed = [f for f in git("diff", "--name-only", "-z", f"{base}...{head}").split("\0") if f]
     added, numbers = added_by_file(base, head, changed)
     messages = git("log", "--format=%B%x00", f"{base}..{head}").split("\0")
+    commits = [
+        (subject, len(parents.split()))
+        for record in git("log", "--format=%P%x1f%s%x00", f"{base}..{head}").split("\0")
+        if record.strip()
+        for parents, subject in [record.strip("\n").split("\x1f", 1)]
+    ]
     changelog = git("show", f"{head}:{CHANGELOG}") if CHANGELOG in changed else ""
     checks = {
         "PR template filled in": template_errors(body, template),
         "One issue per PR": issue_errors(body),
-        "CHANGELOG under Unreleased": changelog_errors(
-            changelog, numbers.get(CHANGELOG, []), changed, body, template
+        "CHANGELOG under Unreleased": changelog_errors(changelog, numbers.get(CHANGELOG, []), changed, body, template),
+        "No attribution or private refs": attribution_errors(
+            os.environ.get("PR_TITLE", ""), body, messages, added, numbers
         ),
-        "No attribution or private refs": attribution_errors(body, messages, added),
+        "No text to publish": unpublished_text_errors(changed),
+        "Commits tell the story": commit_errors(commits),
     }
     failed = False
     for name, errors in checks.items():
@@ -292,7 +396,7 @@ def run():
             print(f"{name}: passes")
     if failed:
         print(
-            f"Fix the body or the branch, as {TEMPLATE} asks. Editing the body reruns this.",
+            f"Fix the title, the body or the commits, as {TEMPLATE} asks. Editing the title or the body reruns this.",
             file=sys.stderr,
         )
     return 1 if failed else 0
@@ -306,9 +410,9 @@ Closes <owner/repo>#<issue>
 
 <!-- Each change and why. -->
 
-## Merge method
+## Commits
 
-<!-- Squash or merge commit. Never rebase. -->
+<!-- Each commit says why. -->
 
 ## Tests
 
@@ -323,19 +427,16 @@ Closes <owner/repo>#<issue>
 - [ ] Code follows `CODE_STYLE.md`
 """
 
-FILLED = """<!-- claude-projects-attribution: {"github_login":"someone"} -->
-_Requested by **Someone** · [project thread](https://claude.ai/code/project/x)_
-
-Closes owner/repo#12
+FILLED = """Closes owner/repo#12
 Part of owner/repo#10
 
 ## What changed and why
 
 Adds a check, because nothing held the merge.
 
-## Merge method
+## Commits
 
-Squash, because it has one purpose.
+- [x] Each commit says why
 
 ## Tests
 
@@ -356,10 +457,37 @@ PLANNING_ISSUE = "planning" + " #12"
 PLANNING_REPO = "Waypoint-" + "planning"
 DECISION = "decision" + " 0012"
 # The attribution samples are built in pieces too, so the file adds no attribution itself.
-FOOTER = "_Generated " + "by [Claude Code](https://x)_"
+CLAUDE_CODE = "Claude" + " Code"
+CLAUDE_AI = "https://claude" + ".ai"
+FOOTER = "_Generated " + f"by [{CLAUDE_CODE}]({CLAUDE_AI}/code)_"
+ROBOT_FOOTER = "🤖 Generated " + f"with [{CLAUDE_CODE}](https://claude.com/claude-code)"
 COPILOT = "Generated " + "by GitHub Copilot"
 TRAILER = "Co-Authored-" + "By: Claude <noreply@anthropic.com>"
+ANTHROPIC_TRAILER = "Co-authored-" + "by: someone <noreply@anthropic.com>"
 SESSION = "Claude-" + "Session: x"
+INDENTED_SESSION = "  Claude-" + "Session: x"
+SESSION_LINK = f"See {CLAUDE_AI}/code/session_01ABC"
+PROJECT_LINK = f"[project thread]({CLAUDE_AI}/code/project/chan_01?thread=cmsg_01)"
+REQUESTED_BY = f"_Requested by **Someone** · {PROJECT_LINK}_"
+CREDIT_COMMENT = "<!-- claude-projects-" + 'attribution: {"github_login":"someone"} -->'
+ARTIFACT_LINK = f"{CLAUDE_AI}/code/artifact/abc"
+SHARE_LINK = f"{CLAUDE_AI}/share/abc"
+ROOT_LINK = f"See {CLAUDE_AI}."
+SUBDOMAIN_LINK = "See https://www.claude" + ".ai"
+LONGER_HOST = "See https://claude" + ".ai.example.com/docs and https://notclaude" + ".ai/x"
+HYPHENATED_HOST = "See https://not-claude" + ".ai/docs and docs.not-claude" + ".ai/x"
+BARE_SUBDOMAIN_PATH = "See www.claude" + ".ai/x"
+USER_INFO_LINK = "See https://reader@claude" + ".ai"
+OTHER_HOST_USER_INFO = "See https://claude" + ".ai@example.com/docs"
+OTHER_HOST_PATH = "See https://example.com/claude" + ".ai/docs and example.com/www.claude" + ".ai/x"
+WRITTEN_WITH = "Written " + f"with {CLAUDE_CODE}"
+MADE_USING = "Made " + "using ChatGPT"
+WRAPPED_CREDIT = "Written " + "with\nClaude Code"
+WRAPPED_LINES = WRAPPED_CREDIT.split("\n")
+TOOL_AS_WORD_PART = "Made with cursors instead of arrays."
+EMPHASIZED_CREDIT = "_Made " + "using ChatGPT_"
+EMPHASIZED_TOOL = "Made " + "with _ChatGPT_"
+EMPHASIZED_VERB = "**Written** " + f"with {CLAUDE_CODE}"
 
 CHANGELOG_SAMPLE = """# Changelog
 
@@ -375,26 +503,32 @@ CHANGELOG_SAMPLE = """# Changelog
 """
 
 
-def self_check_cases():
-    """Each case is (name, errors found, errors expected): the table the self-check runs."""
-    cases = [
+def template_cases() -> list[tuple[str, list, int]]:
+    """The template and one-issue cases."""
+    return [
         ("a filled-in body passes the template", template_errors(FILLED, SAMPLE_TEMPLATE), 0),
-        ("the bare template fails", template_errors(SAMPLE_TEMPLATE, SAMPLE_TEMPLATE), 3),
+        ("the bare template fails", template_errors(SAMPLE_TEMPLATE, SAMPLE_TEMPLATE), 2),
         (
             "a missing section fails",
             template_errors(FILLED.replace("## Checklist", "## Notes"), SAMPLE_TEMPLATE),
             1,
         ),
         (
-            "a rebase merge fails",
-            template_errors(FILLED.replace("Squash, because", "Rebase, because"), SAMPLE_TEMPLATE),
-            1,
+            "an empty Commits section passes",
+            template_errors(FILLED.replace("- [x] Each commit says why", ""), SAMPLE_TEMPLATE),
+            0,
         ),
         ("one Closes and a Part of pass", issue_errors(FILLED), 0),
         ("Part of alone passes", issue_errors("Part of #3\n"), 0),
         ("two closing lines fail", issue_errors("Closes #1\nFixes #2\n"), 1),
         ("one line closing two issues fails", issue_errors("Closes #1, closes #2\n"), 1),
         ("the template's placeholder fails", issue_errors(SAMPLE_TEMPLATE), 1),
+    ]
+
+
+def changelog_entry_cases() -> list[tuple[str, list, int]]:
+    """The CHANGELOG cases about where an added entry sits."""
+    return [
         (
             "a line under Unreleased passes",
             changelog_errors(CHANGELOG_SAMPLE, [7], [CHANGELOG], FILLED, SAMPLE_TEMPLATE),
@@ -405,6 +539,23 @@ def self_check_cases():
             changelog_errors(CHANGELOG_SAMPLE, [11], [CHANGELOG], FILLED, SAMPLE_TEMPLATE),
             2,
         ),
+        (
+            "an entry that starts with an issue number passes",
+            changelog_errors(
+                CHANGELOG_SAMPLE.replace("- New thing.", "#12: New thing."),
+                [7],
+                [CHANGELOG],
+                FILLED,
+                SAMPLE_TEMPLATE,
+            ),
+            0,
+        ),
+    ]
+
+
+def changelog_release_heading_cases() -> list[tuple[str, list, int]]:
+    """The CHANGELOG cases about a new release heading."""
+    return [
         (
             "a release heading passes",
             changelog_errors(
@@ -427,11 +578,12 @@ def self_check_cases():
             ),
             2,
         ),
-        (
-            "no entry with a package change fails",
-            changelog_errors("", [], ["Sources/A.swift"], FILLED, SAMPLE_TEMPLATE),
-            1,
-        ),
+    ]
+
+
+def changelog_heading_cases() -> list[tuple[str, list, int]]:
+    """The CHANGELOG cases about editing a heading."""
+    return [
         (
             "an edited Unreleased heading alone fails",
             changelog_errors(CHANGELOG_SAMPLE, [3, 5], [CHANGELOG], FILLED, SAMPLE_TEMPLATE),
@@ -453,16 +605,16 @@ def self_check_cases():
             ),
             1,
         ),
+    ]
+
+
+def changelog_without_entry_cases() -> list[tuple[str, list, int]]:
+    """The CHANGELOG cases where the pull request adds no entry."""
+    return [
         (
-            "an entry that starts with an issue number passes",
-            changelog_errors(
-                CHANGELOG_SAMPLE.replace("- New thing.", "#12: New thing."),
-                [7],
-                [CHANGELOG],
-                FILLED,
-                SAMPLE_TEMPLATE,
-            ),
-            0,
+            "no entry with a package change fails",
+            changelog_errors("", [], ["Sources/A.swift"], FILLED, SAMPLE_TEMPLATE),
+            1,
         ),
         (
             "a changelog that only loses lines fails",
@@ -485,40 +637,188 @@ def self_check_cases():
             ),
             0,
         ),
-        ("the credit lines pass", attribution_errors(FILLED, ["Add a check"], {}), 0),
+    ]
+
+
+def body_attribution_cases() -> list[tuple[str, list, int]]:
+    """Each credit form in the body, and the credit lines at its top."""
+    in_body = [
+        ("a footer", FOOTER),
+        ("a robot footer", ROBOT_FOOTER),
+        ("a vendor-first footer", COPILOT),
+        ("a session link", SESSION_LINK),
+        ("a project link", PROJECT_LINK),
+        ("a Requested by credit line", REQUESTED_BY),
+        ("the hidden credit comment", CREDIT_COMMENT),
+        ("an artifact link", ARTIFACT_LINK),
+        ("a share link", SHARE_LINK),
+        ("a site root link", ROOT_LINK),
+        ("a subdomain link", SUBDOMAIN_LINK),
+        ("a written-with line", WRITTEN_WITH),
+        ("a made-using line", MADE_USING),
+    ]
+    cases = [
+        ("a plain body passes", attribution_errors("Add a check", FILLED, ["Add a check"], {}), 0),
+    ]
+    cases += [
         (
-            "a footer in the body fails",
-            attribution_errors(FILLED + f"\n{FOOTER}\n", [], {}),
+            f"{name} in the body fails",
+            attribution_errors("", FILLED + f"\n{line}\n", [], {}),
+            1,
+        )
+        for name, line in in_body
+    ]
+    cases += [
+        (
+            "the credit lines at the top of a body fail",
+            attribution_errors("", f"{CREDIT_COMMENT}\n{REQUESTED_BY}\n\n{FILLED}", [], {}),
+            2,
+        ),
+    ]
+    return cases
+
+
+def title_and_host_cases() -> list[tuple[str, list, int]]:
+    """Credit in the title, and which host names count as the site."""
+    return [
+        ("a credit in the title fails", attribution_errors(WRITTEN_WITH, "", [], {}), 1),
+        ("a link in the title fails", attribution_errors(SESSION_LINK, "", [], {}), 1),
+        ("a longer host name passes", attribution_errors(LONGER_HOST, LONGER_HOST, [], {}), 0),
+        (
+            "a credit wrapped over two lines fails",
+            attribution_errors("", WRAPPED_CREDIT, [], {}),
             1,
         ),
+        (
+            "a credit wrapped in a commit fails",
+            attribution_errors("", "", [f"Fix\n\n{WRAPPED_CREDIT}"], {}),
+            1,
+        ),
+        (
+            "a tool name inside a longer word passes",
+            attribution_errors(TOOL_AS_WORD_PART, TOOL_AS_WORD_PART, [TOOL_AS_WORD_PART], {}),
+            0,
+        ),
+        ("a credit in emphasis fails", attribution_errors(EMPHASIZED_CREDIT, "", [], {}), 1),
+        ("a tool name in emphasis fails", attribution_errors(EMPHASIZED_TOOL, "", [], {}), 1),
+        ("a verb in emphasis fails", attribution_errors(EMPHASIZED_VERB, "", [], {}), 1),
+        ("a hyphenated host name passes", attribution_errors(HYPHENATED_HOST, "", [], {}), 0),
+        ("a subdomain path fails", attribution_errors(BARE_SUBDOMAIN_PATH, "", [], {}), 1),
+        ("a link with user information fails", attribution_errors(USER_INFO_LINK, "", [], {}), 1),
+        ("a path naming the site on another host passes", attribution_errors(OTHER_HOST_PATH, "", [], {}), 0),
+        (
+            "user information naming the site passes",
+            attribution_errors(OTHER_HOST_USER_INFO, "", [], {}),
+            0,
+        ),
+    ]
+
+
+def commit_attribution_cases() -> list[tuple[str, list, int]]:
+    """Credit in commit messages."""
+    return [
         (
             "a co-author trailer fails",
-            attribution_errors("", [f"Fix\n\n{TRAILER}"], {}),
+            attribution_errors("", "", [f"Fix\n\n{TRAILER}"], {}),
             1,
         ),
-        ("a session line fails", attribution_errors("", [f"Fix\n\n{SESSION}"], {}), 1),
-        ("a vendor-first footer fails", attribution_errors(COPILOT, [], {}), 1),
+        (
+            "an anthropic co-author fails",
+            attribution_errors("", "", [f"Fix\n\n{ANTHROPIC_TRAILER}"], {}),
+            1,
+        ),
+        ("a session line fails", attribution_errors("", "", [f"Fix\n\n{SESSION}"], {}), 1),
+        (
+            "an indented session line fails",
+            attribution_errors("", "", [f"Fix\n\n{INDENTED_SESSION}"], {}),
+            1,
+        ),
+        (
+            "a link in a commit fails",
+            attribution_errors("", "", [f"Fix\n\n{SESSION_LINK}"], {}),
+            1,
+        ),
+    ]
+
+
+RULES_CHECK = ".coderabbit/pre-merge-checks/no-attribution.md"
+
+
+def added_line_cases() -> list[tuple[str, list, int]]:
+    """Credit in the lines a pull request adds."""
+    return [
+        (
+            "a footer in a file fails",
+            attribution_errors("", "", [], {"README.md": [FOOTER]}),
+            1,
+        ),
+        (
+            "a project link in a file fails",
+            attribution_errors("", "", [], {"docs/notes.md": [PROJECT_LINK]}),
+            1,
+        ),
+        (
+            "a credit wrapped over two added lines fails",
+            attribution_errors("", "", [], {"README.md": WRAPPED_LINES}, {"README.md": [4, 5]}),
+            1,
+        ),
+        (
+            "a credit split across two hunks passes",
+            attribution_errors("", "", [], {"README.md": WRAPPED_LINES}, {"README.md": [4, 9]}),
+            0,
+        ),
+        (
+            "this file's own patterns pass",
+            attribution_errors("", "", [], {"scripts/check-pr-rules.py": [FOOTER]}),
+            0,
+        ),
+        (
+            "CodeRabbit's attribution check may name a credit line",
+            attribution_errors("", "", [], {RULES_CHECK: [FOOTER]}),
+            0,
+        ),
+        (
+            "CodeRabbit's attribution check still can't cite a planning issue",
+            attribution_errors("", "", [], {RULES_CHECK: [f"See {PLANNING_ISSUE}."]}),
+            1,
+        ),
+    ]
+
+
+def private_reference_cases() -> list[tuple[str, list, int]]:
+    """Private planning references in added lines, and plain text that passes."""
+    return [
         (
             "a planning reference in a file fails",
-            attribution_errors("", [], {"README.md": [f"See {PLANNING_ISSUE}."]}),
+            attribution_errors("", "", [], {"README.md": [f"See {PLANNING_ISSUE}."]}),
             1,
         ),
         (
             "a planning repo name in a file fails",
-            attribution_errors("", [], {"a.swift": [f"// in {PLANNING_REPO}"]}),
+            attribution_errors("", "", [], {"a.swift": [f"// in {PLANNING_REPO}"]}),
             1,
         ),
         (
             "a numbered decision in a file fails",
-            attribution_errors("", [], {"a.md": [f"As {DECISION} says."]}),
+            attribution_errors("", "", [], {"a.md": [f"As {DECISION} says."]}),
             1,
         ),
         (
             "plain text passes",
-            attribution_errors("", [], {"a.md": ["Plan the route, then decide."]}),
+            attribution_errors(
+                "Plan the release",
+                "",
+                ["Add a plan"],
+                {"a.md": ["Plan the route, then decide.", "Made with care by hand."]},
+            ),
             0,
         ),
     ]
+
+
+def patch_cases() -> list[tuple[str, list, int]]:
+    """How a patch's added lines are read."""
+    cases = []
     patch = "--- a/n.md\n+++ b/n.md\n@@ -0,0 +1,2 @@\n+++ looks like a header\n+second\n"
     for name, separator in (("a line separator", "\u2028"), ("a carriage return", "\r")):
         odd = f"--- a/n.md\n+++ b/n.md\n@@ -0,0 +1,2 @@\n+one{separator}two\n+filler\n"
@@ -539,6 +839,70 @@ def self_check_cases():
     return cases
 
 
+def unpublished_text_cases() -> list[tuple[str, list, int]]:
+    """The text folder never merges."""
+    return [
+        (
+            "a text file to publish fails",
+            unpublished_text_errors([".github/text-to-publish/pull-request.md", "README.md"]),
+            1,
+        ),
+        (
+            "a file merely named text-to-publish elsewhere passes",
+            unpublished_text_errors(["docs/text-to-publish/notes.md"]),
+            0,
+        ),
+    ]
+
+
+def commit_cases() -> list[tuple[str, list, int]]:
+    """Each commit says why, and the branch holds no merge."""
+    plain = ("Check the commits of a pull request", 1)
+    chores = [
+        "fixup! Check the commits",
+        "squash! Check the commits",
+        "amend! Check the commits",
+        "WIP",
+        "wip.",
+        "Address review",
+        "Address review comments",
+        "Addressed the feedback",
+        "Fix review findings",
+        "Review fixes",
+        "Apply suggestions from code review",
+    ]
+    return [
+        ("a commit that says why passes", commit_errors([plain]), 0),
+        ("every chore subject fails", commit_errors([(subject, 1) for subject in chores]), len(chores)),
+        ("a merge commit fails", commit_errors([plain, ("Merge branch 'main' into fix/1-x", 2)]), 1),
+        (
+            "a subject that only starts like a chore passes",
+            commit_errors([("Address review threads before the merge queue reads them", 1)]),
+            0,
+        ),
+        ("a subject naming WIP later passes", commit_errors([("Drop the WIP label check", 1)]), 0),
+    ]
+
+
+def self_check_cases() -> list[tuple[str, list, int]]:
+    """Each case is (name, errors found, errors expected): the table the self-check runs."""
+    return (
+        template_cases()
+        + changelog_entry_cases()
+        + changelog_release_heading_cases()
+        + changelog_heading_cases()
+        + changelog_without_entry_cases()
+        + body_attribution_cases()
+        + title_and_host_cases()
+        + commit_attribution_cases()
+        + added_line_cases()
+        + private_reference_cases()
+        + patch_cases()
+        + unpublished_text_cases()
+        + commit_cases()
+    )
+
+
 def self_check():
     failed = 0
     cases = self_check_cases()
@@ -556,7 +920,9 @@ def self_check():
 
 
 def main():
-    return self_check() if "--self-check" in sys.argv else run()
+    if "--self-check" in sys.argv:
+        return self_check()
+    return run()
 
 
 if __name__ == "__main__":
