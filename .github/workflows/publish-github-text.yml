@@ -53,19 +53,37 @@ on:
 permissions: {}
 
 jobs:
-  post:
-    name: Publish GitHub text
-    # Who may publish is decided in the steps, not in this condition: the first check stops a run
-    # another account started, and the script checks that the text commit is Verified and authored
-    # and committed by JoeOCT91.
+  # Who may publish is decided in a job, not in a condition on an actor in the event, which can
+  # differ from who wrote the commit. This job has no concurrency group and no environment, so a
+  # run another account started fails here, visibly, before it joins the publish job's group,
+  # where it could replace an eligible pending run, and before the token is used at all. The
+  # script then checks that the text commit is Verified and authored and committed by JoeOCT91.
+  started-by:
+    name: Check who started the run
     if: >-
       (github.event_name == 'workflow_run'
         && github.event.workflow_run.event == 'push'
         && github.event.workflow_run.conclusion == 'success'
         && github.event.workflow_run.head_repository.full_name == github.repository)
       || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Check who started the run
+        env:
+          STARTED_BY: ${{ github.event.workflow_run.triggering_actor.login || github.triggering_actor }}
+        run: |
+          if [ "$STARTED_BY" != "JoeOCT91" ]; then
+            echo "::error::This run was started by $STARTED_BY; only JoeOCT91's runs publish."
+            exit 1
+          fi
+
+  post:
+    name: Publish GitHub text
+    needs: started-by
     # One group per branch, so runs on a branch take turns. It is set on the job, not the workflow,
-    # so a run whose job is skipped (a forced push, a branch delete, another account) never joins
+    # so a run whose job doesn't start (a forced or deleted push, another account) never joins
     # the group and can't replace an eligible pending run. GitHub keeps one pending job per group
     # and may start them in any order, so a pending job can still be replaced by an older eligible
     # one. That's safe because every run works on the branch as it is when it starts, not on its
@@ -97,16 +115,6 @@ jobs:
 
       - name: Check the script itself
         run: python3 -I "$RUNNER_TEMP/publish-github-text.py" --self-check
-
-      # Before the token is used at all, so a push by any other account moves no branch either.
-      - name: Check who started the run
-        env:
-          STARTED_BY: ${{ github.event.workflow_run.triggering_actor.login || github.triggering_actor }}
-        run: |
-          if [ "$STARTED_BY" != "JoeOCT91" ]; then
-            echo "::error::This run was started by $STARTED_BY; only JoeOCT91's runs publish."
-            exit 1
-          fi
 
       - name: Check out the pushed commit as data
         if: github.event_name == 'workflow_run'
