@@ -37,14 +37,14 @@ FOLDERS = [ROOT / ".github" / "workflows", ROOT / ".github" / "actions"]
 # A step's or a job's `uses:`, quoted or not, with any comment after it.
 USES = re.compile(r"""^\s*(?:-\s+)?uses:\s*["']?([^"'\s#]+)""", re.M)
 # `owner/*`, or `owner/repo@ref` with an optional path after the repo; the ref may be `*`.
-# A key whose value is a block scalar (`run: |`, `script: >-`): the lines indented under it are text.
+# A key whose value is a block scalar (`run: |`, `script: >-`): the lines under it are text.
 BLOCK = re.compile(r"^(\s*)(?:-\s+)?[\w.-]+:\s*[|>][-+0-9]*\s*(?:#.*)?$")
 # The organisation's own actions, which its setting allows without a list entry.
 OWNER = "joeoct-oss"
 ENTRY = re.compile(r"^[\w.-]+/(?:\*|[\w.-]+(?:/[\w.*/-]+)?@\S+)$")
 
 
-def read_entries(text):
+def read_entries(text: str) -> tuple[list[str], list[str]]:
     """The entries in an allow list, and an error for each line that isn't one."""
     entries, errors = [], []
     for number, line in enumerate(text.splitlines(), 1):
@@ -58,7 +58,7 @@ def read_entries(text):
     return entries, errors
 
 
-def without_block_text(text):
+def without_block_text(text: str) -> str:
     """The workflow's lines with the text of every block scalar left out."""
     kept, block_indent = [], None
     for line in text.splitlines():
@@ -74,19 +74,20 @@ def without_block_text(text):
     return "\n".join(kept)
 
 
-def used_actions(text):
+def used_actions(text: str) -> list[str]:
     """Every action a workflow file uses, leaving out local ones and text in scripts."""
-    return [action for action in USES.findall(without_block_text(text)) if not action.startswith("./")]
+    uses = USES.findall(without_block_text(text))
+    return [action for action in uses if not action.startswith("./")]
 
 
-def is_allowed(action, entries):
+def is_allowed(action: str, entries: list[str]) -> bool:
     """Whether one of the entries allows the action, as GitHub decides it."""
     if action.lower().startswith(OWNER + "/"):
         return True
     return any(fnmatch.fnmatchcase(action, entry) for entry in entries)
 
 
-def blocked(files, entries):
+def blocked(files: list[tuple[str, str]], entries: list[str]) -> list[tuple[str, str]]:
     """(file, action) for each use that no entry allows."""
     return [
         (name, action)
@@ -96,7 +97,7 @@ def blocked(files, entries):
     ]
 
 
-def workflow_files():
+def workflow_files() -> list[tuple[str, str]]:
     """(path relative to the repo, text) for each workflow and action file."""
     paths = sorted(
         path
@@ -108,7 +109,8 @@ def workflow_files():
     return [(str(path.relative_to(ROOT)), path.read_text(encoding="utf-8")) for path in paths]
 
 
-def self_check():
+def self_check() -> None:
+    """Checks the list reading and the matching on made-up workflows; an assert names a failure."""
     entries, errors = read_entries(
         "# a comment\n\nactions/checkout@*\nactions/cache/restore@*\nmonalisa/*\n"
         "pinned/action@v2\nnot an entry\n"
@@ -143,12 +145,16 @@ def self_check():
         ("ci.yml", "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9"),
         ("ci.yml", "pinned/action@v3"),
         ("ci.yml", "after/the-block@v1"),
-    ], f"local, listed and the organisation's own uses pass, script text isn't a use; a path's entry doesn't cover its parent, nor a ref another: {found}"
+    ], (
+        "local, listed and the organisation's own uses pass, script text isn't a use; "
+        f"a path's entry doesn't cover its parent, nor a ref another: {found}"
+    )
     assert not is_allowed("actions/cache/restore@abc", ["actions/cache@*"]), "a parent doesn't cover a path"
     print("ok: the allow list check passes listed actions and names the others")
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Runs the check, or the self-check, and returns the exit code."""
     if argv == ["--self-check"]:
         self_check()
         return 0
