@@ -1,0 +1,100 @@
+# Publishes the pull request, issue and comment text that cloud work pushes in a text commit,
+# and runs the gh commands it lists, with Yousef's own token (text 2026-11-28, gh commands
+# 2026-11-29). Anything written to GitHub from the cloud goes through a proxy that swaps the
+# token for its own and adds a tool credit line to text; commits pushed with git are untouched,
+# so the text and the commands travel in a commit.
+# scripts/publish-github-text.py is the one home for the file format, the gh allowlist and the
+# rules; this file only starts it.
+# - Runs on every push to a publish branch, publish/<issue number>-<plain words>. A pushed
+#   commit that changes .github/text-to-publish/ is a text commit: it must be Verified, authored
+#   and committed by JoeOCT91, and change only that folder. The work under it is moved onto the
+#   pull request's head branch. At the end of every run, passed or failed, the publish branch is
+#   deleted when another branch holds that work, else moved back to it, so the text files never
+#   land and no work is lost. No claude/ branch is used (Yousef, 2026-11-29). A forced push or a
+#   branch delete doesn't run it.
+# - Or a manual run on main (workflow dispatch), with one message in "request": an issue, a
+#   comment or gh commands, never a pull request.
+# - Only JoeOCT91 can start it: the job's condition and the script both check, so a fork, a
+#   bot or anyone else gets nothing. A push runs this file as it is on the pushed commit, so it
+#   works on a branch before it is on main; a manual run uses main's.
+# - YOUSEF_WAYPOINT_TEXT_PUBLISHER_TOKEN holds "Yousef - Waypoint text publisher", a
+#   fine-grained personal access token of Yousef's: owner joeoct-oss, the two Waypoint repos
+#   only, Actions, Administration, Contents, Issues, Pull requests and Workflows set to read and
+#   write, with no expiry where the organisation allows it. Administration could also change repo
+#   settings, so only the allowlisted ruleset calls may reach it. The steps map it into
+#   TEXT_PUBLISHER_TOKEN, the name the script reads in every project.
+# - The secret lives in the "github-text-publisher" environment (Settings > Environments), which
+#   only main and publish/** branches may use, so a workflow added on any other branch never gets
+#   it. The job uses the environment with deployment: false, so no deployment is recorded.
+# The same file is in every repo.
+# Hardening: a free GitHub-hosted Linux runner, actions pinned to a full commit SHA, the checkout
+# keeps no token, and the job's own token can only read; the secret does the writing.
+name: Publish GitHub text
+
+on:
+  push:
+    # Every push to a publish branch, not only those changing the text folder, so a branch pushed
+    # to during a run gets a run of its own that clears it.
+    branches: ["publish/**"]
+  workflow_dispatch:
+    inputs:
+      request:
+        description: "One message: kind: issue, comment or gh, its keys, a --- line, then its text"
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  post:
+    name: Publish GitHub text
+    if: >-
+      github.triggering_actor == 'JoeOCT91' && (
+        (github.event_name == 'push' && github.actor == 'JoeOCT91'
+          && github.event.deleted == false && github.event.forced == false)
+        || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    # One group per branch, so runs on a branch take turns. It is set on the job, not the workflow,
+    # so a run whose job is skipped (a forced push, a branch delete, another account) never joins
+    # the group and can't replace an eligible pending run. GitHub keeps one pending job per group
+    # and may start them in any order, so a pending job can still be replaced by an older eligible
+    # one. That's safe because every run works on the branch as it is when it starts, not on its
+    # own pushed commit: whichever run is last publishes the newest push and clears the branch, an
+    # older text never overwrites a newer one, and a run that finds the branch already cleared does
+    # nothing. A tip another push made is taken only when that was a plain push by JoeOCT91. Manual
+    # runs on main share one group too: start the next only after the last has begun.
+    concurrency:
+      group: publish-github-text-${{ github.ref }}
+      cancel-in-progress: false
+    environment:
+      name: github-text-publisher
+      deployment: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the script itself
+        run: python3 -I scripts/publish-github-text.py --self-check
+
+      - name: Publish the text
+        if: github.event_name == 'push'
+        env:
+          TEXT_PUBLISHER_TOKEN: ${{ secrets.YOUSEF_WAYPOINT_TEXT_PUBLISHER_TOKEN }}
+          PUSHED_BY: ${{ github.triggering_actor }}
+          TEXT_COMMIT: ${{ github.sha }}
+          PUSHED_BRANCH: ${{ github.ref_name }}
+        run: python3 -I scripts/publish-github-text.py
+
+      - name: Run the requested message
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TEXT_PUBLISHER_TOKEN: ${{ secrets.YOUSEF_WAYPOINT_TEXT_PUBLISHER_TOKEN }}
+          PUSHED_BY: ${{ github.triggering_actor }}
+          REQUEST: ${{ inputs.request }}
+        run: python3 -I scripts/publish-github-text.py
