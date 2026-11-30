@@ -92,10 +92,10 @@ reviews:
     enabled: true
     allow_author_approval: false
   # The pull request rules as checks (Yousef, 2026-11-26). The required "Pull request rules"
-  # job (.github/workflows/pr-rules.yml, scripts/check-pr-rules.py) decides the four yes-or-no
-  # rules exactly and reruns when the body is edited. The checks of the same names here explain
-  # a failure in words and only warn, like the judgment calls, so none fails the CodeRabbit
-  # check. Dependabot's own PRs pass the title check and the four rule checks, which skip
+  # job (.github/workflows/pr-rules.yml, scripts/check-pr-rules.py) decides the yes-or-no rules
+  # exactly and reruns when the title or body is edited. The checks of the same names here
+  # explain four of them in words and only warn, like the judgment calls, so none fails the
+  # CodeRabbit check. Dependabot's own PRs pass the title check and the four rule checks, which skip
   # dependabot/ branches; the judgment checks still run on them. Linked issue assessment stays
   # off, since the issues live in a private repo.
   pre_merge_checks:
@@ -120,11 +120,10 @@ reviews:
         instructions: >-
           Pass if the PR's head branch starts with dependabot/. Otherwise the description must
           follow .github/pull_request_template.md. Fail if any of these headings is missing:
-          "What changed and why", "Merge method", "Tests", "Docs and CHANGELOG", "Checklist".
+          "What changed and why", "Commits", "Tests", "Docs and CHANGELOG", "Checklist".
           Fail if "What changed and why" holds no text of the author's own (HTML comments and
           the template's placeholder text don't count), or doesn't say why the change is made.
-          Fail if "Merge method" doesn't name squash or a merge commit with a reason, or names
-          a rebase merge. Fail if "Tests" neither names what the tests pin nor says why no test
+          Fail if "Tests" neither names what the tests pin nor says why no test
           is needed. Unticked checkboxes alone don't fail this check.
       - name: "One issue per PR"
         mode: warning
