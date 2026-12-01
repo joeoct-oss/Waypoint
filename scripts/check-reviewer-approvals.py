@@ -196,6 +196,12 @@ CASES = [
         False,
         "a dismissed approval followed by only a comment fails",
     ),
+    (
+        [review(RABBIT, "APPROVED"), review(GITAR, "APPROVED"), review(GITAR, "PENDING")],
+        True,
+        "a later pending review keeps the approval",
+    ),
+    ([review(RABBIT, "APPROVED"), review(GITAR, "PENDING")], False, "a pending review alone fails"),
     ([review(RABBIT, "APPROVED"), review(GITAR, "DISMISSED")], False, "a dismissed review fails"),
     (
         [review(RABBIT, "APPROVED"), review("JoeOCT91", "APPROVED", account_type="User")],
