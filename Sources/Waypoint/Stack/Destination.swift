@@ -128,3 +128,6 @@
         @Entry var waypointFlowRouters = FlowRouters()
     }
 #endif
+
+// Probe: this line must stop "Build all targets".
+let buildProbe: Int = "not an int"
