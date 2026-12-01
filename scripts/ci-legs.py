@@ -264,9 +264,10 @@ def decide(changed, earlier, passed, delta, pull_request_head=""):
                 if leg not in legs_for(delta(sha)):
                     decisions[leg] = (False, f"passed on {sha[:7]}, and nothing it reads changed since")
                 break
-    # The Apple tests run on the products this run's build keeps.
+    # On a pull request the Apple gate reports the Apple build checks (iOS device build, docs),
+    # which run only after the build leg, so a change the Apple leg reads still builds.
     if decisions[APPLE][0] and not decisions[BUILD][0]:
-        decisions[BUILD] = (True, "the Apple tests run on its products")
+        decisions[BUILD] = (True, "the Apple build checks run after it")
     return decisions
 
 
