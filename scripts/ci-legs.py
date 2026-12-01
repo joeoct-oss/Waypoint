@@ -451,7 +451,7 @@ FLOW_CASES = [
     (CODE, ["c2", "c1"], {BUILD: True, LINUX: True, APPLE: True}),
     # The first push of a pull request that changes only Markdown or config runs no leg.
     (["README.md"], [], {BUILD: False, LINUX: False, APPLE: False}),
-    # A change only the Apple tests read still builds, since they test the build's products.
+    # A change only the Apple leg reads still builds: the Apple build checks run after the build.
     (["scripts/judge-test-results.sh"], [], {BUILD: True, LINUX: False, APPLE: True}),
     # A DocC change builds the docs and tests nothing.
     (["Sources/Waypoint/Waypoint.docc/Guide.md"], [], {BUILD: True, LINUX: False, APPLE: False}),
