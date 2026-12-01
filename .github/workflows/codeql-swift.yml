@@ -1,20 +1,19 @@
-# Scans the Swift with CodeQL, with the security-extended queries, every night on main: the
-# package's targets and the example app. CodeQL reads Swift only on macOS and a scan takes minutes,
-# so no pull request waits for it: a Swift alert is found after the merge, within a day, in code
-# scanning. codeql.yml scans the workflows and the Python scripts on every pull request.
+# Scans the package's Swift with CodeQL, with the security-extended queries, every night on main.
+# CodeQL reads Swift only on macOS and a scan takes about half an hour, so no pull request waits
+# for it: a Swift alert is found after the merge, within a day, in code scanning. codeql.yml scans
+# the workflows and the Python scripts on every pull request.
 # - Every day at 3:00 AM Cairo time (cron reads UTC, so 01:00 UTC; 4:00 AM in Cairo during Egypt's
 #   summer time). A night when main didn't change since the last scan that passed is skipped.
 # - By hand from the Actions tab on any branch, for a pull request that touches risky code: a run
 #   on another branch always scans, and its results go to that branch.
 # - Xcode 26.6 on macos-26, not the Xcode 27.2 the checks use: CodeQL reads Swift up to 6.3, and
 #   the package's tools version is 6.2. CodeQL reads only the code it sees compiled, so the
-#   package's targets and then the example app are built under its build tracer, from clean build
-#   folders, with Tuist's caches off.
+#   package's targets are built under its build tracer from a clean build folder.
+# - The example app isn't scanned: it doesn't build with Swift 6.3, whose isolation checks reject
+#   conformances Swift 6.4 accepts. It joins the scan once CodeQL reads Swift 6.4.
 # - It gates nothing. GitHub keeps the alerts in code scanning, beside the other languages'.
 # Hardening as in ci.yml: standard GitHub-hosted runners only, actions pinned to a full commit SHA,
-# Tuist to a checksum (scripts/install-tuist.sh) and signed in with GitHub's OIDC token, since the
-# project names its Tuist account, the checkout keeps no token, and each job gets only the
-# permissions it uses.
+# the checkout keeps no token, and each job gets only the permissions it uses.
 name: CodeQL Swift
 
 on:
@@ -50,7 +49,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
           REF: ${{ github.ref }}
         run: |
-          echo "Probe: Xcode versions on the image:"; ls -d /Applications/Xcode_26* || true
           if [[ "$REF" != "refs/heads/main" ]]; then
             echo "A run on $REF always scans."
             echo "scan=true" >> "$GITHUB_OUTPUT"
@@ -75,7 +73,6 @@ jobs:
     permissions:
       contents: read
       security-events: write # uploads the scan's results
-      id-token: write # signs in to Tuist with GitHub's OIDC token
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
@@ -84,16 +81,6 @@ jobs:
         with:
           persist-credentials: false
 
-      # Before CodeQL starts, so its tracer doesn't watch Tuist's own work.
-      - name: Install Tuist and generate the example app
-        run: |
-          scripts/install-tuist.sh "$RUNNER_TEMP/tuist"
-          export PATH="$RUNNER_TEMP/tuist:$PATH"
-          tuist install --path Example
-          tuist generate --path Example --no-open
-        env:
-          WAYPOINT_TUIST_OFFLINE: "1"
-
       - name: Set up CodeQL
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
@@ -101,19 +88,10 @@ jobs:
           build-mode: manual
           queries: security-extended
 
-      - name: Build the package and the example app for CodeQL
+      - name: Build the package for CodeQL
         run: |
           swift --version
           swift build --force-resolved-versions
-          xcodebuild build -quiet \
-            -workspace Example/WaypointExample.xcworkspace \
-            -scheme WaypointExample \
-            -destination "generic/platform=iOS Simulator" \
-            -derivedDataPath "$RUNNER_TEMP/codeql-derived-data" \
-            -skipMacroValidation \
-            CODE_SIGNING_ALLOWED=NO \
-            COMPILATION_CACHE_ENABLE_CACHING=NO \
-            WAYPOINT_TUIST_OFFLINE=1
 
       - name: Analyze with CodeQL
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
