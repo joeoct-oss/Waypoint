@@ -7,8 +7,8 @@ paths:
 # Python scripts
 
 The shared Python rules come from the organization's code guidelines. Report each broken rule as
-an inline should-fix finding (major severity), never as a nitpick. Ruff runs in this review
-(`.coderabbit.yaml`) until CI's fast checks run it.
+an inline should-fix finding (major severity), never as a nitpick. Ruff runs in CI's fast checks
+with `ruff.toml`.
 
 Waypoint's own rules:
 
