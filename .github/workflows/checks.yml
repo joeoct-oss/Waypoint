@@ -9,8 +9,8 @@
 # Pull request:
 # 1. "Fast checks", about two minutes: actionlint, zizmor with the auditor persona, Ruff
 #    (ruff.toml), rumdl (.rumdl.toml), ShellCheck on scripts/*.sh, the script checks of
-#    scripts/test-linux.sh (--checks-only; it gets PRIVATE_NAMES for the public text check), the
-#    coordinator size limit, lint (swift-format and SwiftLint, through scripts/lint.sh), dependency
+#    scripts/test-linux.sh (--checks-only), the private names check (main's copy of the public
+#    text check, before any of the change's code runs), the coordinator size limit, lint (swift-format and SwiftLint, through scripts/lint.sh), dependency
 #    review when the package's dependencies changed, and which of the later legs the change needs
 #    (scripts/ci-legs.py).
 # 2. "Build all targets": every target compiles, test targets included, with warnings as errors
@@ -137,6 +137,24 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # The names the public text check refuses, from the repo secret PRIVATE_NAMES, so the list
+      # is never in the repository or the public run log. This step comes first and runs main's
+      # copy of scripts/check-public-text.sh, the base commit's, so no code from the change has
+      # run on this runner while the secret is in its environment, on a pull request or in the
+      # merge queue. It reads the files with git and perl only. A fork's pull request gets the
+      # secret empty, and the check skips that part. The script checks below run the change's
+      # copy without the secret, for its self-check and the citation rules.
+      - name: Private names
+        env:
+          # A repository secret, not an environment's: the check runs on every pull request's
+          # branch, so an environment would have to allow every branch. It is a list of names,
+          # not a credential.
+          PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }} # zizmor: ignore[secrets-outside-env]
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.sha }}
+        run: |
+          git show "$BASE_SHA:scripts/check-public-text.sh" > "$RUNNER_TEMP/check-public-text.sh"
+          bash "$RUNNER_TEMP/check-public-text.sh" "$GITHUB_WORKSPACE"
+
       # Checks workflow syntax, expressions and, through the runner's shellcheck, every run script.
       # The download follows HTTPS only and is checked against its checksum.
       - name: actionlint
@@ -205,17 +223,12 @@ jobs:
         run: shellcheck --external-sources scripts/*.sh
 
       # The checks before the Swift build in scripts/test-linux.sh: they need bash, git, perl,
-      # python3 and procps, which the runner has, so nothing is installed. PRIVATE_NAMES is a repo
-      # secret, so the list of names the public text check refuses is never in the repository or
-      # the public run log; a fork's pull request gets it empty, and the check skips that part. This
-      # step and the ones around it run even when one of them failed, so each failure is reported.
+      # python3 and procps, which the runner has, so nothing is installed. They run the change's
+      # code, so they get no secret: the public text check skips the private names, which the
+      # first step checked. This step and the ones around it run even when one of them failed, so
+      # each failure is reported.
       - name: Script checks
         if: ${{ !cancelled() }}
-        env:
-          # A repository secret, not an environment's: the check runs on every pull request's
-          # branch, so an environment would have to allow every branch. It is a list of names,
-          # not a credential.
-          PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }} # zizmor: ignore[secrets-outside-env]
         run: scripts/test-linux.sh --checks-only
 
       # The example app's coordinator files stay under 500 lines (CODE_STYLE.md).
@@ -538,15 +551,17 @@ jobs:
           fail_ci_if_error: false
 
   # The full Apple tests fill the macOS jobs a free plan runs at once, so they run in the merge
-  # queue, once both reviewers approved, beside the Linux checks. On a pull request every job of
-  # apple.yml is skipped and its gate reports the Apple build checks, so their failure fails the
-  # required Apple gate.
+  # queue, once both reviewers approved and SonarQube passed, beside the Linux checks. On a pull
+  # request every job of apple.yml is skipped and its gate reports the Apple build checks, so
+  # their failure fails the required Apple gate; it doesn't wait for SonarQube there, so those
+  # checks report even when SonarQube failed.
   apple:
     name: Apple platform checks
-    needs: [approvals, fast, apple-build-checks]
+    needs: [approvals, fast, sonar, apple-build-checks]
     if: >-
       ${{ !cancelled() && github.event_name != 'push' && needs.fast.result == 'success'
-      && (github.event_name != 'merge_group' || needs.approvals.result == 'success') }}
+      && (github.event_name != 'merge_group'
+      || (needs.approvals.result == 'success' && needs.sonar.result == 'success')) }}
     permissions:
       contents: read
       id-token: write # apple.yml signs in to Tuist with GitHub's OIDC token
