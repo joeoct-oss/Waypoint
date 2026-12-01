@@ -36,6 +36,8 @@ Usage: check-reviewer-approvals.py               reads GH_TOKEN, GITHUB_REPOSITO
        check-reviewer-approvals.py --self-check  runs its own cases and exits
 """
 
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -115,9 +117,8 @@ def pull_request_reviews(repository, number):
     return github_api(f"repos/{repository}/pulls/{number}/reviews?per_page=100", paginate=True)
 
 
-def write_summary(text):
-    """Adds a line to the run summary, when the run has one."""
-    path = os.environ.get("GITHUB_STEP_SUMMARY")
+def write_summary(text, path):
+    """Adds a line to the run summary at path, when the run has one."""
     if path:
         with open(path, "a", encoding="utf-8") as summary:
             summary.write(text + "\n")
@@ -138,14 +139,16 @@ def commit_to_check(expected, read_head):
     return expected
 
 
-def run():
-    """Checks the reviews of the pull request the environment names, and exits with the verdict."""
-    number = os.environ["PULL_REQUEST_NUMBER"]
+def run(environment=os.environ, read_head=head_commit, read_reviews=pull_request_reviews):
+    """Checks the reviews of the pull request the environment names, and exits with the verdict.
+
+    read_head and read_reviews take the repository and number; the self-check stubs them."""
+    number = environment["PULL_REQUEST_NUMBER"]
     if not number.isdigit():
         sys.exit(f"PULL_REQUEST_NUMBER isn't a number: {number!r}")
-    repository = os.environ["GITHUB_REPOSITORY"]
-    commit = commit_to_check(os.environ.get("HEAD_COMMIT", ""), lambda: head_commit(repository, number))
-    reviews = pull_request_reviews(repository, number)
+    repository = environment["GITHUB_REPOSITORY"]
+    commit = commit_to_check(environment.get("HEAD_COMMIT", ""), lambda: read_head(repository, number))
+    reviews = read_reviews(repository, number)
     passed, lines = verdict(reviews, commit)
     heading = (
         "Both review bots approved the head commit."
@@ -154,7 +157,7 @@ def run():
     )
     report = "\n".join([f"### Reviewer approvals: #{number}", "", heading, "", *lines])
     print(report)
-    write_summary(report)
+    write_summary(report, environment.get("GITHUB_STEP_SUMMARY"))
     if not passed:
         print(
             "::error::Gitar and CodeRabbit must both approve the head commit. On the pull "
@@ -257,7 +260,7 @@ def self_check():
     failures += commit_selection_failures()
     if failures:
         sys.exit(1)
-    print(f"All {len(CASES) + 4} cases pass.")
+    print(f"All {len(CASES) + 6} cases pass.")
 
 
 def commit_selection_failures():
@@ -277,7 +280,32 @@ def commit_selection_failures():
     if verdict(approved_old, commit_to_check("", live_head))[0]:
         failures += 1
         print("FAIL: without HEAD_COMMIT the live head decides", file=sys.stderr)
+    # The same two promises through run itself, with the API stubbed: it exits 1 on a failure.
+    environment = {"PULL_REQUEST_NUMBER": "1", "GITHUB_REPOSITORY": "owner/repository"}
+    for head_commit_value, expected, promise in [
+        (OLD, True, "run checks the approvals against HEAD_COMMIT"),
+        ("", False, "run checks the approvals against the live head without HEAD_COMMIT"),
+    ]:
+        passed = run_passes(
+            {**environment, "HEAD_COMMIT": head_commit_value},
+            lambda _repository, _number: HEAD,
+            lambda _repository, _number: approved_old,
+        )
+        if passed != expected:
+            failures += 1
+            print(f"FAIL: {promise}", file=sys.stderr)
     return failures
+
+
+def run_passes(environment, read_head, read_reviews):
+    """Whether run passes with the given environment and stubbed API, its report silenced."""
+    output = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            run(environment, read_head, read_reviews)
+    except SystemExit as exit_:
+        return exit_.code in (None, 0)
+    return True
 
 
 def main():
