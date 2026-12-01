@@ -21,6 +21,8 @@ these rules:
   as on GitHub's own page. A later review that only comments changes nothing.
 - The approval must be of the pull request's head commit, read from GitHub when the check runs,
   not from the event that started it. Main's ruleset also dismisses approvals on each push.
+- When HEAD_COMMIT names a commit, the approval must be of that commit instead, so the merge
+  queue binds the verdict to the commit its merge group merges, whatever the head is by then.
 - A person's approval never stands in for a bot's.
 - The run summary says, for each reviewer, whether it approved, and if not, what it did last.
 - Main's check runs the copy of this script on the pull request's base branch, so a pull
@@ -29,11 +31,13 @@ these rules:
 It only reads the pull request and its reviews through the API, and runs no code from them.
 Python 3 and the GitHub CLI, both on the runner.
 
-Usage: check-reviewer-approvals.py               reads GH_TOKEN, GITHUB_REPOSITORY and
-                                                 PULL_REQUEST_NUMBER
+Usage: check-reviewer-approvals.py               reads GH_TOKEN, GITHUB_REPOSITORY,
+                                                 PULL_REQUEST_NUMBER and, if set, HEAD_COMMIT
        check-reviewer-approvals.py --self-check  runs its own cases and exits
 """
 
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -113,22 +117,39 @@ def pull_request_reviews(repository, number):
     return github_api(f"repos/{repository}/pulls/{number}/reviews?per_page=100", paginate=True)
 
 
-def write_summary(text):
-    """Adds a line to the run summary, when the run has one."""
-    path = os.environ.get("GITHUB_STEP_SUMMARY")
+def write_summary(text, path):
+    """Adds a line to the run summary at path, when the run has one."""
     if path:
         with open(path, "a", encoding="utf-8") as summary:
             summary.write(text + "\n")
 
 
-def run():
-    """Checks the reviews of the pull request the environment names, and exits with the verdict."""
-    number = os.environ["PULL_REQUEST_NUMBER"]
+def is_commit_sha(text):
+    """Whether the text is a full, lowercase hexadecimal commit SHA."""
+    return len(text) == 40 and all(c in "0123456789abcdef" for c in text)
+
+
+def commit_to_check(expected, read_head):
+    """The commit the approvals must be of: HEAD_COMMIT when it is set, which must then be a full
+    commit SHA, else the pull request's head as `read_head()` reads it now."""
+    if not expected:
+        return read_head()
+    if not is_commit_sha(expected):
+        sys.exit(f"HEAD_COMMIT isn't a full commit SHA: {expected!r}")
+    return expected
+
+
+def run(environment=os.environ, read_head=head_commit, read_reviews=pull_request_reviews):
+    """Checks the reviews of the pull request the environment names, and exits with the verdict.
+
+    read_head and read_reviews take the repository and number; the self-check stubs them."""
+    number = environment["PULL_REQUEST_NUMBER"]
     if not number.isdigit():
         sys.exit(f"PULL_REQUEST_NUMBER isn't a number: {number!r}")
-    repository = os.environ["GITHUB_REPOSITORY"]
-    reviews = pull_request_reviews(repository, number)
-    passed, lines = verdict(reviews, head_commit(repository, number))
+    repository = environment["GITHUB_REPOSITORY"]
+    commit = commit_to_check(environment.get("HEAD_COMMIT", ""), lambda: read_head(repository, number))
+    reviews = read_reviews(repository, number)
+    passed, lines = verdict(reviews, commit)
     heading = (
         "Both review bots approved the head commit."
         if passed
@@ -136,7 +157,7 @@ def run():
     )
     report = "\n".join([f"### Reviewer approvals: #{number}", "", heading, "", *lines])
     print(report)
-    write_summary(report)
+    write_summary(report, environment.get("GITHUB_STEP_SUMMARY"))
     if not passed:
         print(
             "::error::Gitar and CodeRabbit must both approve the head commit. On the pull "
@@ -233,9 +254,58 @@ def self_check():
     if "not the head commit" not in lines[0] or "hasn't approved" not in lines[1]:
         failures += 1
         print("FAIL: the summary says why each reviewer is missing", *lines, sep="\n  ", file=sys.stderr)
+    if not is_commit_sha(HEAD) or is_commit_sha(HEAD[:7]) or is_commit_sha("g" * 40):
+        failures += 1
+        print("FAIL: HEAD_COMMIT takes only a full commit SHA", file=sys.stderr)
+    failures += commit_selection_failures()
     if failures:
         sys.exit(1)
-    print(f"All {len(CASES) + 1} cases pass.")
+    print(f"All {len(CASES) + 6} cases pass.")
+
+
+def commit_selection_failures():
+    """Pins which commit the approvals must be of, with the live head stubbed. Returns the number
+    of failed cases."""
+    failures = 0
+    approved_old = [review(RABBIT, "APPROVED", OLD), review(GITAR, "APPROVED", OLD)]
+
+    def live_head():
+        return HEAD
+
+    # HEAD_COMMIT set: approvals of it pass although the live head has moved on.
+    if not verdict(approved_old, commit_to_check(OLD, live_head))[0]:
+        failures += 1
+        print("FAIL: approvals of HEAD_COMMIT pass when the live head differs", file=sys.stderr)
+    # No HEAD_COMMIT: the live head decides, so the same approvals of an older commit fail.
+    if verdict(approved_old, commit_to_check("", live_head))[0]:
+        failures += 1
+        print("FAIL: without HEAD_COMMIT the live head decides", file=sys.stderr)
+    # The same two promises through run itself, with the API stubbed: it exits 1 on a failure.
+    environment = {"PULL_REQUEST_NUMBER": "1", "GITHUB_REPOSITORY": "owner/repository"}
+    for head_commit_value, expected, promise in [
+        (OLD, True, "run checks the approvals against HEAD_COMMIT"),
+        ("", False, "run checks the approvals against the live head without HEAD_COMMIT"),
+    ]:
+        passed = run_passes(
+            {**environment, "HEAD_COMMIT": head_commit_value},
+            lambda _repository, _number: HEAD,
+            lambda _repository, _number: approved_old,
+        )
+        if passed != expected:
+            failures += 1
+            print(f"FAIL: {promise}", file=sys.stderr)
+    return failures
+
+
+def run_passes(environment, read_head, read_reviews):
+    """Whether run passes with the given environment and stubbed API, its report silenced."""
+    output = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            run(environment, read_head, read_reviews)
+    except SystemExit as exit_:
+        return exit_.code in (None, 0)
+    return True
 
 
 def main():

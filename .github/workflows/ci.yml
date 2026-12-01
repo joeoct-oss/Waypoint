@@ -1,10 +1,11 @@
 # Builds and tests the package on Linux, where WaypointCore builds and tests and the renderer
 # targets compile empty (TESTING.md, "Where each test runs").
-# - The checks workflow (checks.yml) calls it on pull requests to main and on pushes to main, once
-#   SonarQube Cloud's quality gate passed, which waits for "Build all targets"; drafts are skipped
-#   until they are ready for review. A change the Linux checks don't read, or one whose Linux pass on an earlier
-#   commit still holds (scripts/ci-legs.py, skip-tests input), skips every job, and the gate
-#   reports a pass.
+# - The checks workflow (checks.yml) calls it on pull requests to main, on main's merge groups
+#   (once both reviewers approved) and on pushes to main, once SonarQube Cloud's quality gate
+#   passed, which waits for "Build all targets"; drafts are skipped until they are ready for
+#   review. A change the Linux checks don't read, or one whose Linux pass on an earlier commit
+#   still holds (scripts/ci-legs.py, skip-tests input), skips every job, and the gate reports a
+#   pass.
 # - "Linux build and tests" is the one required check: it passes only when every job below passed.
 # - Swift 6.4: one build with warnings as errors, which the compile fixtures and the tests reuse.
 #   Then, in steps that never fail the job, the tests run again with coverage on, and the lines of

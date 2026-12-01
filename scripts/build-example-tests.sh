@@ -11,8 +11,8 @@
 # jobs. Tuist generates the project first; it must be on the PATH (scripts/install-tuist.sh). The
 # Xcode compilation cache is off, since its local proxy only runs on a Mac set up for it. A tar
 # keeps the bundle's symbolic links and file modes, which an artifact's zip doesn't. The checks
-# workflow's "Build every target on macOS" job runs it, and the Apple tests run it again only when that build's
-# products can't be fetched.
+# workflow's "Build every target on macOS" job runs it to compile the app and its tests, and the
+# Apple tests' products job (apple.yml) runs it in the merge queue to build the test products.
 #
 # Usage: scripts/build-example-tests.sh <simulator name> <iOS version>
 

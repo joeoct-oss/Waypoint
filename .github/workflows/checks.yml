@@ -1,47 +1,60 @@
-# Runs every check on a pull request to main and on a push to main, in stages: each stage starts
-# only when the one before it passed, so a failure stops the run before it spends SonarQube, Linux
-# test or macOS test time.
+# Runs every check on a pull request to main, on its merge group in main's merge queue and on a
+# push to main, in stages: each stage starts only when the one before it passed, so a failure
+# stops the run before it spends SonarQube, Linux test or macOS test time.
+# - Main merges through a merge queue: a pull request whose checks and reviews passed joins the
+#   queue, which tests it once more on top of the latest main as a merge group commit and merges
+#   it with a merge commit, so no pull request has to merge main to stay up to date. Every
+#   required check reports on that commit, from the merge_group event. The queue builds one group
+#   at a time, of one pull request; the approvals job refuses a bigger group.
+# Pull request:
 # 1. "Fast checks", about two minutes: actionlint, zizmor with the auditor persona, Ruff
 #    (ruff.toml), rumdl (.rumdl.toml), ShellCheck on scripts/*.sh, the script checks of
-#    scripts/test-linux.sh (--checks-only; it gets PRIVATE_NAMES for the public text check), the
-#    coordinator size limit, lint (swift-format and SwiftLint, through scripts/lint.sh), dependency
+#    scripts/test-linux.sh (--checks-only), the private names check (main's copy of the public
+#    text check, before any of the change's code runs), the coordinator size limit, lint (swift-format and SwiftLint, through scripts/lint.sh), dependency
 #    review when the package's dependencies changed, and which of the later legs the change needs
 #    (scripts/ci-legs.py).
-# 2. "Build all targets", pull requests only: every target compiles, test targets included, with
-#    warnings as errors and no tests, on Linux and on macOS side by side, before anything slower
-#    starts.
+# 2. "Build all targets": every target compiles, test targets included, with warnings as errors
+#    and no tests, on Linux and on macOS side by side, before anything slower starts.
 #    - "Build every target on Linux": `swift build --build-tests` for the whole package, so every
 #      library, the compile fixtures' harness and every test target compiles.
 #    - "Build every target on macOS": the package's tests for the macOS host and for the iOS
 #      simulator (build-for-testing), and the example app with every module, the app and every
-#      test bundle, unit and UI (scripts/build-example-tests.sh), whose products it keeps for the
-#      Apple tests, so they test what this job built.
+#      test bundle, unit and UI (scripts/build-example-tests.sh).
 #    "Build all targets" is the gate: it passes when both jobs passed, or when the change needs no
-#    build (scripts/ci-legs.py), and on a push to main, which isn't built here.
+#    build (scripts/ci-legs.py), and in the merge queue and on a push to main, which aren't built
+#    here.
 # 3. "SonarQube Cloud quality gate": scripts/sonar-scan.sh analyzes the code and waits for the gate.
-#    Beside it, "Apple build checks" (macOS, pull requests only): the package for an iOS device
-#    with warnings as errors, the docs, and Tuist's selective testing hashes. The Apple gate
-#    fails when they fail.
+#    Beside it, "Apple build checks" (macOS): the package for an iOS device with warnings as
+#    errors, the docs, and Tuist's selective testing hashes. The Apple gate fails when they fail.
 # 4. Once SonarQube passed: the Linux checks (ci.yml): tests with warnings as errors, the compile
 #    fixtures, the thread sanitizer, the lowest Swift, and the coverage of WaypointCore, which the
-#    Codecov job below uploads. On pull requests and on main.
-# 5. The Apple tests (apple.yml), pull requests only, once SonarQube, the Linux gate, the build and
-#    the Apple build checks passed and the head commit is approved (by CodeRabbit or a person) or
-#    carries the run-apple-checks label, whichever comes last (scripts/apple-tests-ready.sh). When
-#    the approval comes after those checks, apple-tests.yml starts them instead. Both report as
-#    "Apple platform checks / Apple builds and tests". A push cancels the Apple tests still going
-#    for the pull request.
+#    Codecov job below uploads.
+# 5. The Apple platform checks (apple.yml) run no macOS job: their gate reports the Apple build
+#    checks, and the tests run in the merge queue.
+# Merge queue: "Both reviewers approved" first, beside the fast checks: the base branch's
+#    scripts/check-reviewer-approvals.py, so a pull request missing an approval spends no Linux or
+#    macOS time. "Build all targets" and SonarQube's gate pass without building or analysing
+#    (the pull request proved them, the Apple tests build every target again, and main's push
+#    analyses the merged code). Then the Linux checks, which reuse the pull request head's pass
+#    when the files they read are the same, and the full Apple tests beside them. The coverage
+#    goes to Codecov as main's, since this commit becomes main.
+# Push to main: the fast checks, SonarQube's analysis of main, so pull requests are compared with
+#    it, and the Linux checks. The Build cache workflow (cache.yml) runs beside it.
 # - Each leg (the build, the Linux checks, the Apple tests) runs only when the change needs it, by
-#   the rules in scripts/ci-legs.py, their one home. A change to files no leg reads (Markdown
-#   outside the DocC catalogs, review tool config and the like) runs stages 1 and 3 and skips the
-#   rest; a DocC change builds the docs and tests nothing. A leg that passed on an earlier commit
-#   of the pull request, with nothing it reads changed since, isn't run again. A skipped leg still
-#   reports its gate as a pass, so it can merge.
-# - CodeRabbit and Gitar review beside this workflow as apps. Each holds a merge with a finding
-#   that requests changes.
+#   the rules in scripts/ci-legs.py, their one home, which reads a merge group as it reads a pull
+#   request, from its base on main. A change to files no leg reads (Markdown outside the DocC
+#   catalogs, review tool config and the like) runs stages 1 and 3 and skips the rest; a DocC
+#   change builds the docs and tests nothing. A Linux leg that passed on an earlier commit of the
+#   pull request, with nothing it reads changed since, isn't run again. A skipped leg still reports
+#   its gate as a pass, so it can merge.
+# - CodeRabbit and Gitar review beside this workflow as apps. Both must approve the head commit,
+#   which the required "Reviewer approvals" check (reviewer-approvals.yml) decides in the merge
+#   queue. Their own checks never report on a merge group commit, so they aren't required checks.
 #   The branch name check and the board automation stay in workflows of their own.
 # - Drafts are skipped until they are ready for review. A newer push cancels the run still going
-#   for the same PR. Runs on main are never cancelled.
+#   for the same PR, and so does closing it: the close starts a run in the PR's group whose jobs
+#   all skip. Runs on main and in the merge queue are never cancelled: each merge group has its own
+#   group, by commit.
 # Hardening: free GitHub-hosted runners only (standard Linux, and standard macOS for the Apple
 # checks), never a larger or self-hosted runner. Actions are pinned to a full commit SHA with the
 # version in a comment, images to a digest. No checkout keeps the token, and each job gets only
@@ -52,9 +65,11 @@ name: Checks
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, closed]
   push:
     branches: [main]
+  merge_group:
+    types: [checks_requested]
 
 permissions: {}
 
@@ -63,9 +78,91 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # The merge queue's first decision: the same script and rules as the required "Reviewer
+  # approvals" check, run from the base branch, so a pull request that lost an approval stops
+  # before the Linux and Apple legs. It also refuses a fork's pull request and a merge group that
+  # doesn't merge the approved head commit. Its own name, so it never stands in for that check.
+  approvals:
+    name: Both reviewers approved
+    if: github.event_name == 'merge_group'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read # reads the reviews
+    steps:
+      - name: Check out the base branch's script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.merge_group.base_sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/check-reviewer-approvals.py
+          sparse-checkout-cone-mode: false
+      # The queue's branch is gh-readonly-queue/<base>/pr-<number>-<base commit>.
+      - name: Read the pull request's number from the merge group
+        id: pull-request
+        env:
+          HEAD_REF: ${{ github.event.merge_group.head_ref }}
+        run: |
+          if [[ ! "$HEAD_REF" =~ ^refs/heads/gh-readonly-queue/[^/]+/pr-([0-9]+)-[0-9a-f]+$ ]]; then
+            echo "::error::The merge group's branch '$HEAD_REF' names no pull request."
+            exit 1
+          fi
+          echo "number=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+      # The same fork refusal as the "Reviewer approvals" check, so a fork's change never reaches
+      # the Linux and Apple jobs from the queue.
+      - name: Refuse a pull request from a fork
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST_NUMBER: ${{ steps.pull-request.outputs.number }}
+        run: |
+          fork=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_REQUEST_NUMBER" --jq .head.repo.fork)
+          if [[ "$fork" != "false" ]]; then
+            echo "::error::Pull request #$PULL_REQUEST_NUMBER comes from a fork. Push its branch to this repository and queue that pull request instead."
+            exit 1
+          fi
+      # The merge group must be one merge commit of main's commit and this pull request's head,
+      # so it holds no other pull request's code and the approvals below are of what it merges.
+      - name: Check the merge group merges only the approved head commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST_NUMBER: ${{ steps.pull-request.outputs.number }}
+          GROUP_SHA: ${{ github.event.merge_group.head_sha }}
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        id: merged-head
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_REQUEST_NUMBER" --jq .head.sha)
+          parents=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GROUP_SHA" --jq '[.parents[].sha] | join(" ")')
+          if [[ "$parents" != "$BASE_SHA $head" ]]; then
+            echo "::error::The merge group must merge only pull request #$PULL_REQUEST_NUMBER's head commit ${head:0:7} into ${BASE_SHA:0:7}; its parents are: $parents."
+            exit 1
+          fi
+          echo "sha=$head" >> "$GITHUB_OUTPUT"
+      # HEAD_COMMIT binds the verdict to the commit the merge group merges, so an approval of
+      # any other commit doesn't count.
+      - name: Check the approvals with the base branch's script
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST_NUMBER: ${{ steps.pull-request.outputs.number }}
+          HEAD_COMMIT: ${{ steps.merged-head.outputs.sha }}
+        run: python3 -I scripts/check-reviewer-approvals.py
+      # A base branch whose script predates HEAD_COMMIT reads the head itself, so the head must
+      # still be the merged commit after it; a push in between fails here.
+      - name: Check the head commit didn't move during the check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST_NUMBER: ${{ steps.pull-request.outputs.number }}
+          MERGED_HEAD: ${{ steps.merged-head.outputs.sha }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_REQUEST_NUMBER" --jq .head.sha)
+          if [[ "$head" != "$MERGED_HEAD" ]]; then
+            echo "::error::Pull request #$PULL_REQUEST_NUMBER's head moved from ${MERGED_HEAD:0:7} to ${head:0:7} during the check."
+            exit 1
+          fi
+
   fast:
     name: Fast checks
-    if: ${{ !github.event.pull_request.draft }}
+    if: ${{ !github.event.pull_request.draft && github.event.action != 'closed' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -85,6 +182,24 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      # The names the public text check refuses, from the repo secret PRIVATE_NAMES, so the list
+      # is never in the repository or the public run log. This step comes first and runs main's
+      # copy of scripts/check-public-text.sh, the base commit's, so no code from the change has
+      # run on this runner while the secret is in its environment, on a pull request or in the
+      # merge queue. It reads the files with git and perl only. A fork's pull request gets the
+      # secret empty, and the check skips that part. The script checks below run the change's
+      # copy without the secret, for its self-check and the citation rules.
+      - name: Private names
+        env:
+          # A repository secret, not an environment's: the check runs on every pull request's
+          # branch, so an environment would have to allow every branch. It is a list of names,
+          # not a credential.
+          PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }} # zizmor: ignore[secrets-outside-env]
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.sha }}
+        run: |
+          git show "$BASE_SHA:scripts/check-public-text.sh" > "$RUNNER_TEMP/check-public-text.sh"
+          bash "$RUNNER_TEMP/check-public-text.sh" "$GITHUB_WORKSPACE"
 
       # Checks workflow syntax, expressions and, through the runner's shellcheck, every run script.
       # The download follows HTTPS only and is checked against its checksum.
@@ -154,17 +269,12 @@ jobs:
         run: shellcheck --external-sources scripts/*.sh
 
       # The checks before the Swift build in scripts/test-linux.sh: they need bash, git, perl,
-      # python3 and procps, which the runner has, so nothing is installed. PRIVATE_NAMES is a repo
-      # secret, so the list of names the public text check refuses is never in the repository or
-      # the public run log; a fork's pull request gets it empty, and the check skips that part. This
-      # step and the ones around it run even when one of them failed, so each failure is reported.
+      # python3 and procps, which the runner has, so nothing is installed. They run the change's
+      # code, so they get no secret: the public text check skips the private names, which the
+      # first step checked. This step and the ones around it run even when one of them failed, so
+      # each failure is reported.
       - name: Script checks
         if: ${{ !cancelled() }}
-        env:
-          # A repository secret, not an environment's: the check runs on every pull request's
-          # branch, so an environment would have to allow every branch. It is a list of names,
-          # not a credential.
-          PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }} # zizmor: ignore[secrets-outside-env]
         run: scripts/test-linux.sh --checks-only
 
       # The example app's coordinator files stay under 500 lines (CODE_STYLE.md).
@@ -255,10 +365,10 @@ jobs:
       - name: Build every target, with warnings as errors
         run: swift build --build-tests --force-resolved-versions -Xswiftc -warnings-as-errors
 
-  # Every target on Apple's toolchain, test targets included, and keeps the example app's test
-  # products for the Apple tests (scripts/build-example-tests.sh), so they test what this job
-  # built. The slower checks that build nothing the tests run are in "Apple build checks", after
-  # the gate, so they don't hold SonarQube and the Linux checks.
+  # Every target on Apple's toolchain, test targets included, and compiles the example app and
+  # its tests (scripts/build-example-tests.sh). It hands nothing on: the Apple tests build their
+  # own test products in the merge queue (the products job in apple.yml). The slower checks are
+  # in "Apple build checks", after the gate, so they don't hold SonarQube and the Linux checks.
   build-macos:
     name: Build every target on macOS
     needs: fast
@@ -301,21 +411,15 @@ jobs:
       - name: Build the example app and its tests
         run: scripts/build-example-tests.sh "iPhone 17" "27.2"
 
-      # Kept 30 days, so an approval that comes days later still finds them.
-      - name: Keep the built tests for the Apple tests
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: example-test-products-${{ github.sha }}
-          path: .build/example-test-products.tar
-          retention-days: 30
-          if-no-files-found: error
 
   # The required gate. Skipped, not failed, when a newer push cancels the run, since that push's
-  # run replaces it.
+  # run replaces it. In the merge queue it also fails when "Both reviewers approved" didn't pass:
+  # that skips the Linux and Apple legs, whose required checks would otherwise only wait for the
+  # queue's timeout, so the group fails at once instead.
   build:
     name: Build all targets
-    needs: [fast, build-linux, build-macos]
-    if: ${{ !cancelled() && !github.event.pull_request.draft }}
+    needs: [approvals, fast, build-linux, build-macos]
+    if: ${{ !cancelled() && !github.event.pull_request.draft && github.event.action != 'closed' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions: {}
@@ -323,6 +427,7 @@ jobs:
       - name: Check that every build passed
         env:
           EVENT: ${{ github.event_name }}
+          APPROVALS: ${{ needs.approvals.result }}
           FAST: ${{ needs.fast.result }}
           NEEDED: ${{ needs.fast.outputs.build }}
           RESULTS: ${{ needs.build-linux.result }} ${{ needs.build-macos.result }}
@@ -331,8 +436,12 @@ jobs:
             echo "::error::The fast checks didn't pass ($FAST), so nothing was built."
             exit 1
           fi
-          if [[ "$EVENT" == "push" ]]; then
-            echo "A push to main isn't built here: its pull request was."
+          if [[ "$EVENT" == "merge_group" && "$APPROVALS" != "success" ]]; then
+            echo "::error::Both reviewers approved didn't pass ($APPROVALS), so the Linux and Apple legs were skipped."
+            exit 1
+          fi
+          if [[ "$EVENT" != "pull_request" ]]; then
+            echo "A merge group or a push to main isn't built here: its pull request was, and the Apple tests build every target again."
             exit 0
           fi
           if [[ "$NEEDED" == "false" ]]; then
@@ -386,8 +495,10 @@ jobs:
           path: ~/.cache/sonar-scanner
           key: sonar-scanner-${{ hashFiles('scripts/sonar-scan.sh') }}
 
+      # The gate already passed on the pull request, and the push to main analyses the merged
+      # code, so the merge queue passes this check without an analysis.
       - name: Analyze and wait for the quality gate
-        if: ${{ steps.setup.outputs.scan == 'true' }}
+        if: ${{ steps.setup.outputs.scan == 'true' && github.event_name != 'merge_group' }}
         # A repository secret, not an environment's: the analysis runs on every pull request's
         # branch, so an environment would have to allow every branch, and Dependabot's runs read
         # their own copy from the Dependabot secrets, which environments can't hold. The token can
@@ -437,9 +548,13 @@ jobs:
       - name: Check that Tuist's test hashes see every part
         run: scripts/check-selective-testing-hashes.sh
 
+  # In the merge queue, only once both reviewers approved.
   linux:
     name: Linux checks
-    needs: [fast, sonar]
+    needs: [approvals, fast, sonar]
+    if: >-
+      ${{ !cancelled() && needs.fast.result == 'success' && needs.sonar.result == 'success'
+      && (github.event_name != 'merge_group' || needs.approvals.result == 'success') }}
     permissions:
       contents: read
     uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository]
@@ -488,88 +603,22 @@ jobs:
           override_branch: ${{ github.event_name == 'merge_group' && 'main' || '' }}
           fail_ci_if_error: false
 
-  # Are the Apple tests due: SonarQube, the Linux checks, the build and the Apple build checks
-  # passed, so only the approval or the label is left.
-  ready:
-    name: Are the Apple tests due
-    needs: [fast, sonar, linux, build, apple-build-checks]
-    if: ${{ github.event_name == 'pull_request' && needs.fast.outputs.apple != 'false' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      checks: read # the code checks the Apple tests wait for
-      pull-requests: read # the pull request's head commit and its reviews
-    outputs:
-      ready: ${{ steps.ready.outputs.ready }}
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Is the head commit approved or labelled
-        id: ready
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: scripts/apple-tests-ready.sh "$REPO" "$NUMBER" "$HEAD_SHA"
-
-  # A push makes the Apple tests of the commits before it pointless, including runs apple-tests.yml
-  # started, so this cancels them. Their concurrency groups are per commit, so a late decision for an
-  # older commit can never cancel the current commit's tests. It runs no code from the pull request.
-  stop-old-apple-tests:
-    name: Stop the Apple tests of an older commit
-    if: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      actions: write # cancels the older commit's Apple test runs
-      contents: read
-    steps:
-      - name: Stop them
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          # A late run for a push that is no longer the head stops nothing, so it can't cancel the
-          # tests of the commit after it.
-          current=$(gh api "repos/$REPO/commits/refs/pull/$NUMBER/head" --jq '.sha')
-          if [[ "$current" != "$HEAD_SHA" ]]; then
-            echo "$HEAD_SHA is no longer the head ($current is), so this stops nothing."
-            exit 0
-          fi
-          for status in queued in_progress waiting pending; do
-            gh api --paginate -X GET "repos/$REPO/actions/workflows/apple-tests.yml/runs" -f status="$status" \
-              --jq ".workflow_runs[] | select(.head_sha != \"$HEAD_SHA\")
-                | select(any(.pull_requests[]?; .number == $NUMBER)) | .id"
-          done | sort -u | while read -r run; do
-            echo "Cancelling run $run, which tests a commit before $HEAD_SHA."
-            gh api -X POST "repos/$REPO/actions/runs/$run/cancel" >/dev/null || true
-          done
-
-  # It waits for the Apple build checks and hands on their result, so their failure fails the
-  # required Apple gate even when the tests are skipped or never become due.
+  # The full Apple tests fill the macOS jobs a free plan runs at once, so they run in the merge
+  # queue, once both reviewers approved and SonarQube passed, beside the Linux checks. On a pull
+  # request every job of apple.yml is skipped and its gate reports the Apple build checks, so
+  # their failure fails the required Apple gate; it doesn't wait for SonarQube there, so those
+  # checks report even when SonarQube failed.
   apple:
     name: Apple platform checks
-    needs: [fast, ready, apple-build-checks]
+    needs: [approvals, fast, sonar, apple-build-checks]
     if: >-
-      ${{ !cancelled() && github.event_name == 'pull_request' && needs.fast.result == 'success'
-      && (needs.fast.outputs.apple == 'false' || needs.ready.outputs.ready == 'true'
-      || needs.apple-build-checks.result == 'failure') }}
-    concurrency:
-      group: apple-tests-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
-      cancel-in-progress: true
+      ${{ !cancelled() && github.event_name != 'push' && needs.fast.result == 'success'
+      && (github.event_name != 'merge_group'
+      || (needs.approvals.result == 'success' && needs.sonar.result == 'success')) }}
     permissions:
       contents: read
-      actions: read # apple.yml finds the build's run and downloads its products
-      checks: read # apple.yml reads the macOS build's check run
       id-token: write # apple.yml signs in to Tuist with GitHub's OIDC token
     uses: ./.github/workflows/apple.yml # zizmor: ignore[self-repository]
     with:
-      skip-tests: ${{ needs.fast.outputs.apple == 'false' || needs.apple-build-checks.result == 'failure' }}
+      skip-tests: ${{ github.event_name == 'pull_request' || needs.fast.outputs.apple == 'false' }}
       build-checks: ${{ needs.apple-build-checks.result }}

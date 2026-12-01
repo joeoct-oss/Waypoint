@@ -22,8 +22,8 @@ A leg is skipped in two cases:
   brings only Markdown or config gets: the tests that passed before the merge stay valid. The
   earlier commits are the pull request's own, followed by first parent from the head, newest
   first, up to MAX_COMMITS; the result is the leg's check run on that commit, made by GitHub
-  Actions and read with the run's GITHUB_TOKEN. The build leg is never reused: the Apple tests
-  run on the products this run's build keeps, so whenever the Apple tests run, the build runs.
+  Actions and read with the run's GITHUB_TOKEN. The build leg is never reused: it is the pull
+  request's proof that every target compiles, and it is minutes long.
 A file that no rule names reads as every leg's, so a new kind of file runs everything until it is
 given a rule. A push to main, or any failure to read the diff, runs every leg. A merge group in
 main's merge queue is read as a pull request is, its base the main commit it was built on; its
@@ -115,7 +115,7 @@ LEG_RULES = [
     (r"\.github/workflows/ci\.yml|scripts/(core-coverage|test-linux)\.sh", {LINUX}),
     # The compile fixtures run in the Linux checks and in the Apple package tests.
     (r"scripts/check-compile-failures\.sh", {LINUX, APPLE}),
-    (r"\.github/workflows/(apple|apple-tests)\.yml|scripts/(judge-test-results\.sh|apple-tests-ready\.sh)", {APPLE}),
+    (r"\.github/workflows/apple\.yml|scripts/judge-test-results\.sh", {APPLE}),
     (r"scripts/(ui-test-shards|flaky-tests)\.py", {APPLE}),
     # The example app, Tuist and the Apple build scripts: built by the macOS build, tested by the
     # Apple tests. Linux never builds the example app.
@@ -264,9 +264,10 @@ def decide(changed, earlier, passed, delta, pull_request_head=""):
                 if leg not in legs_for(delta(sha)):
                     decisions[leg] = (False, f"passed on {sha[:7]}, and nothing it reads changed since")
                 break
-    # The Apple tests run on the products this run's build keeps.
+    # On a pull request the Apple gate reports the Apple build checks (iOS device build, docs),
+    # which run only after the build leg, so a change the Apple leg reads still builds.
     if decisions[APPLE][0] and not decisions[BUILD][0]:
-        decisions[BUILD] = (True, "the Apple tests run on its products")
+        decisions[BUILD] = (True, "the Apple build checks run after it")
     return decisions
 
 
@@ -450,7 +451,7 @@ FLOW_CASES = [
     (CODE, ["c2", "c1"], {BUILD: True, LINUX: True, APPLE: True}),
     # The first push of a pull request that changes only Markdown or config runs no leg.
     (["README.md"], [], {BUILD: False, LINUX: False, APPLE: False}),
-    # A change only the Apple tests read still builds, since they test the build's products.
+    # A change only the Apple leg reads still builds: the Apple build checks run after the build.
     (["scripts/judge-test-results.sh"], [], {BUILD: True, LINUX: False, APPLE: True}),
     # A DocC change builds the docs and tests nothing.
     (["Sources/Waypoint/Waypoint.docc/Guide.md"], [], {BUILD: True, LINUX: False, APPLE: False}),

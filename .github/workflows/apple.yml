@@ -1,30 +1,29 @@
 # Tests the package and the example app with Apple's toolchain, on GitHub's standard macOS
 # runners, which are free for a public repo: every test layer the Mac's `full` tier ran
-# (TESTING.md, "On pull requests (CI)"). The builds come first and apart, in the checks
-# workflow's "Build all targets" stage, so a change that doesn't compile spends no test time.
-# - It starts once a pull request's code checks passed (SonarQube, the Linux gate, "Build all
-#   targets" and the Apple build checks) and its head commit is approved (by CodeRabbit or a person) or carries the
-#   run-apple-checks label, whichever comes last (scripts/apple-tests-ready.sh). The checks
-#   workflow calls it when those checks pass, and apple-tests.yml when the approval or the label
-#   arrives. Drafts are skipped. A change the Apple tests don't read, or one whose Apple pass on an
-#   earlier commit still holds (scripts/ci-legs.py, skip-tests input), skips every job, and the
-#   gate reports a pass, unless the checks workflow's Apple build checks failed (build-checks
-#   input), which fails the gate either way.
+# (TESTING.md, "On pull requests (CI)").
+# - The checks workflow (checks.yml) calls it on pull requests to main and on their merge groups in
+#   main's merge queue. Every job runs in the merge queue only, once the pull request has both
+#   reviewers' approvals, beside the Linux checks: the queue builds one group at a time, so the
+#   tests fill the macOS jobs once per pull request. A pull request passes skip-tests, so every
+#   job is skipped and the gate reports the checks workflow's Apple build checks (build-checks
+#   input), which fail it when they failed. A merge group whose change the Apple tests don't read
+#   (scripts/ci-legs.py) skips them the same way.
 # - Every caller names its job "Apple platform checks", so the gate always reports as
-#   "Apple platform checks / Apple builds and tests". A newer run for the same commit cancels
-#   this one, and a push cancels the runs of the commits before it.
-# - Built products: waits for the "Build every target on macOS" check on the head commit and finds the run that
-#   holds its test products. When they can't be fetched (an expired artifact), the rebuild job
-#   builds them again in this run.
+#   "Apple platform checks / Apple builds and tests".
+# - Built products: the example app, every module and every test bundle, built once for the
+#   simulator (scripts/build-example-tests.sh) and handed to the test jobs, so they test the
+#   merge group commit itself.
 # - Package tests: the host tests and the compile fixtures with warnings as errors, the unified
-#   log tests under the thread sanitizer, and the package tests on an iPhone simulator.
+#   log tests under the thread sanitizer, and the package tests on an iPhone simulator. Beside the
+#   build, since they build the package themselves.
 # - UI tests, shard 1 to 3: a third of the UI test classes each (scripts/ui-test-shards.py), on one
 #   simulator, from the built products. A failed test runs once more, and
 #   scripts/judge-test-results.sh decides with Example/quarantine.json: a pass on the retry is
 #   flaky and doesn't block, a test that failed both tries blocks unless it is quarantined.
 # - Example app unit tests, once the package tests ended, from the built products.
 # - Release reports: the system link and missing destination UI tests again with the app built
-#   in Release, once the unit tests ended, so a run never holds more than 4 macOS jobs at once.
+#   in Release, once the unit tests ended, so a run never holds more than 5 macOS jobs at once, as
+#   many as a free plan runs.
 # Hardening: standard GitHub-hosted runners only, never a larger runner (those are billed) and no
 # self-hosted Mac. Every action is pinned to a full commit SHA with the version in a comment, each
 # job reads the repo and nothing else, and no checkout keeps the token. The runner label and the
@@ -39,7 +38,7 @@ on:
   workflow_call:
     inputs:
       skip-tests:
-        description: The change touches nothing the Apple tests read, or they passed on it already (scripts/ci-legs.py), so every job is skipped
+        description: A pull request, or a merge group whose change touches nothing the Apple tests read (scripts/ci-legs.py), so every job is skipped
         type: boolean
         default: false
       build-checks:
@@ -57,82 +56,13 @@ env:
   # in to Tuist.
   WAYPOINT_TUIST_OFFLINE: "1"
   TUIST_DISABLE_ANALYTICS: "1"
-  # The test products the "Build every target on macOS" job builds and the test jobs run.
+  # The test products the products job builds and the test jobs run.
   PRODUCTS: .build/WaypointExample.xctestproducts
 
 jobs:
   products:
-    name: Built products
+    name: Build the test products (Xcode 27.2)
     if: ${{ !github.event.pull_request.draft && !inputs.skip-tests }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 75
-    permissions:
-      actions: read # the run that built the products, and its artifacts
-      checks: read # the macOS build's check run
-    outputs:
-      run-id: ${{ steps.find.outputs.run-id }}
-    steps:
-      # A push cancels the Apple tests of the commit before it, except where the token can't cancel
-      # runs (fork and Dependabot pull requests); this stops such a run before any macOS job.
-      - name: Is this still the pull request's head
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          current=$(gh api "repos/$REPO/commits/refs/pull/$NUMBER/head" --jq '.sha')
-          if [[ "$current" != "$HEAD_SHA" ]]; then
-            echo "::error::$HEAD_SHA is no longer the pull request's head ($current is), so its tests are pointless."
-            exit 1
-          fi
-
-      # The build runs before SonarQube and the Linux checks, so it has usually ended by now; this waits for
-      # it when it hasn't, and fails when it failed, since there is nothing to test. The products
-      # are named after the merge commit they were built from, so they are used only when this run
-      # tests the same one.
-      - name: Wait for the macOS build and find its products
-        id: find
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PRODUCTS_NAME: example-test-products-${{ github.sha }}
-        run: |
-          status=""
-          conclusion=""
-          suite=""
-          for _ in $(seq 1 130); do
-            build=$(gh api -X GET "repos/$REPO/commits/$HEAD_SHA/check-runs" \
-              -f check_name="Build every target on macOS" -f filter=latest \
-              --jq '.check_runs[0] // {} | [.status // "", .conclusion // "", .check_suite.id // ""] | @tsv')
-            IFS=$'\t' read -r status conclusion suite <<<"$build"
-            if [[ "$status" == "completed" ]]; then
-              break
-            fi
-            echo "The macOS build on $HEAD_SHA is ${status:-not started}; checking again in 30 s."
-            sleep 30
-          done
-          if [[ "$status" != "completed" || "$conclusion" != "success" ]]; then
-            echo "::error::The macOS build on $HEAD_SHA didn't pass (${conclusion:-${status:-not started}}), so there is nothing to test."
-            exit 1
-          fi
-          run=$(gh api -X GET "repos/$REPO/actions/runs" -f check_suite_id="$suite" \
-            --jq '.workflow_runs[0].id')
-          if gh api "repos/$REPO/actions/runs/$run/artifacts" \
-            --jq ".artifacts[] | select(.name == \"$PRODUCTS_NAME\" and (.expired | not)) | .id" |
-            grep -q .; then
-            echo "The test products are in run $run."
-            echo "run-id=$run" >> "$GITHUB_OUTPUT"
-          else
-            echo "Run $run has no $PRODUCTS_NAME (they expired, or main moved since that build), so this run builds them again."
-            echo "run-id=" >> "$GITHUB_OUTPUT"
-          fi
-
-  rebuild:
-    name: Build the test products again (Xcode 27.2)
-    needs: products
-    if: ${{ needs.products.outputs.run-id == '' }}
     runs-on: xcode-27
     timeout-minutes: 45
     permissions:
@@ -153,14 +83,14 @@ jobs:
       - name: Hand the built tests to the test jobs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: example-test-products-${{ github.sha }}
+          name: example-test-products
           path: .build/example-test-products.tar
-          retention-days: 30
+          retention-days: 1
           if-no-files-found: error
 
   package:
     name: Package tests (Xcode 27.2)
-    needs: products
+    if: ${{ !github.event.pull_request.draft && !inputs.skip-tests }}
     runs-on: xcode-27
     timeout-minutes: 45
     permissions:
@@ -210,13 +140,11 @@ jobs:
 
   ui:
     name: UI tests, shard ${{ matrix.shard }} of 3 (Xcode 27.2)
-    needs: [products, rebuild]
-    if: ${{ !cancelled() && needs.products.result == 'success' && needs.rebuild.result != 'failure' }}
+    needs: products
     runs-on: xcode-27
     timeout-minutes: 30
     permissions:
       contents: read
-      actions: read # downloads the built products from the build's run
     strategy:
       fail-fast: false
       matrix:
@@ -227,14 +155,11 @@ jobs:
         with:
           persist-credentials: false
 
-      # From the checks run's "Build every target on macOS", or from this run when the rebuild job built them.
       - name: Fetch the built tests
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: example-test-products-${{ github.sha }}
+          name: example-test-products
           path: .build
-          run-id: ${{ needs.products.outputs.run-id || github.run_id }}
-          github-token: ${{ github.token }}
 
       - name: Unpack the built tests
         run: tar -C .build -xf .build/example-test-products.tar
@@ -278,17 +203,16 @@ jobs:
           path: .build/results
           retention-days: 7
 
-  # After the package tests, so the run holds at most 4 macOS jobs: the package tests, this job
-  # or the release reports, beside the 3 shards.
+  # After the package tests, so the run holds at most 5 macOS jobs: the package tests, this job
+  # or the release reports, beside the build or the 3 shards.
   example:
     name: Example app unit tests (Xcode 27.2)
-    needs: [products, rebuild, package]
-    if: ${{ !cancelled() && needs.products.result == 'success' && needs.rebuild.result != 'failure' }}
+    needs: [products, package]
+    if: ${{ !cancelled() && needs.products.result == 'success' }}
     runs-on: xcode-27
     timeout-minutes: 30
     permissions:
       contents: read
-      actions: read # downloads the built products from the build's run
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -298,10 +222,8 @@ jobs:
       - name: Fetch the built tests
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: example-test-products-${{ github.sha }}
+          name: example-test-products
           path: .build
-          run-id: ${{ needs.products.outputs.run-id || github.run_id }}
-          github-token: ${{ github.token }}
 
       - name: Unpack the built tests
         run: tar -C .build -xf .build/example-test-products.tar
@@ -383,11 +305,10 @@ jobs:
           path: .build/results
           retention-days: 7
 
-  # Skipped, not failed, when a newer run cancels this one, since that run replaces it. The
-  # rebuild job is skipped when the products came from the checks run.
+  # Skipped, not failed, when a newer run cancels this one, since that run replaces it.
   gate:
     name: Apple builds and tests
-    needs: [products, rebuild, package, ui, example, release-reports]
+    needs: [products, package, ui, example, release-reports]
     if: ${{ !cancelled() && !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
@@ -398,7 +319,6 @@ jobs:
         env:
           SKIP_TESTS: ${{ inputs.skip-tests }}
           BUILD_CHECKS: ${{ inputs.build-checks }}
-          REBUILD: ${{ needs.rebuild.result }}
           RESULTS: >-
             ${{ needs.products.result }} ${{ needs.package.result }} ${{ needs.ui.result }}
             ${{ needs.example.result }} ${{ needs.release-reports.result }}
@@ -408,14 +328,10 @@ jobs:
             exit 1
           fi
           if [[ "$SKIP_TESTS" == "true" ]]; then
-            echo "The change needs no Apple tests (scripts/ci-legs.py), so they were skipped."
+            echo "The Apple tests run in the merge queue, or the change needs none (scripts/ci-legs.py), so they were skipped."
             exit 0
           fi
-          echo "Job results: $RESULTS, rebuild: $REBUILD"
-          if [[ "$REBUILD" != "success" && "$REBUILD" != "skipped" ]]; then
-            echo "::error::The test products couldn't be built again ($REBUILD)."
-            exit 1
-          fi
+          echo "Job results: $RESULTS"
           for result in $RESULTS; do
             if [[ "$result" != "success" ]]; then
               echo "::error::An Apple check didn't pass: $RESULTS."
