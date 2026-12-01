@@ -8,8 +8,8 @@
 #
 # Runs the WaypointCore checks that must pass on Linux: the import check, the concurrency guard
 # rail, the Mac test script's run lock check, the merge batch check, the flaky-test verdict and
-# quarantine check, the UI test shard checks, the text publisher, pull request rules and branch
-# cleanup self-checks, the public text check, one build with warnings as errors that the
+# quarantine check, the UI test shard checks, the text publisher, pull request rules, branch
+# cleanup and CI leg rules self-checks, the public text check, one build with warnings as errors that the
 # compile-fixture check and the unit tests reuse, and the unit tests again under the thread
 # sanitizer.
 # The renderer targets compile empty on Linux, so this covers the core only.
