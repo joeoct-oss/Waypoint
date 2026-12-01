@@ -10,7 +10,8 @@
 # project owned by a personal account.
 name: Move pull requests on the project board
 
-on:
+# Each run moves one pull request's card to the column its event names, so runs can't clash.
+on: # zizmor: ignore[concurrency-limits]
   pull_request:
     types: [opened, reopened, ready_for_review]
 
@@ -32,7 +33,9 @@ jobs:
       # (the org) isn't the board's owner (the user), and `gh project` asks for extra token scopes.
       - name: Add the pull request to the board and set its column
         env:
-          GH_TOKEN: ${{ secrets.WAYPOINT_PROJECT_TOKEN }}
+          # A repository secret, not an environment's: the job runs for every pull request's
+          # branch, so an environment would have to allow every branch.
+          GH_TOKEN: ${{ secrets.WAYPOINT_PROJECT_TOKEN }} # zizmor: ignore[secrets-outside-env]
           CONTENT_ID: ${{ github.event.pull_request.node_id }}
           IS_DRAFT: ${{ github.event.pull_request.draft }}
         # The GraphQL variables ($project and the rest) are meant for GitHub, not the shell.

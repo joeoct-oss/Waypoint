@@ -1,10 +1,11 @@
 # Runs every check on a pull request to main and on a push to main, in stages: each stage starts
 # only when the one before it passed, so a failure stops the run before it spends SonarQube, Linux
 # test or macOS test time.
-# 1. "Fast checks", seconds long: actionlint, zizmor, the script checks of scripts/test-linux.sh
-#    (--checks-only; it gets PRIVATE_NAMES for the public text check), the coordinator size limit,
-#    lint (swift-format and SwiftLint, through scripts/lint.sh), dependency review when the
-#    package's dependencies changed, and which of the later legs the change needs
+# 1. "Fast checks", about two minutes: actionlint, zizmor with the auditor persona, Ruff
+#    (ruff.toml), rumdl (.rumdl.toml), ShellCheck on scripts/*.sh, the script checks of
+#    scripts/test-linux.sh (--checks-only; it gets PRIVATE_NAMES for the public text check), the
+#    coordinator size limit, lint (swift-format and SwiftLint, through scripts/lint.sh), dependency
+#    review when the package's dependencies changed, and which of the later legs the change needs
 #    (scripts/ci-legs.py).
 # 2. "Build all targets", pull requests only: every target compiles, test targets included, with
 #    warnings as errors and no tests, on Linux and on macOS side by side, before anything slower
@@ -99,19 +100,58 @@ jobs:
           tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
           "$RUNNER_TEMP/actionlint" -color
 
-      # Checks for security mistakes: unpinned actions and images, broad permissions, script
-      # injection, kept credentials and cache poisoning. Offline, so it needs no token.
+      # The lint tools that come from PyPI, into one virtual environment: zizmor for the workflows,
+      # Ruff for the Python and rumdl for the Markdown. Each is a single wheel with no dependencies,
+      # installed only with the sha256 below, so nothing unpinned runs. An upgrade changes the
+      # version and the sha256 of its manylinux x86_64 wheel together.
+      - name: Install the lint tools
+        if: ${{ !cancelled() }}
+        env:
+          TOOLS: |
+            zizmor==1.33.1 --hash=sha256:49eb92a95347e7da58c3123e4d5b297dbb6fe8ecc328e9db68df14c08e25e151
+            ruff==0.17.5 --hash=sha256:40ca8afaac309b41a5b2e09e4e7beb1f824826b93c25697c4d74f573324fba4e
+            rumdl==0.3.4 --hash=sha256:506f3bf60a5cf7b659cfb1c97f86103b0fe671d40a8ca499114f3486a9bd6530
+        run: |
+          python3 -m venv "$RUNNER_TEMP/lint-tools"
+          printf '%s' "$TOOLS" > "$RUNNER_TEMP/lint-tools.txt"
+          "$RUNNER_TEMP/lint-tools/bin/pip" install --quiet --no-deps --require-hashes --only-binary=:all: \
+            -r "$RUNNER_TEMP/lint-tools.txt"
+          echo "$RUNNER_TEMP/lint-tools/bin" >> "$GITHUB_PATH"
+
+      # Checks the workflows and dependabot.yml for security mistakes: unpinned actions and images,
+      # broad or unexplained permissions, script injection, kept credentials, cache poisoning,
+      # secrets outside an environment and Dependabot updates without a cooldown. The auditor
+      # persona reports every finding zizmor has; each one that stays is ignored beside its line or
+      # in .github/zizmor.yml, with why it is safe. The token, read-only, is for the online audits:
+      # a pinned commit that isn't in its action's repository, an action with a known
+      # vulnerability, and a version comment that doesn't match its commit.
       - name: zizmor
         if: ${{ !cancelled() }}
         env:
-          VERSION: 1.33.1
-          SHA256: 49eb92a95347e7da58c3123e4d5b297dbb6fe8ecc328e9db68df14c08e25e151
+          GH_TOKEN: ${{ github.token }}
+        run: zizmor --persona=auditor --format=github .github
+
+      # The Python in scripts/, by the rules in ruff.toml: lint, then format. Both run, so one run
+      # reports both.
+      - name: Ruff
+        if: ${{ !cancelled() }}
         run: |
-          python3 -m venv "$RUNNER_TEMP/zizmor"
-          echo "zizmor==$VERSION --hash=sha256:$SHA256" > "$RUNNER_TEMP/zizmor.txt"
-          "$RUNNER_TEMP/zizmor/bin/pip" install --quiet --no-deps --require-hashes \
-            -r "$RUNNER_TEMP/zizmor.txt"
-          "$RUNNER_TEMP/zizmor/bin/zizmor" --offline --format=github .github/workflows
+          status=0
+          ruff check --output-format=github . || status=1
+          ruff format --check --diff . || status=1
+          exit "$status"
+
+      # The Markdown, by the rules in .rumdl.toml.
+      - name: Markdown lint
+        if: ${{ !cancelled() }}
+        run: rumdl check --no-cache --output-format=github .
+
+      # Checks the shell scripts in scripts/ with the runner's ShellCheck, the same one actionlint
+      # uses for the workflows' run scripts. It follows `source`, so a script is checked with what
+      # the file it sources defines.
+      - name: ShellCheck
+        if: ${{ !cancelled() }}
+        run: shellcheck --external-sources scripts/*.sh
 
       # The checks before the Swift build in scripts/test-linux.sh: they need bash, git, perl,
       # python3 and procps, which the runner has, so nothing is installed. PRIVATE_NAMES is a repo
@@ -121,7 +161,10 @@ jobs:
       - name: Script checks
         if: ${{ !cancelled() }}
         env:
-          PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }}
+          # A repository secret, not an environment's: the check runs on every pull request's
+          # branch, so an environment would have to allow every branch. It is a list of names,
+          # not a credential.
+          PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }} # zizmor: ignore[secrets-outside-env]
         run: scripts/test-linux.sh --checks-only
 
       # The example app's coordinator files stay under 500 lines (CODE_STYLE.md).
@@ -134,13 +177,14 @@ jobs:
       # `swift format` is the version .mise.toml expects. SwiftLint runs on the runner host, at
       # the version scripts/bootstrap.sh installs from .mise.toml with its sha256 checked: the
       # Linux SwiftLint needs libxml2.so.2, which the image doesn't ship, and reads the syntax
-      # its custom rules need through the host toolchain's SourceKit.
+      # its custom rules need through the host toolchain's SourceKit. The image mounts the
+      # checkout read-only, so nothing it runs can change what the host runs next.
       - name: Lint
         if: ${{ !cancelled() }}
         env:
           IMAGE: swift:6.4.3@sha256:e0f67c4120502628d4ced5058df25d334332e21501ae1a0797fd0c0a96486e79
         run: |
-          docker run --rm --volume "$PWD:/package" --workdir /package "$IMAGE" \
+          docker run --rm --volume "$PWD:/package:ro" --workdir /package "$IMAGE" \
             scripts/lint.sh --swift-format-only
           scripts/bootstrap.sh
           scripts/lint.sh --swiftlint-only
@@ -223,7 +267,7 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-      id-token: write
+      id-token: write # signs in to Tuist with GitHub's OIDC token
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       WAYPOINT_TUIST_OFFLINE: "1"
@@ -344,8 +388,12 @@ jobs:
 
       - name: Analyze and wait for the quality gate
         if: ${{ steps.setup.outputs.scan == 'true' }}
+        # A repository secret, not an environment's: the analysis runs on every pull request's
+        # branch, so an environment would have to allow every branch, and Dependabot's runs read
+        # their own copy from the Dependabot secrets, which environments can't hold. The token can
+        # only run SonarQube Cloud analyses.
         env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }} # zizmor: ignore[secrets-outside-env]
         run: scripts/sonar-scan.sh
 
   # Apple checks that build nothing the tests run, beside SonarQube once every target built: the
@@ -360,7 +408,7 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-      id-token: write
+      id-token: write # signs in to Tuist with GitHub's OIDC token
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       WAYPOINT_TUIST_OFFLINE: "1"
@@ -412,7 +460,7 @@ jobs:
     continue-on-error: true
     permissions:
       contents: read
-      id-token: write
+      id-token: write # uploads to Codecov with GitHub's OIDC token
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -431,8 +479,13 @@ jobs:
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           files: coverage.lcov
+          # The uploader the action downloads, pinned like the action itself. Without it, each
+          # run fetches whatever version is newest.
+          version: v11.3.2
           disable_search: true
           use_oidc: true
+          # In a merge group, main's commit to be: the same SHA, so main's graphs stay whole.
+          override_branch: ${{ github.event_name == 'merge_group' && 'main' || '' }}
           fail_ci_if_error: false
 
   # Are the Apple tests due: SonarQube, the Linux checks, the build and the Apple build checks
@@ -445,8 +498,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      checks: read
-      pull-requests: read
+      checks: read # the code checks the Apple tests wait for
+      pull-requests: read # the pull request's head commit and its reviews
     outputs:
       ready: ${{ steps.ready.outputs.ready }}
     steps:
@@ -473,7 +526,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
-      actions: write
+      actions: write # cancels the older commit's Apple test runs
       contents: read
     steps:
       - name: Stop them
@@ -513,9 +566,9 @@ jobs:
       cancel-in-progress: true
     permissions:
       contents: read
-      actions: read
-      checks: read
-      id-token: write
+      actions: read # apple.yml finds the build's run and downloads its products
+      checks: read # apple.yml reads the macOS build's check run
+      id-token: write # apple.yml signs in to Tuist with GitHub's OIDC token
     uses: ./.github/workflows/apple.yml # zizmor: ignore[self-repository]
     with:
       skip-tests: ${{ needs.fast.outputs.apple == 'false' || needs.apple-build-checks.result == 'failure' }}

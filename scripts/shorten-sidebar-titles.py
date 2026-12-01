@@ -9,6 +9,7 @@ symbol shows its page title, such as `init(flow:configuration:)`, without the ca
 
 Usage: shorten-sidebar-titles.py <site directory>
 """
+
 import json
 import re
 import sys
@@ -55,9 +56,7 @@ def main() -> None:
     site = Path(sys.argv[1])
     index = site / "index" / "index.json"
     document = json.loads(index.read_text())
-    changed = sum(
-        shorten(site, nodes) for nodes in document["interfaceLanguages"].values()
-    )
+    changed = sum(shorten(site, nodes) for nodes in document["interfaceLanguages"].values())
     index.write_text(json.dumps(document, ensure_ascii=False, separators=(",", ":")))
     print(f"Shortened {changed} sidebar titles.")
 

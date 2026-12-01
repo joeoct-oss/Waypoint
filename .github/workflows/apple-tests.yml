@@ -19,7 +19,8 @@
 # on the ruleset's approval and required checks, never on this decision.
 name: Apple tests
 
-on:
+# Each job's own concurrency group, per pull request and commit, as said above.
+on: # zizmor: ignore[concurrency-limits]
   pull_request_review:
     types: [submitted]
   pull_request:
@@ -41,7 +42,7 @@ jobs:
     permissions:
       contents: read
       checks: read # the code checks, and earlier check runs for scripts/ci-legs.py
-      pull-requests: read
+      pull-requests: read # the pull request's head commit and its reviews
     outputs:
       ready: ${{ steps.ready.outputs.ready }}
       apple: ${{ steps.changes.outputs.apple }}
@@ -89,9 +90,9 @@ jobs:
       cancel-in-progress: true
     permissions:
       contents: read
-      actions: read
-      checks: read
-      id-token: write
+      actions: read # apple.yml finds the build's run and downloads its products
+      checks: read # apple.yml reads the macOS build's check run
+      id-token: write # apple.yml signs in to Tuist with GitHub's OIDC token
     uses: ./.github/workflows/apple.yml # zizmor: ignore[self-repository]
     with:
       skip-tests: ${{ needs.ready.outputs.apple == 'false' }}

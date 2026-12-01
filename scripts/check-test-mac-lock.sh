@@ -465,8 +465,8 @@ expect_retry "a quick run of one test with --only never retries" off quick \
 expect_cache() {
     local name="$1" want="$2" got
     shift 2
-    got=$(cd "$TREE" && env -u GITHUB_HEAD_REF PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
-        "${@:2}" scripts/test-mac.sh "$1" --plan 2>/dev/null | grep '^plan:' || true)
+    got=$({ cd "$TREE" && env -u GITHUB_HEAD_REF PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
+        "${@:2}" scripts/test-mac.sh "$1" --plan 2>/dev/null | grep '^plan:'; } || true)
     if [[ "$got" == *", $want, "* ]]; then
         pass "$name"
     else
@@ -561,8 +561,8 @@ expect_cache "a full run for a pull request builds from source and warms" \
 expect_package_insights() {
     local name="$1" want="$2" got
     shift 2
-    got=$(cd "$TREE" && env -u GITHUB_HEAD_REF PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
-        "${@:2}" scripts/test-mac.sh "$1" --plan 2>/dev/null | grep '^plan:' || true)
+    got=$({ cd "$TREE" && env -u GITHUB_HEAD_REF PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
+        "${@:2}" scripts/test-mac.sh "$1" --plan 2>/dev/null | grep '^plan:'; } || true)
     if [[ "$got" == *", package test insights $want, "* ]]; then
         pass "$name"
     else
@@ -572,6 +572,7 @@ expect_package_insights() {
 expect_package_insights "a quick run sends the package's test results to Tuist" on quick
 expect_package_insights "a release run sends the package's test results to Tuist" on release
 expect_package_insights "an offline run sends the package's results nowhere" off full WAYPOINT_TUIST_OFFLINE=1
+# shellcheck disable=SC2016 # The patterns are script text with its $ signs, unexpanded.
 if grep -A16 "^package_tests_on()" scripts/test-mac.sh | grep -q 'send_package_test_results "$bundle" || true' &&
     grep -A8 "^send_package_test_results()" scripts/test-mac.sh |
     grep -q 'tuist_cmd inspect test --path Example "$1"; then'; then
@@ -631,8 +632,8 @@ batch_commit checkout -q --detach feature/first-part
 batch_commit commit -q --allow-empty -m "no branch here"
 expect_branch "a detached commit no branch points at tells Tuist no branch" none full
 batch_commit checkout -q main
-got=$(cd "$TREE" && env PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
-    GITHUB_HEAD_REF=chosen/by-hand scripts/test-mac.sh quick --plan 2>/dev/null | grep '^plan:' || true)
+got=$({ cd "$TREE" && env PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
+    GITHUB_HEAD_REF=chosen/by-hand scripts/test-mac.sh quick --plan 2>/dev/null | grep '^plan:'; } || true)
 if [[ "$got" == *", tuist branch chosen/by-hand, "* ]]; then
     pass "a GITHUB_HEAD_REF already set wins"
 else
@@ -647,8 +648,8 @@ fi
 expect_pull_request() {
     local name="$1" want="$2" got
     shift 2
-    got=$(cd "$TREE" && env -u GITHUB_HEAD_REF PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
-        "${@:2}" scripts/test-mac.sh "$1" --plan 2>/dev/null | grep '^plan:' || true)
+    got=$({ cd "$TREE" && env -u GITHUB_HEAD_REF PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
+        "${@:2}" scripts/test-mac.sh "$1" --plan 2>/dev/null | grep '^plan:'; } || true)
     if [[ "$got" == *", tuist pull request $want, "* ]]; then
         pass "$name"
     else
@@ -776,8 +777,8 @@ fi
 batch_commit checkout -q --detach main
 expect_branch "a coverage run on main's commit, detached as the preflight leaves it, tells Tuist main" \
     main coverage
-got=$(cd "$TREE" && env PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
-    GITHUB_HEAD_REF=chosen/by-hand scripts/test-mac.sh coverage --plan 2>/dev/null | grep '^plan:' || true)
+got=$({ cd "$TREE" && env PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
+    GITHUB_HEAD_REF=chosen/by-hand scripts/test-mac.sh coverage --plan 2>/dev/null | grep '^plan:'; } || true)
 if [[ "$got" == *", tuist branch main, "* ]]; then
     pass "a coverage run always tells Tuist main, whatever GITHUB_HEAD_REF says"
 else
@@ -883,6 +884,7 @@ fi
 # 1h. The release reports step builds into its own derived data: Tuist reads coverage from
 # one products folder and took the Release one when both sat in the example app's derived data.
 # An example run removes Release products an older run left there.
+# shellcheck disable=SC2016 # The patterns are script text with its $ signs, unexpanded.
 if sed -n '/^release_reports_on() {/,/^}/p' scripts/test-mac.sh |
     grep -q 'local EXAMPLE_DERIVED_DATA="$RELEASE_REPORTS_DERIVED_DATA"' &&
     grep -q '^RELEASE_REPORTS_DERIVED_DATA="$PWD/.build/release-reports-derived-data"$' scripts/test-mac.sh; then
@@ -903,6 +905,7 @@ fi
 
 # 1f. The Build and Test Insights post-actions run the Tuist that mise pins, not one on
 # the PATH, and the test one skips runs `tuist test` already reports.
+# shellcheck disable=SC2016 # The patterns are script text with its $ signs, unexpanded.
 if grep -q '"$MISE" exec -C "$SRCROOT" -- tuist inspect \\(command)' Example/Project.swift &&
     ! grep -q 'activate -C "$SRCROOT"' Example/Project.swift &&
     grep -q 'insightsScript("build", skippedBy: \["WAYPOINT_TUIST_OFFLINE"\])' Example/Project.swift &&

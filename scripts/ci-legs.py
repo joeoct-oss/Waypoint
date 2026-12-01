@@ -77,25 +77,31 @@ LEG_RULES = [
     (r"(.*/)?[^/]+\.md|LICENSE|\.gitignore|\.coderabbit\.yaml|\.coderabbit/.*|\.gitar/.*", set()),
     (r"codecov\.yml|sonar-project\.properties|Example/quarantine\.json", set()),
     # The lint config: lint runs in the fast checks on every pull request.
-    (r"\.swift-format|\.swiftlint\.yml|\.swiftlint-baseline\.json", set()),
+    (r"\.swift-format|\.swiftlint\.yml|\.swiftlint-baseline\.json|ruff\.toml|\.rumdl\.toml", set()),
     (
-        r"\.github/(dependabot\.yml|actionlint\.yaml|allowed-actions\.txt|pull_request_template\.md"
-        r"|ISSUE_TEMPLATE/.*|assets/.*)",
+        (
+            r"\.github/(dependabot\.yml|actionlint\.yaml|allowed-actions\.txt|pull_request_template\.md"
+            r"|zizmor\.yml|ISSUE_TEMPLATE/.*|assets/.*)"
+        ),
         set(),
     ),
     # Workflows no leg calls on a pull request: the fast checks and SonarQube run on every one.
     (
-        r"\.github/workflows/(branch-name|pr-rules|board-automation|delete-unused-claude-branches"
-        r"|publish-github-text|text-commit-pushed)\.yml",
+        (
+            r"\.github/workflows/(branch-name|pr-rules|board-automation|delete-unused-claude-branches"
+            r"|publish-github-text|text-commit-pushed|codeql|codeql-swift|cache)\.yml"
+        ),
         set(),
     ),
     # Scripts the fast checks, SonarQube, the text publisher or the Mac run, never a leg.
     (
-        r"scripts/(lint|lint-tools|format|bootstrap|check-core-imports|check-comment-width"
-        r"|check-concurrency|check-example-isolation|check-single-import|check-example-module-edges"
-        r"|check-test-mac-lock|check-package-xcodebuild|check-merge-batch|check-flaky-tests"
-        r"|check-public-text|check-coordinator-size|check-tuist-version|sonar-scan|test-mac"
-        r"|merge-batch|deploy-docs)\.sh",
+        (
+            r"scripts/(lint|lint-tools|format|bootstrap|check-core-imports|check-comment-width"
+            r"|check-concurrency|check-example-isolation|check-single-import|check-example-module-edges"
+            r"|check-test-mac-lock|check-package-xcodebuild|check-merge-batch|check-flaky-tests"
+            r"|check-public-text|check-coordinator-size|check-tuist-version|sonar-scan|test-mac"
+            r"|merge-batch|deploy-docs)\.sh"
+        ),
         set(),
     ),
     (r"scripts/(check-pr-rules|publish-github-text|delete-unused-claude-branches|slowest-tests)\.py", set()),
@@ -109,8 +115,10 @@ LEG_RULES = [
     # Apple tests. Linux never builds the example app.
     (r"Example/.*|\.mise\.toml", {BUILD, APPLE}),
     (
-        r"scripts/(install-tuist|build-example-tests|check-selective-testing-hashes|package-xcodebuild"
-        r"|own-warnings-as-errors|find-ci-simulator)\.sh",
+        (
+            r"scripts/(install-tuist|build-example-tests|check-selective-testing-hashes|package-xcodebuild"
+            r"|own-warnings-as-errors|find-ci-simulator)\.sh"
+        ),
         {BUILD, APPLE},
     ),
 ]
@@ -398,6 +406,8 @@ CLASSIFY_CASES = [
     ([".github/pull_request_template.md", ".github/allowed-actions.txt"], set()),
     ([".github/workflows/pr-rules.yml", "scripts/check-pr-rules.py"], set()),
     ([".github/workflows/publish-github-text.yml", ".github/workflows/text-commit-pushed.yml"], set()),
+    (["ruff.toml", ".rumdl.toml", ".github/zizmor.yml"], set()),
+    ([".github/workflows/codeql.yml", ".github/workflows/codeql-swift.yml", ".github/workflows/cache.yml"], set()),
     (["scripts/check-coordinator-size.sh", "scripts/sonar-scan.sh", "scripts/check-flaky-tests.sh"], set()),
     (["Sources/WaypointCore/Router.swift"], ALL),
     (["Sources/Waypoint/StackView.swift"], ALL),

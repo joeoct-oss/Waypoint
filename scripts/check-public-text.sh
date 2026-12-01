@@ -24,7 +24,6 @@
 
 set -euo pipefail
 
-script="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 root="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
 
 # Prints each hit as "<file>:<line>: <what>" and exits 1 when there is one. Reads every tracked

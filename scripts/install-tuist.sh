@@ -40,5 +40,5 @@ unzip -q -o "$archive" -d "$folder"
 rm -f "$archive"
 "$folder/tuist" version
 if [[ -n "${GITHUB_PATH:-}" ]]; then
-    echo "$(cd "$folder" && pwd)" >>"$GITHUB_PATH"
+    (cd "$folder" && pwd) >>"$GITHUB_PATH"
 fi

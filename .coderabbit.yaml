@@ -114,12 +114,12 @@ reviews:
         mode: "off"
 
   tools:
-    # CI's fast checks run SwiftLint (scripts/lint.sh), actionlint and zizmor
-    # (.github/workflows/checks.yml); a second run here would post the same findings again.
-    # yamllint's default line length disagrees with the workflows, which actionlint validates.
-    # No CI job runs markdownlint or LanguageTool, on purpose: markdownlint's defaults (line
-    # length, list style) disagree with the docs, which keep one paragraph per line, and
-    # LanguageTool flags names and code words as spelling.
+    # CI's fast checks run SwiftLint (scripts/lint.sh), actionlint, zizmor, Ruff, rumdl for the
+    # Markdown and ShellCheck (.github/workflows/checks.yml); a second run here would post the same
+    # findings again. yamllint's default line length disagrees with the workflows, which actionlint
+    # validates. markdownlint's defaults (line length, list style) disagree with the docs, which
+    # keep one paragraph per line, so rumdl runs with .rumdl.toml instead. No CI job runs
+    # LanguageTool, on purpose: it flags names and code words as spelling.
     swiftlint:
       enabled: false
     markdownlint:
@@ -132,12 +132,10 @@ reviews:
       enabled: false
     yamllint:
       enabled: false
-    # No CI job runs Ruff yet, so it runs here.
     ruff:
-      enabled: true
-    # CI's actionlint checks only the scripts inside workflows, so scripts/*.sh are checked here.
+      enabled: false
     shellcheck:
-      enabled: true
+      enabled: false
     gitleaks:
       enabled: true
     github-checks:

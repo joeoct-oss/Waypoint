@@ -16,6 +16,7 @@
 
 set -euo pipefail
 
+# shellcheck disable=SC2034 # Read by the scripts that source this file.
 LINT_PATHS=(
     Sources
     Tests

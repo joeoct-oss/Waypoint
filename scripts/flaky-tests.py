@@ -32,8 +32,8 @@
 #   scripts/flaky-tests.py --check-quarantine <file> [--today YYYY-MM-DD]
 #   scripts/flaky-tests.py --list-quarantine <file> [--today YYYY-MM-DD]
 #   xcrun xcresulttool get test-results tests --path <bundle> |
-#       scripts/flaky-tests.py --stress <test> --repeats <n> --step-status <n> --results-dir <folder>
-#           [--out <json>]
+#       scripts/flaky-tests.py --stress <test> --repeats <n> --step-status <n>
+#           --results-dir <folder> [--out <json>]
 #   scripts/flaky-tests.py --summary <results folder>
 #
 # A stress run (`--stress`) judges one quarantined test that ran `--repeats` times in a row with
@@ -68,7 +68,7 @@ def read_quarantine(path, today):
         with open(path, encoding="utf-8") as handle:
             data = json.load(handle)
     except ValueError as error:
-        raise QuarantineError(f"{path} isn't valid JSON ({error})")
+        raise QuarantineError(f"{path} isn't valid JSON ({error})") from error
     tests = data.get("tests") if isinstance(data, dict) else None
     if not isinstance(tests, list):
         raise QuarantineError(f'{path} needs a "tests" list')
@@ -77,37 +77,49 @@ def read_quarantine(path, today):
         problems.append(f"{len(tests)} tests are quarantined; at most {MAX_QUARANTINED} may be")
     active, expired = {}, {}
     for index, entry in enumerate(tests, start=1):
-        if not isinstance(entry, dict):
-            problems.append(f"entry {index} isn't an object")
+        record = read_entry(index, entry, today, active.keys() | expired.keys(), problems)
+        if record is None:
             continue
-        name = entry.get("test")
-        label = name if isinstance(name, str) else f"entry {index}"
-        if not isinstance(name, str) or not TEST_NAME.match(name):
-            problems.append(f"{label}: the test must read {UI_BUNDLE}/<Class>/<test>")
-        elif name in active or name in expired:
-            problems.append(f"{label}: listed twice")
-        issue = entry.get("issue")
-        if not isinstance(issue, int) or isinstance(issue, bool) or issue < 1:
-            problems.append(f"{label}: needs the number of its open flaky-test issue")
-        try:
-            since = datetime.date.fromisoformat(str(entry.get("since")))
-        except ValueError:
-            problems.append(f"{label}: since must be a date like 2026-11-26")
-            continue
-        if since > today:
-            problems.append(f"{label}: since {since} is in the future")
-            continue
-        if not isinstance(name, str):
-            continue
-        record = {"test": name, "issue": issue, "since": since.isoformat(),
-                  "until": (since + datetime.timedelta(days=QUARANTINE_DAYS - 1)).isoformat()}
-        if (today - since).days < QUARANTINE_DAYS:
-            active[name] = record
+        if (today - datetime.date.fromisoformat(record["since"])).days < QUARANTINE_DAYS:
+            active[record["test"]] = record
         else:
-            expired[name] = record
+            expired[record["test"]] = record
     if problems:
         raise QuarantineError("; ".join(problems))
     return active, expired
+
+
+def read_entry(index, entry, today, listed, problems):
+    """One quarantine entry as a record, or None when it can't be one. Adds every rule it breaks
+    to `problems`; `listed` holds the tests read before it."""
+    if not isinstance(entry, dict):
+        problems.append(f"entry {index} isn't an object")
+        return None
+    name = entry.get("test")
+    label = name if isinstance(name, str) else f"entry {index}"
+    if not isinstance(name, str) or not TEST_NAME.match(name):
+        problems.append(f"{label}: the test must read {UI_BUNDLE}/<Class>/<test>")
+    elif name in listed:
+        problems.append(f"{label}: listed twice")
+    issue = entry.get("issue")
+    if not isinstance(issue, int) or isinstance(issue, bool) or issue < 1:
+        problems.append(f"{label}: needs the number of its open flaky-test issue")
+    try:
+        since = datetime.date.fromisoformat(str(entry.get("since")))
+    except ValueError:
+        problems.append(f"{label}: since must be a date like 2026-11-26")
+        return None
+    if since > today:
+        problems.append(f"{label}: since {since} is in the future")
+        return None
+    if not isinstance(name, str):
+        return None
+    return {
+        "test": name,
+        "issue": issue,
+        "since": since.isoformat(),
+        "until": (since + datetime.timedelta(days=QUARANTINE_DAYS - 1)).isoformat(),
+    }
 
 
 def descendants(node):
@@ -142,10 +154,8 @@ def test_cases(nodes, bundle=None, suite=None):
             else:
                 test = node.get("name", "?")
                 name = "/".join(part for part in (bundle_name, suite, test) if part)
-            if name.endswith("()"):
-                name = name[:-2]
-            tries = [child.get("result") for child in descendants(node)
-                     if child.get("nodeType") == "Repetition"]
+            name = name.removesuffix("()")
+            tries = [child.get("result") for child in descendants(node) if child.get("nodeType") == "Repetition"]
             if not tries:
                 tries = [node.get("result")]
             yield name, is_ui, tries, first_failure(node)
@@ -181,34 +191,49 @@ def judge(data, step_status, active, expired, other_errors=0):
         detail = f" ({failure})" if failure else ""
         if passed and is_ui:
             print(f"Flaky: {name} failed {failures} of {len(tries)} tries, then passed{detail}")
-            records.append({"test": name, "kind": "flaky", "tries": len(tries), "failures": failures,
-                            "failure": failure})
+            records.append(
+                {"test": name, "kind": "flaky", "tries": len(tries), "failures": failures, "failure": failure}
+            )
         elif passed:
             blocking.append(f"{name} passed only on a retry, which only a UI test may{detail}")
-            records.append({"test": name, "kind": "failed", "tries": len(tries),
-                            "failures": failures, "failure": failure})
+            records.append(
+                {"test": name, "kind": "failed", "tries": len(tries), "failures": failures, "failure": failure}
+            )
         elif is_ui and name in active:
             entry = active[name]
-            print(f"Quarantined: {name} failed every try; it doesn't block until {entry['until']}, "
-                  f"issue #{entry['issue']}{detail}")
-            records.append({"test": name, "kind": "quarantined", "tries": len(tries),
-                            "failures": failures, "failure": failure, "issue": entry["issue"]})
+            print(
+                f"Quarantined: {name} failed every try; it doesn't block until {entry['until']}, "
+                f"issue #{entry['issue']}{detail}"
+            )
+            records.append(
+                {
+                    "test": name,
+                    "kind": "quarantined",
+                    "tries": len(tries),
+                    "failures": failures,
+                    "failure": failure,
+                    "issue": entry["issue"],
+                }
+            )
         else:
             if name in expired:
-                print(f"Quarantine expired: {name} was quarantined until {expired[name]['until']}, "
-                      "so it blocks again")
+                print(f"Quarantine expired: {name} was quarantined until {expired[name]['until']}, so it blocks again")
             blocking.append(f"{name} failed every try ({len(tries)}){detail}")
-            records.append({"test": name, "kind": "failed", "tries": len(tries),
-                            "failures": failures, "failure": failure})
+            records.append(
+                {"test": name, "kind": "failed", "tries": len(tries), "failures": failures, "failure": failure}
+            )
     if step_status != 0:
-        for line in loose_failures(data.get("testNodes", [])):
-            blocking.append(f"the step failed outside its tests: {line}")
+        blocking.extend(
+            f"the step failed outside its tests: {line}" for line in loose_failures(data.get("testNodes", []))
+        )
         if other_errors > 0:
-            blocking.append(f"the step failed with {other_errors} error(s) outside its tests "
-                            "(the bundle's build results)")
+            blocking.append(
+                f"the step failed with {other_errors} error(s) outside its tests (the bundle's build results)"
+            )
     if step_status != 0 and not failed_any:
-        blocking.append(f"the step failed (status {step_status}) and no test failed: it isn't a "
-                        "test result, so it fails as it is")
+        blocking.append(
+            f"the step failed (status {step_status}) and no test failed: it isn't a test result, so it fails as it is"
+        )
     return blocking, records
 
 
@@ -219,7 +244,7 @@ def earlier_failures(folder, test):
         if entry.endswith("-flaky.json"):
             with open(os.path.join(folder, entry), encoding="utf-8") as handle:
                 if any(record.get("test") == test for record in json.load(handle)):
-                    steps.append(entry[:-len("-flaky.json")])
+                    steps.append(entry[: -len("-flaky.json")])
     return steps
 
 
@@ -268,9 +293,75 @@ def summary(folder):
                     continue
                 kind = {"flaky": "Flaky", "quarantined": "Quarantined"}.get(record["kind"], "Failed")
                 failure = f": {record['failure']}" if record.get("failure") else ""
-                lines.append(f"  {kind}: {record['test']} ({entry[:-len(suffix)]}){failure}")
+                lines.append(f"  {kind}: {record['test']} ({entry[: -len(suffix)]}){failure}")
     print("Flaky tests:")
     print("\n".join(lines) if lines else "  none")
+
+
+def read_results():
+    """The test results JSON on standard input as (data, None), or (None, why) when it can't be
+    read."""
+    try:
+        data = json.load(sys.stdin)
+    except ValueError as error:
+        return None, error
+    if not isinstance(data, dict):
+        return None, "not an object"
+    return data, None
+
+
+def write_json(path, value):
+    if path:
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(value, handle, indent=2)
+
+
+def list_quarantine(args, today):
+    try:
+        active, _ = read_quarantine(args.list_quarantine, today)
+    except QuarantineError as error:
+        print(f"error: the quarantine file is wrong: {error}", file=sys.stderr)
+        return 2
+    for name in active:
+        print(name)
+    return 0
+
+
+def stress_run(args):
+    data, _ = read_results()
+    record = stress(data or {}, args.stress, args.repeats, args.step_status or 0, args.results_dir)
+    write_json(args.out, record)
+    return 0
+
+
+def check_quarantine(args, today):
+    try:
+        active, expired = read_quarantine(args.check_quarantine, today)
+    except QuarantineError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    for name, entry in expired.items():
+        print(f"warning: {name} was quarantined until {entry['until']}; remove it (issue #{entry['issue']})")
+    print(f"ok: {len(active)} quarantined test(s), {len(expired)} expired")
+    return 0
+
+
+def judge_step(args, today):
+    try:
+        active, expired = read_quarantine(args.quarantine, today)
+    except QuarantineError as error:
+        print(f"error: the quarantine file is wrong: {error}", file=sys.stderr)
+        return 2
+    data, error = read_results()
+    if data is None:
+        # No readable results: the step's own status stands.
+        print(f"note: no test results to judge ({error}); the step's own status stands")
+        return 0 if args.step_status == 0 else 1
+    blocking, records = judge(data, args.step_status, active, expired, args.other_errors)
+    write_json(args.out, records)
+    for line in blocking:
+        print(f"error: {line}", file=sys.stderr)
+    return 1 if blocking else 0
 
 
 def main():
@@ -287,69 +378,19 @@ def main():
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--results-dir", default=".")
     args = parser.parse_args()
-    today = datetime.date.fromisoformat(args.today) if args.today else datetime.date.today()
-
+    today = datetime.date.fromisoformat(args.today) if args.today else datetime.datetime.now().astimezone().date()
     if args.summary:
         summary(args.summary)
         return 0
-
     if args.list_quarantine:
-        try:
-            active, _ = read_quarantine(args.list_quarantine, today)
-        except QuarantineError as error:
-            print(f"error: the quarantine file is wrong: {error}", file=sys.stderr)
-            return 2
-        for name in active:
-            print(name)
-        return 0
-
+        return list_quarantine(args, today)
     if args.stress:
-        try:
-            data = json.load(sys.stdin)
-            if not isinstance(data, dict):
-                raise ValueError("not an object")
-        except ValueError:
-            data = {}
-        record = stress(data, args.stress, args.repeats, args.step_status or 0, args.results_dir)
-        if args.out:
-            with open(args.out, "w", encoding="utf-8") as handle:
-                json.dump(record, handle, indent=2)
-        return 0
-
+        return stress_run(args)
     if args.check_quarantine:
-        try:
-            active, expired = read_quarantine(args.check_quarantine, today)
-        except QuarantineError as error:
-            print(f"error: {error}", file=sys.stderr)
-            return 2
-        for name, entry in expired.items():
-            print(f"warning: {name} was quarantined until {entry['until']}; remove it "
-                  f"(issue #{entry['issue']})")
-        print(f"ok: {len(active)} quarantined test(s), {len(expired)} expired")
-        return 0
-
+        return check_quarantine(args, today)
     if args.step_status is None:
         parser.error("--step-status is required")
-    try:
-        active, expired = read_quarantine(args.quarantine, today)
-    except QuarantineError as error:
-        print(f"error: the quarantine file is wrong: {error}", file=sys.stderr)
-        return 2
-    try:
-        data = json.load(sys.stdin)
-        if not isinstance(data, dict):
-            raise ValueError("not an object")
-    except ValueError as error:
-        # No readable results: the step's own status stands.
-        print(f"note: no test results to judge ({error}); the step's own status stands")
-        return 0 if args.step_status == 0 else 1
-    blocking, records = judge(data, args.step_status, active, expired, args.other_errors)
-    if args.out:
-        with open(args.out, "w", encoding="utf-8") as handle:
-            json.dump(records, handle, indent=2)
-    for line in blocking:
-        print(f"error: {line}", file=sys.stderr)
-    return 1 if blocking else 0
+    return judge_step(args, today)
 
 
 if __name__ == "__main__":

@@ -85,6 +85,7 @@ HASHED_TARGETS=(
     ExampleLabTests
     ExampleCartTests
 )
+# shellcheck disable=SC2086 # Each list is space separated and split into its names on purpose.
 hashes_moved_by() {
     case "$1" in
         Sources/WaypointCore | Sources/WaypointOSLog | Sources/Waypoint) echo $APP_TARGETS $MODULE_TESTS ;;
@@ -139,6 +140,7 @@ USES_WAYPOINT="ExampleServices ExampleDesignSystem ExampleNavigation ExampleAddr
 ABOVE_DESIGN_SYSTEM="ExampleNavigation ExampleAddresses ExampleAuth ExampleProducts ExampleLab
     ExampleCart ExampleAccount ExampleTestSupport"
 FEATURES="ExampleAuth ExampleProducts ExampleLab ExampleCart ExampleAccount"
+# shellcheck disable=SC2086 # Each list is space separated and split into its names on purpose.
 cache_keys_moved_by() {
     case "$1" in
         Sources/WaypointCore) echo WaypointCore WaypointOSLog Waypoint WaypointUIKit $USES_WAYPOINT ;;
