@@ -119,3 +119,6 @@ final class FallbackTests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: Identifiers.eventLogEntry(Self.recovered))
     }
 }
+
+// Probe: this line must stop "Build all targets".
+let uiTestBuildProbe: Int = "not an int"
