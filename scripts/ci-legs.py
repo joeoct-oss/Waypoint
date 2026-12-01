@@ -89,7 +89,7 @@ LEG_RULES = [
     (
         (
             r"\.github/workflows/(branch-name|pr-rules|board-automation|delete-unused-claude-branches"
-            r"|publish-github-text|text-commit-pushed|codeql|codeql-swift|cache)\.yml"
+            r"|publish-github-text|text-commit-pushed|codeql|codeql-swift|cache|reviewer-approvals)\.yml"
         ),
         set(),
     ),
@@ -104,7 +104,13 @@ LEG_RULES = [
         ),
         set(),
     ),
-    (r"scripts/(check-pr-rules|publish-github-text|delete-unused-claude-branches|slowest-tests)\.py", set()),
+    (
+        (
+            r"scripts/(check-pr-rules|check-reviewer-approvals|publish-github-text"
+            r"|delete-unused-claude-branches|slowest-tests)\.py"
+        ),
+        set(),
+    ),
     # One leg each.
     (r"\.github/workflows/ci\.yml|scripts/(core-coverage|test-linux)\.sh", {LINUX}),
     # The compile fixtures run in the Linux checks and in the Apple package tests.
@@ -408,6 +414,7 @@ CLASSIFY_CASES = [
     ([".github/workflows/publish-github-text.yml", ".github/workflows/text-commit-pushed.yml"], set()),
     (["ruff.toml", ".rumdl.toml", ".github/zizmor.yml"], set()),
     ([".github/workflows/codeql.yml", ".github/workflows/codeql-swift.yml", ".github/workflows/cache.yml"], set()),
+    ([".github/workflows/reviewer-approvals.yml", "scripts/check-reviewer-approvals.py"], set()),
     (["scripts/check-coordinator-size.sh", "scripts/sonar-scan.sh", "scripts/check-flaky-tests.sh"], set()),
     (["Sources/WaypointCore/Router.swift"], ALL),
     (["Sources/Waypoint/StackView.swift"], ALL),
