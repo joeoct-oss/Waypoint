@@ -93,8 +93,12 @@ def github_api(path, paginate=False):
     arguments = [GITHUB_CLI, "api", "--method", "GET", path]
     if paginate:
         arguments[2:2] = ["--paginate", "--slurp"]
-    # The arguments are this script's own: a fixed API path and a checked number.
-    output = subprocess.run(arguments, check=True, capture_output=True, text=True).stdout  # noqa: S603
+    # The arguments are this script's own: a fixed API path and a checked number. A failed call
+    # exits with gh's own message, so a red check says why.
+    try:
+        output = subprocess.run(arguments, check=True, capture_output=True, text=True).stdout  # noqa: S603
+    except subprocess.CalledProcessError as error:
+        sys.exit(f"gh api {path} failed ({error.returncode}): {error.stderr.strip()}")
     pages = json.loads(output)
     return [item for page in pages for item in page] if paginate else pages
 
