@@ -80,7 +80,8 @@ concurrency:
 jobs:
   # The merge queue's first decision: the same script and rules as the required "Reviewer
   # approvals" check, run from the base branch, so a pull request that lost an approval stops
-  # before the Linux and Apple legs. Its own name, so it never stands in for that check.
+  # before the Linux and Apple legs. It also refuses a fork's pull request and a merge group that
+  # doesn't merge the approved head commit. Its own name, so it never stands in for that check.
   approvals:
     name: Both reviewers approved
     if: github.event_name == 'merge_group'
@@ -108,6 +109,32 @@ jobs:
             exit 1
           fi
           echo "number=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+      # The same fork refusal as the "Reviewer approvals" check, so a fork's change never reaches
+      # the Linux and Apple jobs from the queue.
+      - name: Refuse a pull request from a fork
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST_NUMBER: ${{ steps.pull-request.outputs.number }}
+        run: |
+          fork=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_REQUEST_NUMBER" --jq .head.repo.fork)
+          if [[ "$fork" != "false" ]]; then
+            echo "::error::Pull request #$PULL_REQUEST_NUMBER comes from a fork. Push its branch to this repository and queue that pull request instead."
+            exit 1
+          fi
+      # The approvals below are of the pull request's head commit now. The merge group must merge
+      # that same commit, so an approval of a newer push can't admit an older queued revision.
+      - name: Check the merge group merges the approved head commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST_NUMBER: ${{ steps.pull-request.outputs.number }}
+          GROUP_SHA: ${{ github.event.merge_group.head_sha }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_REQUEST_NUMBER" --jq .head.sha)
+          parents=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GROUP_SHA" --jq '.parents[].sha')
+          if ! grep -qx "$head" <<< "$parents"; then
+            echo "::error::The merge group doesn't merge pull request #$PULL_REQUEST_NUMBER's head commit ${head:0:7}."
+            exit 1
+          fi
       - name: Check the approvals with the base branch's script
         env:
           GH_TOKEN: ${{ github.token }}
