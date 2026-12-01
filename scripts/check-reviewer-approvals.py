@@ -24,7 +24,7 @@ these rules:
 - A person's approval never stands in for a bot's.
 - The run summary says, for each reviewer, whether it approved, and if not, what it did last.
 - Main's check runs the copy of this script on the pull request's base branch, so a pull
-  request can't change the rule that holds it.
+  request can't change the rules by editing this script.
 
 It only reads the pull request and its reviews through the API, and runs no code from them.
 Python 3 and the GitHub CLI, both on the runner.
