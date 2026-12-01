@@ -1,0 +1,116 @@
+# Scans the Swift with CodeQL, with the security-extended queries, every night on main: the
+# package's targets and the example app. CodeQL reads Swift only on macOS and a scan takes minutes,
+# so no pull request waits for it: a Swift alert is found after the merge, within a day, in code
+# scanning. codeql.yml scans the workflows and the Python scripts on every pull request.
+# - Every day at 3:00 AM Cairo time (cron reads UTC, so 01:00 UTC; 4:00 AM in Cairo during Egypt's
+#   summer time). A night when main didn't change since the last scan that passed is skipped.
+# - By hand from the Actions tab on any branch, for a pull request that touches risky code: a run
+#   on another branch always scans, and its results go to that branch.
+# - Xcode 26.6 on macos-26, not the Xcode 27.2 the checks use: CodeQL reads Swift up to 6.3, and
+#   the package's tools version is 6.2. CodeQL reads only the code it sees compiled, so the
+#   package's targets and then the example app are built under its build tracer, from clean build
+#   folders, with Tuist's caches off.
+# - It gates nothing. GitHub keeps the alerts in code scanning, beside the other languages'.
+# Hardening as in ci.yml: standard GitHub-hosted runners only, actions pinned to a full commit SHA,
+# Tuist to a checksum (scripts/install-tuist.sh), the checkout keeps no token, and each job gets
+# only the permissions it uses.
+name: CodeQL Swift
+
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+# One scan of a branch at a time; a newer one waits rather than cancelling a scan halfway.
+concurrency:
+  group: codeql-swift-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  changed:
+    name: Did main change since the last scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read # the last successful scan's commit
+    outputs:
+      scan: ${{ steps.last.outputs.scan }}
+    steps:
+      # The newest run of this workflow on main that passed, before this one. Its commit was
+      # scanned, or was skipped for being the same as one scanned before.
+      - name: Compare with the last scan that passed
+        id: last
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REF: ${{ github.ref }}
+        run: |
+          if [[ "$REF" != "refs/heads/main" ]]; then
+            echo "A run on $REF always scans."
+            echo "scan=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          last=$(gh api "repos/$GH_REPO/actions/workflows/codeql-swift.yml/runs?branch=main&status=success&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // ""')
+          if [[ "$last" == "$GITHUB_SHA" ]]; then
+            echo "Main is still at $GITHUB_SHA, which the last scan saw, so tonight's scan is skipped."
+            echo "scan=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Main moved from ${last:-no earlier scan} to $GITHUB_SHA, so it is scanned."
+            echo "scan=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  scan:
+    name: Analyze (swift)
+    needs: changed
+    if: needs.changed.outputs.scan == 'true'
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      security-events: write # uploads the scan's results
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Before CodeQL starts, so its tracer doesn't watch Tuist's own work.
+      - name: Install Tuist and generate the example app
+        run: |
+          scripts/install-tuist.sh "$RUNNER_TEMP/tuist"
+          export PATH="$RUNNER_TEMP/tuist:$PATH"
+          tuist install --path Example
+          tuist generate --path Example --no-open
+        env:
+          WAYPOINT_TUIST_OFFLINE: "1"
+
+      - name: Set up CodeQL
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: swift
+          build-mode: manual
+          queries: security-extended
+
+      - name: Build the package and the example app for CodeQL
+        run: |
+          swift --version
+          swift build --force-resolved-versions
+          xcodebuild build -quiet \
+            -workspace Example/WaypointExample.xcworkspace \
+            -scheme WaypointExample \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$RUNNER_TEMP/codeql-derived-data" \
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILATION_CACHE_ENABLE_CACHING=NO \
+            WAYPOINT_TUIST_OFFLINE=1
+
+      - name: Analyze with CodeQL
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:swift
