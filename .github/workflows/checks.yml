@@ -1,31 +1,42 @@
-# Runs every check on a pull request to main and on a push to main, in stages: every later stage
-# waits for the fast checks, and the Apple tests wait for every stage 2 check, so a failure stops
-# the run before it spends Linux or macOS time.
+# Runs every check on a pull request to main and on a push to main, in stages: each stage starts
+# only when the one before it passed, so a failure stops the run before it spends SonarQube, Linux
+# test or macOS test time.
 # 1. "Fast checks", seconds long: actionlint, zizmor, the script checks of scripts/test-linux.sh
 #    (--checks-only; it gets PRIVATE_NAMES for the public text check), the coordinator size limit,
 #    lint (swift-format and SwiftLint, through scripts/lint.sh), dependency review when the
-#    package's dependencies changed, and which kinds of files changed.
-# 2. Once the fast checks passed, side by side:
-#    - "SonarQube Cloud quality gate": scripts/sonar-scan.sh analyzes the code and waits for the
-#      gate. Until that script is on main, the job passes without analyzing anything.
-#    - The Linux checks (ci.yml): build and tests with warnings as errors, the compile fixtures,
-#      the thread sanitizer, the lowest Swift, and the coverage of WaypointCore, which the Codecov
-#      job below uploads once SonarQube passed. On pull requests and on main.
-#    - "Apple build", pull requests only: the package for the macOS host and an iOS device with
-#      warnings as errors, the docs, and the example app with every test bundle, whose products it
-#      keeps for the Apple tests. One macOS runner, so a change that doesn't build on Apple's
-#      toolchain fails here without spending test time.
-# 3. The Apple tests (apple.yml), pull requests only, once every stage 2 check passed and the
-#    head commit is approved (by CodeRabbit or a person) or carries the run-apple-checks label,
-#    whichever comes last (scripts/apple-tests-ready.sh). When the approval comes after those
-#    checks, apple-tests.yml starts them instead. Both report as "Apple platform checks / Apple
-#    builds and tests". A push cancels the Apple tests still going for the pull request.
-# - A docs-only pull request (TESTING.md's rule, scripts/docs-only.sh: every changed file is a
-#   Markdown file, a DocC catalog file or a docs-theme file, or the only one is
-#   Example/quarantine.json) runs stage 1 and SonarQube and skips the builds and tests: the Linux
-#   and Apple gates still report a pass, so it can merge.
-# - CodeRabbit and Gitar review beside this workflow as apps; Gitar on a trial. Each holds a merge
-#   with a finding that requests changes.
+#    package's dependencies changed, and which of the later legs the change needs
+#    (scripts/ci-legs.py).
+# 2. "Build all targets", pull requests only: every target compiles, test targets included, with
+#    warnings as errors and no tests, on Linux and on macOS side by side, before anything slower
+#    starts.
+#    - "Build every target on Linux": `swift build --build-tests` for the whole package, so every
+#      library, the compile fixtures' harness and every test target compiles.
+#    - "Build every target on macOS": the package's tests for the macOS host and for the iOS
+#      simulator (build-for-testing), and the example app with every module, the app and every
+#      test bundle, unit and UI (scripts/build-example-tests.sh), whose products it keeps for the
+#      Apple tests, so they test what this job built.
+#    "Build all targets" is the gate: it passes when both jobs passed, or when the change needs no
+#    build (scripts/ci-legs.py), and on a push to main, which isn't built here.
+# 3. "SonarQube Cloud quality gate": scripts/sonar-scan.sh analyzes the code and waits for the gate.
+#    Beside it, "Apple build checks" (macOS, pull requests only): the package for an iOS device
+#    with warnings as errors, the docs, and Tuist's selective testing hashes.
+# 4. Once SonarQube passed: the Linux checks (ci.yml): tests with warnings as errors, the compile
+#    fixtures, the thread sanitizer, the lowest Swift, and the coverage of WaypointCore, which the
+#    Codecov job below uploads. On pull requests and on main.
+# 5. The Apple tests (apple.yml), pull requests only, once SonarQube, the Linux gate, the build and
+#    the Apple build checks passed and the head commit is approved (by CodeRabbit or a person) or
+#    carries the run-apple-checks label, whichever comes last (scripts/apple-tests-ready.sh). When
+#    the approval comes after those checks, apple-tests.yml starts them instead. Both report as
+#    "Apple platform checks / Apple builds and tests". A push cancels the Apple tests still going
+#    for the pull request.
+# - Each leg (the build, the Linux checks, the Apple tests) runs only when the change needs it, by
+#   the rules in scripts/ci-legs.py, their one home. A change to files no leg reads (Markdown
+#   outside the DocC catalogs, review tool config and the like) runs stages 1 and 3 and skips the
+#   rest; a DocC change builds the docs and tests nothing. A leg that passed on an earlier commit
+#   of the pull request, with nothing it reads changed since, isn't run again. A skipped leg still
+#   reports its gate as a pass, so it can merge.
+# - CodeRabbit and Gitar review beside this workflow as apps. Each holds a merge with a finding
+#   that requests changes.
 #   The branch name check and the board automation stay in workflows of their own.
 # - Drafts are skipped until they are ready for review. A newer push cancels the run still going
 #   for the same PR. Runs on main are never cancelled.
@@ -57,8 +68,13 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      checks: read # earlier check runs, for scripts/ci-legs.py
+      pull-requests: read # a merge group's pull request, for scripts/ci-legs.py
     outputs:
-      docs-only: ${{ steps.changes.outputs.docs-only }}
+      build: ${{ steps.changes.outputs.build }}
+      linux: ${{ steps.changes.outputs.linux }}
+      apple: ${{ steps.changes.outputs.apple }}
+      older-swift: ${{ steps.changes.outputs.older-swift }}
     steps:
       # The full history: the base commit lists the changed files, and the script checks copy
       # the repository with git.
@@ -128,24 +144,22 @@ jobs:
           scripts/bootstrap.sh
           scripts/lint.sh --swiftlint-only
 
-      # Docs-only: every file the pull request changes matches TESTING.md's docs-only rule. A
-      # rename counts as a deletion and an addition, so a source file moved to Markdown isn't
-      # docs-only. A push to main is never docs-only.
-      - name: Which files changed
+      # Which legs the run needs. The skip rules live only in scripts/ci-legs.py's docstring. It
+      # reads earlier check runs and a merge group's pull request with the token, hence checks:
+      # read and pull-requests: read. On a push to main it names every leg.
+      - name: Check the leg rules
+        if: ${{ !cancelled() }}
+        run: python3 -I scripts/ci-legs.py --self-check
+
+      - name: Which checks the change needs
         id: changes
         if: ${{ !cancelled() }}
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          docs_only=false
-          if [[ -n "$BASE" ]]; then
-            changed=$(git diff --no-renames --name-only "$BASE" HEAD)
-            echo "Changed files:"
-            echo "$changed"
-            docs_only=$(scripts/docs-only.sh <<<"$changed")
-          fi
-          echo "Docs-only: $docs_only"
-          echo "docs-only=$docs_only" >> "$GITHUB_OUTPUT"
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          MERGE_GROUP_REF: ${{ github.event.merge_group.head_ref }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/ci-legs.py
 
       # Fails a pull request that adds or bumps a dependency with a known vulnerability of moderate
       # severity or higher, from GitHub's advisory database. Only when a package manifest or its
@@ -169,9 +183,128 @@ jobs:
         with:
           fail-on-severity: moderate
 
+  # Every target of the package on Linux, test targets included, with warnings as errors. The
+  # Linux checks build the same again for their tests, from the same build cache.
+  build-linux:
+    name: Build every target on Linux
+    needs: fast
+    if: ${{ github.event_name == 'pull_request' && needs.fast.outputs.build != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    container:
+      image: swift:6.4.3@sha256:e0f67c4120502628d4ced5058df25d334332e21501ae1a0797fd0c0a96486e79
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Restore the build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .build
+          key: swift-6.4.3-${{ hashFiles('Package.swift', 'Package.resolved') }}
+
+      - name: Build every target, with warnings as errors
+        run: swift build --build-tests --force-resolved-versions -Xswiftc -warnings-as-errors
+
+  # Every target on Apple's toolchain, test targets included, and keeps the example app's test
+  # products for the Apple tests (scripts/build-example-tests.sh), so they test what this job
+  # built. The slower checks that build nothing the tests run are in "Apple build checks", after
+  # the gate, so they don't hold SonarQube and the Linux checks.
+  build-macos:
+    name: Build every target on macOS
+    needs: fast
+    if: ${{ github.event_name == 'pull_request' && needs.fast.outputs.build != 'false' }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      WAYPOINT_TUIST_OFFLINE: "1"
+      TUIST_DISABLE_ANALYTICS: "1"
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Show the tools
+        run: |
+          xcodebuild -version
+          swift --version
+          sysctl -n hw.ncpu hw.memsize machdep.cpu.brand_string
+
+      - name: Build the tests on the macOS host, with warnings as errors
+        run: swift build --build-tests --force-resolved-versions -Xswiftc -warnings-as-errors
+
+      # Build only: the tests run on a simulator in the Apple tests.
+      - name: Build the tests for the iOS simulator, with warnings as errors in Waypoint's own code
+        run: |
+          scripts/own-warnings-as-errors.sh scripts/package-xcodebuild.sh build-for-testing -quiet \
+            -scheme Waypoint-Package \
+            -destination "generic/platform=iOS Simulator" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Install Tuist
+        run: scripts/install-tuist.sh "$RUNNER_TEMP/tuist"
+
+      - name: Build the example app and its tests
+        run: scripts/build-example-tests.sh "iPhone 17" "27.2"
+
+      # Kept 30 days, so an approval that comes days later still finds them.
+      - name: Keep the built tests for the Apple tests
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: example-test-products-${{ github.sha }}
+          path: .build/example-test-products.tar
+          retention-days: 30
+          if-no-files-found: error
+
+  # The required gate. Skipped, not failed, when a newer push cancels the run, since that push's
+  # run replaces it.
+  build:
+    name: Build all targets
+    needs: [fast, build-linux, build-macos]
+    if: ${{ !cancelled() && !github.event.pull_request.draft }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Check that every build passed
+        env:
+          EVENT: ${{ github.event_name }}
+          FAST: ${{ needs.fast.result }}
+          NEEDED: ${{ needs.fast.outputs.build }}
+          RESULTS: ${{ needs.build-linux.result }} ${{ needs.build-macos.result }}
+        run: |
+          if [[ "$FAST" != "success" ]]; then
+            echo "::error::The fast checks didn't pass ($FAST), so nothing was built."
+            exit 1
+          fi
+          if [[ "$EVENT" == "push" ]]; then
+            echo "A push to main isn't built here: its pull request was."
+            exit 0
+          fi
+          if [[ "$NEEDED" == "false" ]]; then
+            echo "Nothing a build reads changed (scripts/ci-legs.py), so the builds were skipped."
+            exit 0
+          fi
+          echo "Build results: $RESULTS"
+          for result in $RESULTS; do
+            if [[ "$result" != "success" ]]; then
+              echo "::error::A build didn't pass: $RESULTS."
+              exit 1
+            fi
+          done
+
   sonar:
     name: SonarQube Cloud quality gate
-    needs: fast
+    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -214,14 +347,55 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: scripts/sonar-scan.sh
 
+  # Apple checks that build nothing the tests run, beside SonarQube once every target built: the
+  # package for an iOS device, the docs, and Tuist's selective testing hashes. Not a required
+  # check itself: when it fails, the Apple tests never start, so the required Apple gate reports
+  # nothing and holds the merge.
+  apple-build-checks:
+    name: Apple build checks
+    needs: [fast, build]
+    if: ${{ github.event_name == 'pull_request' && needs.fast.outputs.build != 'false' }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      WAYPOINT_TUIST_OFFLINE: "1"
+      TUIST_DISABLE_ANALYTICS: "1"
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Build only: the runners have no iOS 17 simulator.
+      - name: Build for an iOS device, with warnings as errors in Waypoint's own code
+        run: |
+          scripts/own-warnings-as-errors.sh scripts/package-xcodebuild.sh build -quiet \
+            -scheme Waypoint-Package \
+            -destination generic/platform=iOS \
+            CODE_SIGNING_ALLOWED=NO
+
+      # Build only: the docs site is deployed from the Mac.
+      - name: Build the docs
+        run: scripts/build-docs.sh
+
+      - name: Install Tuist
+        run: scripts/install-tuist.sh "$RUNNER_TEMP/tuist"
+
+      - name: Check that Tuist's test hashes see every part
+        run: scripts/check-selective-testing-hashes.sh
+
   linux:
     name: Linux checks
-    needs: fast
+    needs: [fast, sonar]
     permissions:
       contents: read
     uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository]
     with:
-      docs-only: ${{ needs.fast.outputs.docs-only == 'true' }}
+      skip-tests: ${{ needs.fast.outputs.linux == 'false' }}
 
   # Uploads the coverage of WaypointCore the Linux checks measured, once SonarQube passed, so a
   # draft or a run stopped early starts no upload. Codecov only reports the numbers, so this never
@@ -230,7 +404,7 @@ jobs:
     name: Coverage to Codecov
     needs: [fast, sonar, linux]
     if: >-
-      ${{ !cancelled() && needs.sonar.result == 'success' && needs.fast.outputs.docs-only != 'true'
+      ${{ !cancelled() && needs.sonar.result == 'success' && needs.fast.outputs.linux != 'false'
       && !github.event.pull_request.head.repo.fork }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -260,73 +434,12 @@ jobs:
           use_oidc: true
           fail_ci_if_error: false
 
-  # Builds everything the Apple tests run, beside the Linux checks, and keeps the example app's test
-  # products for them (scripts/build-example-tests.sh). Not a required check itself: when it fails,
-  # the Apple tests never start, so the required Apple gate reports nothing and holds the merge.
-  apple-build:
-    name: Apple build
-    needs: fast
-    if: ${{ github.event_name == 'pull_request' && needs.fast.outputs.docs-only != 'true' }}
-    runs-on: xcode-27
-    timeout-minutes: 60
-    permissions:
-      contents: read
-      id-token: write
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-      WAYPOINT_TUIST_OFFLINE: "1"
-      TUIST_DISABLE_ANALYTICS: "1"
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Show the tools
-        run: |
-          xcodebuild -version
-          swift --version
-          sysctl -n hw.ncpu hw.memsize machdep.cpu.brand_string
-
-      - name: Build the tests on the macOS host, with warnings as errors
-        run: swift build --build-tests --force-resolved-versions -Xswiftc -warnings-as-errors
-
-      # Build only: the runners have no iOS 17 simulator.
-      - name: Build for an iOS device, with warnings as errors in Waypoint's own code
-        run: |
-          scripts/own-warnings-as-errors.sh scripts/package-xcodebuild.sh build -quiet \
-            -scheme Waypoint-Package \
-            -destination generic/platform=iOS \
-            CODE_SIGNING_ALLOWED=NO
-
-      # Build only: the docs site is deployed from the Mac.
-      - name: Build the docs
-        run: scripts/build-docs.sh
-
-      - name: Install Tuist
-        run: scripts/install-tuist.sh "$RUNNER_TEMP/tuist"
-
-      - name: Build the example app and its tests
-        run: scripts/build-example-tests.sh "iPhone 17" "27.2"
-
-      - name: Check that Tuist's test hashes see every part
-        run: scripts/check-selective-testing-hashes.sh
-
-      # Kept 30 days, so an approval that comes days later still finds them.
-      - name: Keep the built tests for the Apple tests
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: example-test-products-${{ github.sha }}
-          path: .build/example-test-products.tar
-          retention-days: 30
-          if-no-files-found: error
-
-  # Are the Apple tests due: SonarQube, the Linux checks and the Apple build passed, so only the
-  # approval or the label is left.
+  # Are the Apple tests due: SonarQube, the Linux checks, the build and the Apple build checks
+  # passed, so only the approval or the label is left.
   ready:
     name: Are the Apple tests due
-    needs: [fast, sonar, linux, apple-build]
-    if: ${{ github.event_name == 'pull_request' && needs.fast.outputs.docs-only != 'true' }}
+    needs: [fast, sonar, linux, build, apple-build-checks]
+    if: ${{ github.event_name == 'pull_request' && needs.fast.outputs.apple != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -385,13 +498,14 @@ jobs:
             gh api -X POST "repos/$REPO/actions/runs/$run/cancel" >/dev/null || true
           done
 
-  # A docs-only pull request goes straight through, so the gate reports a pass.
+  # A pull request whose change the Apple tests don't read goes straight through, so the gate
+  # reports a pass.
   apple:
     name: Apple platform checks
     needs: [fast, ready]
     if: >-
       ${{ !cancelled() && github.event_name == 'pull_request' && needs.fast.result == 'success'
-      && (needs.fast.outputs.docs-only == 'true' || needs.ready.outputs.ready == 'true') }}
+      && (needs.fast.outputs.apple == 'false' || needs.ready.outputs.ready == 'true') }}
     concurrency:
       group: apple-tests-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
       cancel-in-progress: true
@@ -402,4 +516,4 @@ jobs:
       id-token: write
     uses: ./.github/workflows/apple.yml # zizmor: ignore[self-repository]
     with:
-      docs-only: ${{ needs.fast.outputs.docs-only == 'true' }}
+      skip-tests: ${{ needs.fast.outputs.apple == 'false' }}
