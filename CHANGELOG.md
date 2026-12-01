@@ -6,6 +6,7 @@ All notable changes to Waypoint are listed here. The format follows [Keep a Chan
 
 ### Added
 
+- For contributors: **Reviewer approvals so far** ([`reviewer-approvals.yml`](.github/workflows/reviewer-approvals.yml)) shows on each pull request whether both CodeRabbit and Gitar approved its head commit, read by `scripts/check-reviewer-approvals.py` from the base branch. Its required twin, **Reviewer approvals**, decides in the merge queue once that is on.
 - For contributors: CodeQL scans the workflows and the Python scripts on every pull request, and the **CodeQL gate** check fails one that adds a blocking alert ([`codeql.yml`](.github/workflows/codeql.yml) says which); the package's Swift is scanned every night on `main` ([`codeql-swift.yml`](.github/workflows/codeql-swift.yml)). See TESTING.md, "On pull requests (CI)".
 - For contributors: the fast checks also run Ruff on the Python (`ruff.toml`), rumdl on the Markdown (`.rumdl.toml`), ShellCheck on `scripts/*.sh`, and zizmor with its auditor persona, whose kept findings are ignored with why (`.github/zizmor.yml`). The findings they had are fixed; CodeRabbit no longer runs Ruff or ShellCheck itself.
 - For maintainers: the **Build cache** workflow ([`cache.yml`](.github/workflows/cache.yml)) builds the Linux build caches on each push to `main` when they're missing, so a new pull request's first run starts warm.
