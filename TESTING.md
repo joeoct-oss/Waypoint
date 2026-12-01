@@ -135,7 +135,7 @@ Run it as one command that is allowed to take 15 minutes; don't let a shorter to
 ### Pass or fail
 
 - **Pass:** it prints `exit=0`, and the log's last line is `==> Linux checks passed`.
-- **Fail:** anything else. The failing step is the last `==> ` line in the log. Go to [When a run fails](#6-when-a-run-fails).
+- **Fail:** anything else. The failing step is the last line in the log that starts with `==>`. Go to [When a run fails](#6-when-a-run-fails).
 
 ### Teardown
 
@@ -245,9 +245,9 @@ What keeps them honest:
 ### Pass or fail
 
 - **Pass:** it prints `exit=0`, and the log has `All Mac tests passed (<tier>).` after the `Step times` table, where `<tier>` is the tier you ran.
-- **Fail:** anything else, including a log that has `Creating simulator`. The failing step is the last `==> ` line in the log. Go to [When a run fails](#6-when-a-run-fails).
+- **Fail:** anything else, including a log that has `Creating simulator`. The failing step is the last line in the log that starts with `==>`. Go to [When a run fails](#6-when-a-run-fails).
 
-Copy the `Step times` table, the slowest-test lists and the two `Memory` lines from the end of the log into the report either way. The table is the run's phase timeline: each step's line starts with the clock time it started, and each `==> ` line in the log has that time too.
+Copy the `Step times` table, the slowest-test lists and the two `Memory` lines from the end of the log into the report either way. The table is the run's phase timeline: each step's line starts with the clock time it started, and each line in the log that starts with `==>` has that time too.
 
 ### Teardown
 
@@ -301,7 +301,7 @@ Find the first row that matches what the log says. Do what it says, once. Beside
 | `Unable to boot`, `Failed to install`, `Failed to launch`, `Test runner never began executing`, `Lost connection to the test runner` | Not a test result: the simulator misbehaved | Shut your simulator down by name, then run the same command once more. A second failure: report it as a simulator failure. |
 | `FAIL:` from `scripts/check-selective-testing-hashes.sh` | A real failure: a hash or cache key misses a change, or moves without one, so the caches can't be trusted | No retry. Report the `FAIL:` lines. Until it is fixed, Mac runs use `--clean`, so none of them skips or reuses anything. CI's checks don't use Tuist's selective testing, so the merge gate is unaffected. |
 | A build error about the build's own state, not the code: a module or `package` symbol "not found" or "inaccessible" in code that has it, `Undefined symbol` for code that exists, or a stale module file | Maybe not a test result: something an earlier build left | Run the same command once with `--clean`. Green: report it as a cache failure with both logs, and that clean run counts. Red again: it is a real failure, so report it as one. |
-| The run was stopped as hung | Not a test result | Teardown, then report the last `==> ` line and the time it started. No retry. |
+| The run was stopped as hung | Not a test result | Teardown, then report the last line that starts with `==>` and the time it started. No retry. |
 | Anything else | Unknown | Stop. Report the last 30 lines of the log. |
 
 ### Flaky tests and quarantine
@@ -318,7 +318,7 @@ A UI test that sometimes fails and sometimes passes on the same code is **flaky*
    | A UI test failed both tries, and is quarantined | passes | `Quarantined: <test> failed every try; it doesn't block until <date>, issue #<n>` |
    | A unit test failed, on any try | fails | `error: <test> passed only on a retry, which only a UI test may`, or `failed every try` |
    | The step failed, and no test failed (a build error, a runner that never started) | fails | `error: the step failed (status <n>) and no test failed` |
-| The step failed with a failure outside its tests (a runner that crashed between tests, a build error the bundle records), whatever its tests did | fails | `error: the step failed outside its tests: <line>`, or `with <n> error(s) outside its tests` |
+   | The step failed with a failure outside its tests (a runner that crashed between tests, a build error the bundle records), whatever its tests did | fails | `error: the step failed outside its tests: <line>`, or `with <n> error(s) outside its tests` |
 
    The log ends with a `Flaky tests:` list of every flaky and quarantined test of the run, after the slowest tests.
 3. **An issue for every flaky test.** After every Mac run, whoever reports it opens or updates one issue in the package repo for each test in the `Flaky tests:` list, with the GitHub tools from the cloud (the Mac never writes to GitHub). Its title is `Flaky UI test: <Class>/<test>`, its label `flaky test`, and its body keeps a dated list of the test's flakes: date, commit, run (gate, stress or coverage) and first failure line. A test that flaked before gets a new line in its open issue.

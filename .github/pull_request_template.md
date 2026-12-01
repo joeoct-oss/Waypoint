@@ -9,7 +9,7 @@ Closes <owner/repo>#<issue>
 <!-- One issue per pull request: one "Closes" line, plus a "Part of <owner/repo>#<n>" line for
 each larger issue this is a step of. A step of a larger issue may have only "Part of" lines. -->
 
-**Plan:** <link to the plan, or "not needed">
+**Plan:** a link to the plan, or "not needed"
 
 ## What changed and why
 

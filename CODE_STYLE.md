@@ -52,6 +52,7 @@ init(link: DeepLinkParameters) throws {
 ```
 
 Not `init(link: DeepLinkParameters) throws { id = try link.int("id") }`. Three exceptions:
+
 - an empty body stays `{ }`;
 - accessor lists in signature-only API listings stay on one line: `{ get }`, `{ get set }`, `{ get nonmutating set }`;
 - a closure passed as an argument may stay on one line when its body is one short expression, such as `.tabItem { Label("Home", systemImage: "house") }`, `Button("Close") { dismissFlow() }` or `LoginView(onLoggedIn: { self.showMainFlow() })`. A closure with more than one statement goes on its own lines. Why: SwiftUI modifiers and callbacks read as one phrase, and expanding every one of them would triple the length of view code without making it clearer.
@@ -61,6 +62,7 @@ Enforced by the custom SwiftLint rules `no_single_line_function_body` and `no_si
 ## A blank line between member groups
 
 Inside a type, a blank line separates:
+
 - the stored properties from the initializers;
 - the initializers from the functions, and each kind of member from the next (properties, initializers, subscripts, functions, nested types);
 - every member that has a body (a function, initializer, subscript, computed property or nested type) from the member before and after it;
@@ -103,6 +105,7 @@ Not two bare cases next to one documented one. Public API documents everything, 
 ## A type reads like a story, in this order
 
 Members come in this order, and related members sit next to each other within their group:
+
 1. enum cases;
 2. type aliases and associated types;
 3. nested types;
@@ -275,6 +278,7 @@ In the example app, a service gets a protocol when it reaches outside the app (a
 ## `let` by default
 
 Immutability catches logic errors before they happen at run time:
+
 - Value types (routes, state, options, configurations, events) have only `let` fields. Not `private(set)`: a full `let`. A change makes a new value through a named function that checks it: `with…` for one field (`options.withDetents([.medium, .large])`), an `-ing` verb for an operation (`registry.registering(ProductRoute.self)`), or a reducer. No `mutating` functions.
 - The initializer guards the value's rules, and decoding goes through it, so an invalid value can't be made.
 - Objects that own state over time (routers, the tree, a transaction) keep as few stored `var`s as they need, `private` or `private(set)`, changed only by named functions in their own file that check the change.
