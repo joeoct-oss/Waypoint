@@ -39,11 +39,12 @@ reviews:
     # pre-merge check in error mode fails, and requests changes otherwise. Main's ruleset
     # requires one approving review and dismisses it when new commits are pushed, so a PR
     # CodeRabbit hasn't approved at its head, such as one whose review was rate limited, waits
-    # instead of merging (Yousef, 2026-11-26). The author can't approve with
-    # "@coderabbitai approve" (Yousef, 2026-11-27). A skipped review doesn't approve.
+    # instead of merging (Yousef, 2026-11-26). The author can approve with "@coderabbitai
+    # approve", but only to clear a finding the maintainer has accepted in a comment on the
+    # pull request (Yousef, 2026-12-01). A skipped review doesn't approve.
     auto_approvals:
       enabled: true
-      allow_author_approval: false
+      allow_author_approval: true
       approve_on_skipped_review: false
       min_blocking_severity: major
     # Facts for the merge risk and security risk ratings in each review. They only rate the PR.
