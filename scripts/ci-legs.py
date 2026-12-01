@@ -100,7 +100,9 @@ LEG_RULES = [
     ),
     (r"scripts/(check-pr-rules|publish-github-text|delete-unused-claude-branches|slowest-tests)\.py", set()),
     # One leg each.
-    (r"\.github/workflows/ci\.yml|scripts/(core-coverage|check-compile-failures|test-linux)\.sh", {LINUX}),
+    (r"\.github/workflows/ci\.yml|scripts/(core-coverage|test-linux)\.sh", {LINUX}),
+    # The compile fixtures run in the Linux checks and in the Apple package tests.
+    (r"scripts/check-compile-failures\.sh", {LINUX, APPLE}),
     (r"\.github/workflows/(apple|apple-tests)\.yml|scripts/(judge-test-results\.sh|apple-tests-ready\.sh)", {APPLE}),
     (r"scripts/(ui-test-shards|flaky-tests)\.py", {APPLE}),
     # The example app, Tuist and the Apple build scripts: built by the macOS build, tested by the
@@ -410,7 +412,7 @@ CLASSIFY_CASES = [
     (["Sources/WaypointCore/WaypointCore.docc/Resources/step.swift"], {BUILD}),
     (["docs-theme/waypoint.css", "scripts/build-docs.sh"], {BUILD}),
     ([".github/workflows/ci.yml", "scripts/core-coverage.sh"], {LINUX}),
-    (["scripts/check-compile-failures.sh"], {LINUX}),
+    (["scripts/check-compile-failures.sh"], {LINUX, APPLE}),
     ([".github/workflows/apple.yml", "scripts/judge-test-results.sh"], {APPLE}),
     (["scripts/ui-test-shards.py"], {APPLE}),
     (["Example/WaypointExample/App.swift"], {BUILD, APPLE}),
