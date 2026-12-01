@@ -1,6 +1,7 @@
 # Builds and tests the package on Linux, where WaypointCore builds and tests and the renderer
 # targets compile empty (TESTING.md, "Where each test runs").
-# - The checks workflow (checks.yml) calls it on pull requests to main and on pushes to main, once
+# - The checks workflow (checks.yml) calls it on pull requests to main, on main's merge groups and
+#   on pushes to main, once
 #   SonarQube Cloud's quality gate passed, which waits for "Build all targets"; drafts are skipped
 #   until they are ready for review. A change the Linux checks don't read, or one whose Linux pass on an earlier
 #   commit still holds (scripts/ci-legs.py, skip-tests input), skips every job, and the gate
