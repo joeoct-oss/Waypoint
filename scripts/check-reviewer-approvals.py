@@ -21,6 +21,8 @@ these rules:
   as on GitHub's own page. A later review that only comments changes nothing.
 - The approval must be of the pull request's head commit, read from GitHub when the check runs,
   not from the event that started it. Main's ruleset also dismisses approvals on each push.
+- When HEAD_COMMIT names a commit, the approval must be of that commit instead, so the merge
+  queue binds the verdict to the commit its merge group merges, whatever the head is by then.
 - A person's approval never stands in for a bot's.
 - The run summary says, for each reviewer, whether it approved, and if not, what it did last.
 - Main's check runs the copy of this script on the pull request's base branch, so a pull
@@ -29,8 +31,8 @@ these rules:
 It only reads the pull request and its reviews through the API, and runs no code from them.
 Python 3 and the GitHub CLI, both on the runner.
 
-Usage: check-reviewer-approvals.py               reads GH_TOKEN, GITHUB_REPOSITORY and
-                                                 PULL_REQUEST_NUMBER
+Usage: check-reviewer-approvals.py               reads GH_TOKEN, GITHUB_REPOSITORY,
+                                                 PULL_REQUEST_NUMBER and, if set, HEAD_COMMIT
        check-reviewer-approvals.py --self-check  runs its own cases and exits
 """
 
@@ -121,14 +123,22 @@ def write_summary(text):
             summary.write(text + "\n")
 
 
+def is_commit_sha(text):
+    """Whether the text is a full, lowercase hexadecimal commit SHA."""
+    return len(text) == 40 and all(c in "0123456789abcdef" for c in text)
+
+
 def run():
     """Checks the reviews of the pull request the environment names, and exits with the verdict."""
     number = os.environ["PULL_REQUEST_NUMBER"]
     if not number.isdigit():
         sys.exit(f"PULL_REQUEST_NUMBER isn't a number: {number!r}")
     repository = os.environ["GITHUB_REPOSITORY"]
+    expected = os.environ.get("HEAD_COMMIT", "")
+    if expected and not is_commit_sha(expected):
+        sys.exit(f"HEAD_COMMIT isn't a full commit SHA: {expected!r}")
     reviews = pull_request_reviews(repository, number)
-    passed, lines = verdict(reviews, head_commit(repository, number))
+    passed, lines = verdict(reviews, expected or head_commit(repository, number))
     heading = (
         "Both review bots approved the head commit."
         if passed
@@ -233,9 +243,12 @@ def self_check():
     if "not the head commit" not in lines[0] or "hasn't approved" not in lines[1]:
         failures += 1
         print("FAIL: the summary says why each reviewer is missing", *lines, sep="\n  ", file=sys.stderr)
+    if not is_commit_sha(HEAD) or is_commit_sha(HEAD[:7]) or is_commit_sha("g" * 40):
+        failures += 1
+        print("FAIL: HEAD_COMMIT takes only a full commit SHA", file=sys.stderr)
     if failures:
         sys.exit(1)
-    print(f"All {len(CASES) + 1} cases pass.")
+    print(f"All {len(CASES) + 2} cases pass.")
 
 
 def main():

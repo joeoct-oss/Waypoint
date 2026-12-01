@@ -137,13 +137,16 @@ jobs:
             exit 1
           fi
           echo "sha=$head" >> "$GITHUB_OUTPUT"
+      # HEAD_COMMIT binds the verdict to the commit the merge group merges, so an approval of
+      # any other commit doesn't count.
       - name: Check the approvals with the base branch's script
         env:
           GH_TOKEN: ${{ github.token }}
           PULL_REQUEST_NUMBER: ${{ steps.pull-request.outputs.number }}
+          HEAD_COMMIT: ${{ steps.merged-head.outputs.sha }}
         run: python3 -I scripts/check-reviewer-approvals.py
-      # The script reads the head commit itself. If the head is still the one the merge group
-      # merges, the approvals it checked are of that commit; a push in between fails here.
+      # A base branch whose script predates HEAD_COMMIT reads the head itself, so the head must
+      # still be the merged commit after it; a push in between fails here.
       - name: Check the head commit didn't move during the check
         env:
           GH_TOKEN: ${{ github.token }}
