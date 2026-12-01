@@ -41,7 +41,8 @@ reviews:
     # CodeRabbit hasn't approved at its head, such as one whose review was rate limited, waits
     # instead of merging (Yousef, 2026-11-26). The author can approve with "@coderabbitai
     # approve", but only to clear a finding the maintainer has accepted in a comment on the
-    # pull request (Yousef, 2026-12-01). A skipped review doesn't approve.
+    # pull request, and only until the CI plan's last step is done, which sets it back to
+    # false (Yousef, 2026-12-01). A skipped review doesn't approve.
     auto_approvals:
       enabled: true
       allow_author_approval: true
