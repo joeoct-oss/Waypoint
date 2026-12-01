@@ -7,8 +7,8 @@
 #  Copyright © 2026 Yousef Mohamed. MIT License.
 #
 # Decides whether a pull request's Apple tests may start: every code check of its head commit passed
-# (the SonarQube quality gate, the Linux gate and the Apple build), and the head commit is approved
-# or the pull request has the run-apple-checks label. Both the checks workflow (once those checks
+# (the SonarQube quality gate, the Linux gate, "Build all targets" and the Apple build checks), and
+# the head commit is approved or the pull request has the run-apple-checks label. Both the checks workflow (once those checks
 # passed) and the Apple tests workflow (on an approval or the label) ask it, so whichever of the two
 # arrives last starts the tests. An approval, by CodeRabbit or someone with access to the repo,
 # counts while it is its reviewer's latest decision on the head commit: a push dismisses it, and a
@@ -34,8 +34,8 @@ label_added=false
 if [[ $# -eq 4 ]]; then
     label_added=true
 fi
-# The code checks that run side by side before the Apple tests.
-gates=("SonarQube Cloud quality gate" "Linux checks / Linux build and tests" "Apple build")
+# The code checks that must pass before the Apple tests.
+gates=("SonarQube Cloud quality gate" "Linux checks / Linux build and tests" "Build all targets" "Apple build checks")
 
 answer() {
     echo "$2"
