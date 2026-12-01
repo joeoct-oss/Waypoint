@@ -365,10 +365,10 @@ jobs:
       - name: Build every target, with warnings as errors
         run: swift build --build-tests --force-resolved-versions -Xswiftc -warnings-as-errors
 
-  # Every target on Apple's toolchain, test targets included, and keeps the example app's test
-  # products for the Apple tests (scripts/build-example-tests.sh), so they test what this job
-  # built. The slower checks that build nothing the tests run are in "Apple build checks", after
-  # the gate, so they don't hold SonarQube and the Linux checks.
+  # Every target on Apple's toolchain, test targets included, and compiles the example app and
+  # its tests (scripts/build-example-tests.sh). It hands nothing on: the Apple tests build their
+  # own test products in the merge queue (the products job in apple.yml). The slower checks are
+  # in "Apple build checks", after the gate, so they don't hold SonarQube and the Linux checks.
   build-macos:
     name: Build every target on macOS
     needs: fast
