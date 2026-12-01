@@ -413,10 +413,12 @@ jobs:
 
 
   # The required gate. Skipped, not failed, when a newer push cancels the run, since that push's
-  # run replaces it.
+  # run replaces it. In the merge queue it also fails when "Both reviewers approved" didn't pass:
+  # that skips the Linux and Apple legs, whose required checks would otherwise only wait for the
+  # queue's timeout, so the group fails at once instead.
   build:
     name: Build all targets
-    needs: [fast, build-linux, build-macos]
+    needs: [approvals, fast, build-linux, build-macos]
     if: ${{ !cancelled() && !github.event.pull_request.draft && github.event.action != 'closed' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
@@ -425,12 +427,17 @@ jobs:
       - name: Check that every build passed
         env:
           EVENT: ${{ github.event_name }}
+          APPROVALS: ${{ needs.approvals.result }}
           FAST: ${{ needs.fast.result }}
           NEEDED: ${{ needs.fast.outputs.build }}
           RESULTS: ${{ needs.build-linux.result }} ${{ needs.build-macos.result }}
         run: |
           if [[ "$FAST" != "success" ]]; then
             echo "::error::The fast checks didn't pass ($FAST), so nothing was built."
+            exit 1
+          fi
+          if [[ "$EVENT" == "merge_group" && "$APPROVALS" != "success" ]]; then
+            echo "::error::Both reviewers approved didn't pass ($APPROVALS), so the Linux and Apple legs were skipped."
             exit 1
           fi
           if [[ "$EVENT" != "pull_request" ]]; then
