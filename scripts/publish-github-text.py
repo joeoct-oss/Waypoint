@@ -645,9 +645,9 @@ def move_head(github, fields, work_commit):
     return action
 
 
-def post_pull_request(github, fields, body, work_commit, path, summary):
-    """Opens or updates the pull request from head into base and writes its link to the summary
-    as soon as it exists, so a failed assignee or reviewer request after it still shows it."""
+def post_pull_request(github, fields, body, work_commit, report):
+    """Opens or updates the pull request from head into base and gives its link to `report` as
+    soon as it exists, so a failed assignee or reviewer request after it still shows it."""
     action = move_head(github, fields, work_commit)
     head = fields["head"]
     base = fields.get("base", "main")
@@ -672,7 +672,7 @@ def post_pull_request(github, fields, body, work_commit, path, summary):
         number = pull["number"]
         verb = "Opened"
     head_note = {"keep": "head unchanged", "create": f"made {head}", "fast-forward": f"moved {head}"}[action]
-    summary.write(f"- {path}: {verb} pull request [#{number}]({pull['html_url']}) ({head_note})")
+    report(f"{verb} pull request [#{number}]({pull['html_url']}) ({head_note})")
     warnings = []
     if fields.get("assignees"):
         github.request("POST", f"/issues/{number}/assignees", {"assignees": logins(fields["assignees"])})
@@ -770,7 +770,7 @@ def publish(github, path, message, work_commit, summary):
         run_commands(github, body, path, summary)
         return
     if kind == "pull-request":
-        warnings = post_pull_request(github, fields, body, work_commit, path, summary)
+        warnings = post_pull_request(github, fields, body, work_commit, lambda line: summary.write(f"- {path}: {line}"))
     else:
         line, warnings = post_issue(github, fields, body) if kind == "issue" else post_comment(github, fields, body)
         summary.write(f"- {path}: {line}")

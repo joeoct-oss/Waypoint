@@ -10,7 +10,8 @@
 # `xcrun xcresulttool get test-results tests --path <bundle>` writes, read from standard input.
 # It only reports: any input it can't read prints a note and exits 0, so it never fails a run.
 #
-# Usage: xcrun xcresulttool get test-results tests --path <bundle> | scripts/slowest-tests.py [count]
+# Usage:
+#   xcrun xcresulttool get test-results tests --path <bundle> | scripts/slowest-tests.py [count]
 
 import json
 import re
@@ -31,7 +32,7 @@ def seconds(node):
 def test_cases(nodes, parents=()):
     """Every test case under `nodes`, as (seconds, name), with its class in front of its name."""
     for node in nodes:
-        names = parents + (node.get("name", "?"),)
+        names = (*parents, node.get("name", "?"))
         if node.get("nodeType") == "Test Case":
             duration = seconds(node)
             if duration is not None:

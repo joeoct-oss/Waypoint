@@ -36,7 +36,7 @@ ATTRIBUTES = r"(?:@[A-Za-z_]\w*(?:\([^)\n]*\))?\s+)*"
 CLASS = re.compile(
     r"^[ \t]*" + ATTRIBUTES + r"(?:(?:public|internal|private|fileprivate|open|final)\s+)*"
     r"class\s+([A-Za-z_]\w*)\s*:\s*XCTestCase\b",
-    re.M,
+    re.MULTILINE,
 )
 # Any `func test...(`, wherever it sits on its line, so a method on the line of its class's `{`
 # counts too. A `static` or `class` one isn't an XCTest test, so test_methods() leaves it out.
@@ -68,7 +68,7 @@ NOT_CODE = re.compile(
             r'"[^"\\\n]*(?:\\.[^"\\\n]*)*"',
         )
     ),
-    re.S,
+    re.DOTALL,
 )
 
 
@@ -134,63 +134,106 @@ def split(classes, total):
     return shards
 
 
+def check(condition, message):
+    """Fails the self-check with the message when the condition is false. Not `assert`, which
+    `python3 -O` would skip."""
+    if not condition:
+        raise AssertionError(message)
+
+
 def self_check():
     classes = {"A": 11, "B": 8, "C": 7, "D": 4, "E": 3, "F": 3, "G": 2, "H": 1, "I": 1, "J": 1}
     shards = split(classes, 3)
     names = sorted(name for shard in shards for name in shard)
-    assert names == sorted(classes), "every class goes to exactly one shard"
+    check(names == sorted(classes), "every class goes to exactly one shard")
     loads = [sum(classes[name] for name in shard) for shard in shards]
-    assert max(loads) - min(loads) <= 1, f"shards balanced by test count: {loads}"
-    assert split(classes, 3) == shards, "the same split every time"
-    assert split({"A": 1}, 3) == [["A"], [], []], "more shards than classes leaves shards empty"
+    check(max(loads) - min(loads) <= 1, f"shards balanced by test count: {loads}")
+    check(split(classes, 3) == shards, "the same split every time")
+    check(split({"A": 1}, 3) == [["A"], [], []], "more shards than classes leaves shards empty")
     sample = (
         "final class Foo: XCTestCase {\n    func testOne() {}\n    @MainActor func testTwo() {}\n"
         "    func helper() {}\n}\nprivate final class Bar: NSObject {}\n"
         "class Baz: XCTestCase {\n    func testThree() async throws {}\n}\n"
     )
     found = {match.group(1): count_tests(sample, match) for match in CLASS.finditer(sample)}
-    assert found == {"Foo": 2, "Baz": 1}, f"reads the test classes and their tests: {found}"
+    check(found == {"Foo": 2, "Baz": 1}, f"reads the test classes and their tests: {found}")
     hidden = (
-        "final class Foo: XCTestCase {\n    func testOne() {}\n}\n"
-        "class Bar: BaseTests {\n    func testTwo() {}\n}\n"
+        "final class Foo: XCTestCase {\n    func testOne() {}\n}\nclass Bar: BaseTests {\n    func testTwo() {}\n}\n"
     )
     found = {match.group(1): count_tests(hidden, match) for match in CLASS.finditer(hidden)}
-    assert found == {"Foo": 1}, f"a test in a class that isn't an XCTestCase counts for no class: {found}"
+    check(found == {"Foo": 1}, f"a test in a class that isn't an XCTestCase counts for no class: {found}")
     marked = (
         "@MainActor\nfinal class Foo: XCTestCase {\n    @objc func testOne() {}\n"
         "    override func testTwo() {}\n    // func testNotOne() {}\n"
-        "    let text = \"} func testNotTwo() {\"\n    func helper() { func testNested() {} }\n}\n"
+        '    let text = "} func testNotTwo() {"\n    func helper() { func testNested() {} }\n}\n'
     )
     code = code_only(marked)
     found = {match.group(1): count_tests(code, match) for match in CLASS.finditer(code)}
-    assert found == {"Foo": 2}, f"reads marked tests, not comments, strings or nested functions: {found}"
+    check(found == {"Foo": 2}, f"reads marked tests, not comments, strings or nested functions: {found}")
     extended = (
         "final class A: XCTestCase {}\nfinal class B: XCTestCase {\n    func testB() {}\n}\n"
         "extension A {\n    func testA() {}\n}\n"
     )
     code = code_only(extended)
     found = {match.group(1): count_tests(code, match) for match in CLASS.finditer(code)}
-    assert found == {"A": 0, "B": 1}, f"a test in an extension counts for no class: {found}"
-    assert len(list(test_methods(code))) == 2, "the whole-folder count still sees the extension's test"
+    check(found == {"A": 0, "B": 1}, f"a test in an extension counts for no class: {found}")
+    check(len(list(test_methods(code))) == 2, "the whole-folder count still sees the extension's test")
     raw = 'final class Foo: XCTestCase {\n    let text = #"a " } // "#\n    func testOne() {}\n}\n'
     code = code_only(raw)
     found = {match.group(1): count_tests(code, match) for match in CLASS.finditer(code)}
-    assert found == {"Foo": 1}, f"a raw string's quote and brace don't end the class: {found}"
+    check(found == {"Foo": 1}, f"a raw string's quote and brace don't end the class: {found}")
     multiline = (
         'final class Foo: XCTestCase {\n    let text = #"""\n"#\n"""#\n    func testOne() {}\n}\n'
-        'final class Bar: XCTestCase {\n    func testTwo() {}\n}\n'
+        "final class Bar: XCTestCase {\n    func testTwo() {}\n}\n"
     )
     code = code_only(multiline)
     found = {match.group(1): count_tests(code, match) for match in CLASS.finditer(code)}
-    assert found == {"Foo": 1, "Bar": 1}, f"a raw multi-line string doesn't end early: {found}"
+    check(found == {"Foo": 1, "Bar": 1}, f"a raw multi-line string doesn't end early: {found}")
     inline = (
         "final class Hidden: XCTestCase { func testHidden() {} }\n"
         "final class Shown: XCTestCase {\n    func testShown() {}\n    static func testNot() {}\n}\n"
     )
     code = code_only(inline)
     found = {match.group(1): count_tests(code, match) for match in CLASS.finditer(code)}
-    assert found == {"Hidden": 1, "Shown": 1}, f"reads a test on its class's line, not a static one: {found}"
+    check(found == {"Hidden": 1, "Shown": 1}, f"reads a test on its class's line, not a static one: {found}")
     print("ok: UI test shards take every class once, balanced and the same every time")
+
+
+def shards_or_error(total):
+    """The shards of the UI test classes, or an error message when the split would leave a test
+    out."""
+    sources = swift_sources(FOLDER)
+    classes = test_classes(sources)
+    if not classes:
+        return None, None, f"no UI test classes in {FOLDER}"
+    # A test outside the body of an XCTestCase subclass, such as one in an extension or in a
+    # class that subclasses a base test class, would run in no shard, so the split refuses it.
+    every_test = sum(len(list(test_methods(code_only(source)))) for source in sources)
+    if every_test != sum(classes.values()):
+        return (
+            None,
+            None,
+            (
+                f"{every_test} UI tests in {FOLDER}, but only {sum(classes.values())} sit in the "
+                "body of a class that subclasses XCTestCase; the shards would leave the others out. "
+                "Move each into its class's body; if it is there, a nested block comment or an "
+                "unusual string may hide where the class ends"
+            ),
+        )
+    # Blanking that swallowed a class declaration would hide its tests from both counts above, so
+    # every class declared in the files must still be seen.
+    declared = sum(len(CLASS.findall(source)) for source in sources)
+    seen = sum(len(CLASS.findall(code_only(source))) for source in sources)
+    if seen != declared:
+        return (
+            None,
+            None,
+            (
+                f"{declared} XCTestCase classes in {FOLDER}, but only {seen} outside comments and "
+                "strings; a string or comment the script misreads may hide a class"
+            ),
+        )
+    return classes, split(classes, total), None
 
 
 def main(argv):
@@ -201,35 +244,10 @@ def main(argv):
         print(__doc__ or "usage: scripts/ui-test-shards.py <total> <index>|--list", file=sys.stderr)
         return 2
     total = int(argv[0])
-    sources = swift_sources(FOLDER)
-    classes = test_classes(sources)
-    if not classes:
-        print(f"error: no UI test classes in {FOLDER}", file=sys.stderr)
+    classes, shards, error = shards_or_error(total)
+    if error:
+        print(f"error: {error}", file=sys.stderr)
         return 1
-    # A test outside the body of an XCTestCase subclass, such as one in an extension or in a class
-    # that subclasses a base test class, would run in no shard, so the split refuses to leave it out.
-    every_test = sum(len(list(test_methods(code_only(source)))) for source in sources)
-    if every_test != sum(classes.values()):
-        print(
-            f"error: {every_test} UI tests in {FOLDER}, but only {sum(classes.values())} sit in the "
-            "body of a class that subclasses XCTestCase; the shards would leave the others out. Move "
-            "each into its class's body; if it is there, a nested block comment or an unusual "
-            "string may hide where the class ends",
-            file=sys.stderr,
-        )
-        return 1
-    # Blanking that swallowed a class declaration would hide its tests from both counts above, so
-    # every class declared in the files must still be seen.
-    declared = sum(len(CLASS.findall(source)) for source in sources)
-    seen = sum(len(CLASS.findall(code_only(source))) for source in sources)
-    if seen != declared:
-        print(
-            f"error: {declared} XCTestCase classes in {FOLDER}, but only {seen} outside comments and "
-            "strings; a string or comment the script misreads may hide a class",
-            file=sys.stderr,
-        )
-        return 1
-    shards = split(classes, total)
     if argv[1] == "--list":
         for number, shard in enumerate(shards, start=1):
             tests = sum(classes[name] for name in shard)
