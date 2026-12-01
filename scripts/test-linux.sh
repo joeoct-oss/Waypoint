@@ -74,6 +74,9 @@ if [ "$part" != swift ]; then
     echo "==> Checking the claude branch cleanup"
     python3 -I scripts/delete-unused-claude-branches.py --self-check
 
+    echo "==> Checking the CI leg rules"
+    python3 -I scripts/ci-legs.py --self-check
+
     echo "==> Checking the public text for private references"
     scripts/check-public-text.sh
 
