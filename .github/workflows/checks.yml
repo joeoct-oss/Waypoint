@@ -19,7 +19,8 @@
 #    build (scripts/ci-legs.py), and on a push to main, which isn't built here.
 # 3. "SonarQube Cloud quality gate": scripts/sonar-scan.sh analyzes the code and waits for the gate.
 #    Beside it, "Apple build checks" (macOS, pull requests only): the package for an iOS device
-#    with warnings as errors, the docs, and Tuist's selective testing hashes.
+#    with warnings as errors, the docs, and Tuist's selective testing hashes. The Apple gate
+#    fails when they fail.
 # 4. Once SonarQube passed: the Linux checks (ci.yml): tests with warnings as errors, the compile
 #    fixtures, the thread sanitizer, the lowest Swift, and the coverage of WaypointCore, which the
 #    Codecov job below uploads. On pull requests and on main.
@@ -349,8 +350,8 @@ jobs:
 
   # Apple checks that build nothing the tests run, beside SonarQube once every target built: the
   # package for an iOS device, the docs, and Tuist's selective testing hashes. Not a required
-  # check itself: when it fails, the Apple tests never start, so the required Apple gate reports
-  # nothing and holds the merge.
+  # check itself: the Apple gate waits for it and fails when it failed, whether or not the
+  # change needs the Apple tests.
   apple-build-checks:
     name: Apple build checks
     needs: [fast, build]
@@ -498,14 +499,15 @@ jobs:
             gh api -X POST "repos/$REPO/actions/runs/$run/cancel" >/dev/null || true
           done
 
-  # A pull request whose change the Apple tests don't read goes straight through, so the gate
-  # reports a pass.
+  # It waits for the Apple build checks and hands on their result, so their failure fails the
+  # required Apple gate even when the tests are skipped or never become due.
   apple:
     name: Apple platform checks
-    needs: [fast, ready]
+    needs: [fast, ready, apple-build-checks]
     if: >-
       ${{ !cancelled() && github.event_name == 'pull_request' && needs.fast.result == 'success'
-      && (needs.fast.outputs.apple == 'false' || needs.ready.outputs.ready == 'true') }}
+      && (needs.fast.outputs.apple == 'false' || needs.ready.outputs.ready == 'true'
+      || needs.apple-build-checks.result == 'failure') }}
     concurrency:
       group: apple-tests-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
       cancel-in-progress: true
@@ -516,4 +518,5 @@ jobs:
       id-token: write
     uses: ./.github/workflows/apple.yml # zizmor: ignore[self-repository]
     with:
-      skip-tests: ${{ needs.fast.outputs.apple == 'false' }}
+      skip-tests: ${{ needs.fast.outputs.apple == 'false' || needs.apple-build-checks.result == 'failure' }}
+      build-checks: ${{ needs.apple-build-checks.result }}

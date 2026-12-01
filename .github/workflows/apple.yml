@@ -8,7 +8,8 @@
 #   workflow calls it when those checks pass, and apple-tests.yml when the approval or the label
 #   arrives. Drafts are skipped. A change the Apple tests don't read, or one whose Apple pass on an
 #   earlier commit still holds (scripts/ci-legs.py, skip-tests input), skips every job, and the
-#   gate reports a pass.
+#   gate reports a pass, unless the checks workflow's Apple build checks failed (build-checks
+#   input), which fails the gate either way.
 # - Every caller names its job "Apple platform checks", so the gate always reports as
 #   "Apple platform checks / Apple builds and tests". A newer run for the same commit cancels
 #   this one, and a push cancels the runs of the commits before it.
@@ -41,6 +42,10 @@ on:
         description: The change touches nothing the Apple tests read, or they passed on it already (scripts/ci-legs.py), so every job is skipped
         type: boolean
         default: false
+      build-checks:
+        description: The result of the checks workflow's Apple build checks; anything but success or skipped fails the gate
+        type: string
+        default: success
 
 permissions: {}
 
@@ -392,11 +397,16 @@ jobs:
       - name: Check that every job passed
         env:
           SKIP_TESTS: ${{ inputs.skip-tests }}
+          BUILD_CHECKS: ${{ inputs.build-checks }}
           REBUILD: ${{ needs.rebuild.result }}
           RESULTS: >-
             ${{ needs.products.result }} ${{ needs.package.result }} ${{ needs.ui.result }}
             ${{ needs.example.result }} ${{ needs.release-reports.result }}
         run: |
+          if [[ "$BUILD_CHECKS" != "success" && "$BUILD_CHECKS" != "skipped" ]]; then
+            echo "::error::The Apple build checks didn't pass ($BUILD_CHECKS): the device build, the docs or Tuist's test hashes."
+            exit 1
+          fi
           if [[ "$SKIP_TESTS" == "true" ]]; then
             echo "The change needs no Apple tests (scripts/ci-legs.py), so they were skipped."
             exit 0
