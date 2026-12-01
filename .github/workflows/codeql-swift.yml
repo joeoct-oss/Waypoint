@@ -12,8 +12,9 @@
 #   folders, with Tuist's caches off.
 # - It gates nothing. GitHub keeps the alerts in code scanning, beside the other languages'.
 # Hardening as in ci.yml: standard GitHub-hosted runners only, actions pinned to a full commit SHA,
-# Tuist to a checksum (scripts/install-tuist.sh), the checkout keeps no token, and each job gets
-# only the permissions it uses.
+# Tuist to a checksum (scripts/install-tuist.sh) and signed in with GitHub's OIDC token, since the
+# project names its Tuist account, the checkout keeps no token, and each job gets only the
+# permissions it uses.
 name: CodeQL Swift
 
 on:
@@ -71,6 +72,7 @@ jobs:
     permissions:
       contents: read
       security-events: write # uploads the scan's results
+      id-token: write # signs in to Tuist with GitHub's OIDC token
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
