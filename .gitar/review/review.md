@@ -1,7 +1,8 @@
 # How to review a Waypoint pull request
 
-Gitar reviews beside CodeRabbit and gates the merge: any finding of important severity or higher
-requests changes, which holds the pull request, and `main` needs every review thread resolved.
+Gitar reviews beside CodeRabbit and gates the merge: the required "Reviewer approvals" check
+needs Gitar's approval of the head commit, any finding of important severity or higher requests
+changes, which holds the pull request, and `main` needs every review thread resolved.
 Gitar never writes commits and never edits the pull request description. So rate a finding
 important only when it is a blocker or a should-fix item below. Waypoint runs inside apps that
 navigate with it, so a change reaches every screen they show.

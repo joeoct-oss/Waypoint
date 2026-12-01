@@ -33,7 +33,7 @@ needed. -->
 - [ ] Each new or changed test names the promise it pins and reaches the code only the way its user does: no `@testable`, private state, internal counts or sleeps
 - [ ] The tests were written first and failed before the change, or no test is needed (say why above)
 - [ ] UI tests added or updated for visible behaviour, or not needed, because ...
-- [ ] The merge gate in [TESTING.md](https://github.com/joeoct-oss/Waypoint/blob/main/TESTING.md#2-which-run-is-needed) passed
+- [ ] The pull request's checks in [TESTING.md](https://github.com/joeoct-oss/Waypoint/blob/main/TESTING.md#2-which-run-is-needed) passed; it merges through the merge queue, which runs the Apple tests
 
 ## Docs and CHANGELOG
 
