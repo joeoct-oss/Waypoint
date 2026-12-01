@@ -77,7 +77,7 @@ git checkout -q main
 # 1. A clean batch.
 if out=$(scripts/merge-batch.sh one two 2>&1); then
     tree=$(sed -n 's/.* tree \([0-9a-f]*\) .*/\1/p' <<<"$out")
-    if [[ "$(cat a.txt b.txt)" == $'a one\nb two' && "$tree" == "$(git rev-parse HEAD^{tree})" ]]; then
+    if [[ "$(cat a.txt b.txt)" == $'a one\nb two' && "$tree" == "$(git rev-parse "HEAD^{tree}")" ]]; then
         pass "two clean branches make a batch with both, and it prints the batch's tree"
     else
         fail "two clean branches make a batch with both ($out)"
@@ -97,7 +97,7 @@ for branch in one two; do
         break
     fi
 done
-if [[ -n "${tree:-}" && "$(git rev-parse HEAD^{tree})" == "$tree" ]]; then
+if [[ -n "${tree:-}" && "$(git rev-parse "HEAD^{tree}")" == "$tree" ]]; then
     pass "squash-merging the batch's branches in order gives the batch's tree"
 else
     fail "squash-merging the batch's branches in order gives the batch's tree"
@@ -113,7 +113,7 @@ for branch in one two; do
         break
     fi
 done
-if [[ -n "${tree:-}" && "$(git rev-parse HEAD^{tree})" == "$tree" ]]; then
+if [[ -n "${tree:-}" && "$(git rev-parse "HEAD^{tree}")" == "$tree" ]]; then
     pass "merging the batch's branches in order with merge commits gives the batch's tree"
 else
     fail "merging the batch's branches in order with merge commits gives the batch's tree"

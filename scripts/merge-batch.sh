@@ -112,4 +112,4 @@ heads=()
 for branch in "$@"; do
     heads+=("$branch@$(git rev-parse --short "$REMOTE/$branch")")
 done
-echo "batch $(git rev-parse --short HEAD) tree $(git rev-parse HEAD^{tree}) main $MAIN branches ${heads[*]}"
+echo "batch $(git rev-parse --short HEAD) tree $(git rev-parse "HEAD^{tree}") main $MAIN branches ${heads[*]}"

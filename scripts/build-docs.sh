@@ -41,6 +41,7 @@ apply_theme() {
     python3 scripts/shorten-sidebar-titles.py "$SITE_DIR"
 
     local head_links="<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin><link rel=\"stylesheet\" href=\"$FONTS_URL\"><link rel=\"stylesheet\" href=\"/css/waypoint.css\"><script defer src=\"/js/waypoint.js\"></script>"
+    # shellcheck disable=SC2016 # Perl reads $ENV, not the shell.
     find "$SITE_DIR" -name index.html -print0 |
         HEAD_LINKS="$head_links" xargs -0 perl -pi -e 's|</head>|$ENV{HEAD_LINKS}</head>|'
 

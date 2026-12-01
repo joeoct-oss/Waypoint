@@ -572,6 +572,7 @@ expect_package_insights() {
 expect_package_insights "a quick run sends the package's test results to Tuist" on quick
 expect_package_insights "a release run sends the package's test results to Tuist" on release
 expect_package_insights "an offline run sends the package's results nowhere" off full WAYPOINT_TUIST_OFFLINE=1
+# shellcheck disable=SC2016 # The patterns are script text with its $ signs, unexpanded.
 if grep -A16 "^package_tests_on()" scripts/test-mac.sh | grep -q 'send_package_test_results "$bundle" || true' &&
     grep -A8 "^send_package_test_results()" scripts/test-mac.sh |
     grep -q 'tuist_cmd inspect test --path Example "$1"; then'; then
@@ -883,6 +884,7 @@ fi
 # 1h. The release reports step builds into its own derived data: Tuist reads coverage from
 # one products folder and took the Release one when both sat in the example app's derived data.
 # An example run removes Release products an older run left there.
+# shellcheck disable=SC2016 # The patterns are script text with its $ signs, unexpanded.
 if sed -n '/^release_reports_on() {/,/^}/p' scripts/test-mac.sh |
     grep -q 'local EXAMPLE_DERIVED_DATA="$RELEASE_REPORTS_DERIVED_DATA"' &&
     grep -q '^RELEASE_REPORTS_DERIVED_DATA="$PWD/.build/release-reports-derived-data"$' scripts/test-mac.sh; then
@@ -903,6 +905,7 @@ fi
 
 # 1f. The Build and Test Insights post-actions run the Tuist that mise pins, not one on
 # the PATH, and the test one skips runs `tuist test` already reports.
+# shellcheck disable=SC2016 # The patterns are script text with its $ signs, unexpanded.
 if grep -q '"$MISE" exec -C "$SRCROOT" -- tuist inspect \\(command)' Example/Project.swift &&
     ! grep -q 'activate -C "$SRCROOT"' Example/Project.swift &&
     grep -q 'insightsScript("build", skippedBy: \["WAYPOINT_TUIST_OFFLINE"\])' Example/Project.swift &&
