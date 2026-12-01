@@ -22,8 +22,8 @@ A leg is skipped in two cases:
   brings only Markdown or config gets: the tests that passed before the merge stay valid. The
   earlier commits are the pull request's own, followed by first parent from the head, newest
   first, up to MAX_COMMITS; the result is the leg's check run on that commit, made by GitHub
-  Actions and read with the run's GITHUB_TOKEN. The build leg is never reused: the Apple tests
-  run on the products this run's build keeps, so whenever the Apple tests run, the build runs.
+  Actions and read with the run's GITHUB_TOKEN. The build leg is never reused: it is the pull
+  request's proof that every target compiles, and it is minutes long.
 A file that no rule names reads as every leg's, so a new kind of file runs everything until it is
 given a rule. A push to main, or any failure to read the diff, runs every leg. A merge group in
 main's merge queue is read as a pull request is, its base the main commit it was built on; its
@@ -115,7 +115,7 @@ LEG_RULES = [
     (r"\.github/workflows/ci\.yml|scripts/(core-coverage|test-linux)\.sh", {LINUX}),
     # The compile fixtures run in the Linux checks and in the Apple package tests.
     (r"scripts/check-compile-failures\.sh", {LINUX, APPLE}),
-    (r"\.github/workflows/(apple|apple-tests)\.yml|scripts/(judge-test-results\.sh|apple-tests-ready\.sh)", {APPLE}),
+    (r"\.github/workflows/apple\.yml|scripts/judge-test-results\.sh", {APPLE}),
     (r"scripts/(ui-test-shards|flaky-tests)\.py", {APPLE}),
     # The example app, Tuist and the Apple build scripts: built by the macOS build, tested by the
     # Apple tests. Linux never builds the example app.
