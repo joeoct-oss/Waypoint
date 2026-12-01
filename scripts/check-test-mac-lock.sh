@@ -465,8 +465,8 @@ expect_retry "a quick run of one test with --only never retries" off quick \
 expect_cache() {
     local name="$1" want="$2" got
     shift 2
-    got=$(cd "$TREE" && env -u GITHUB_HEAD_REF PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
-        "${@:2}" scripts/test-mac.sh "$1" --plan 2>/dev/null | grep '^plan:' || true)
+    got=$({ cd "$TREE" && env -u GITHUB_HEAD_REF PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
+        "${@:2}" scripts/test-mac.sh "$1" --plan 2>/dev/null | grep '^plan:'; } || true)
     if [[ "$got" == *", $want, "* ]]; then
         pass "$name"
     else
@@ -561,8 +561,8 @@ expect_cache "a full run for a pull request builds from source and warms" \
 expect_package_insights() {
     local name="$1" want="$2" got
     shift 2
-    got=$(cd "$TREE" && env -u GITHUB_HEAD_REF PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
-        "${@:2}" scripts/test-mac.sh "$1" --plan 2>/dev/null | grep '^plan:' || true)
+    got=$({ cd "$TREE" && env -u GITHUB_HEAD_REF PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
+        "${@:2}" scripts/test-mac.sh "$1" --plan 2>/dev/null | grep '^plan:'; } || true)
     if [[ "$got" == *", package test insights $want, "* ]]; then
         pass "$name"
     else
@@ -632,8 +632,8 @@ batch_commit checkout -q --detach feature/first-part
 batch_commit commit -q --allow-empty -m "no branch here"
 expect_branch "a detached commit no branch points at tells Tuist no branch" none full
 batch_commit checkout -q main
-got=$(cd "$TREE" && env PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
-    GITHUB_HEAD_REF=chosen/by-hand scripts/test-mac.sh quick --plan 2>/dev/null | grep '^plan:' || true)
+got=$({ cd "$TREE" && env PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
+    GITHUB_HEAD_REF=chosen/by-hand scripts/test-mac.sh quick --plan 2>/dev/null | grep '^plan:'; } || true)
 if [[ "$got" == *", tuist branch chosen/by-hand, "* ]]; then
     pass "a GITHUB_HEAD_REF already set wins"
 else
@@ -648,8 +648,8 @@ fi
 expect_pull_request() {
     local name="$1" want="$2" got
     shift 2
-    got=$(cd "$TREE" && env -u GITHUB_HEAD_REF PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
-        "${@:2}" scripts/test-mac.sh "$1" --plan 2>/dev/null | grep '^plan:' || true)
+    got=$({ cd "$TREE" && env -u GITHUB_HEAD_REF PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
+        "${@:2}" scripts/test-mac.sh "$1" --plan 2>/dev/null | grep '^plan:'; } || true)
     if [[ "$got" == *", tuist pull request $want, "* ]]; then
         pass "$name"
     else
@@ -777,8 +777,8 @@ fi
 batch_commit checkout -q --detach main
 expect_branch "a coverage run on main's commit, detached as the preflight leaves it, tells Tuist main" \
     main coverage
-got=$(cd "$TREE" && env PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
-    GITHUB_HEAD_REF=chosen/by-hand scripts/test-mac.sh coverage --plan 2>/dev/null | grep '^plan:' || true)
+got=$({ cd "$TREE" && env PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
+    GITHUB_HEAD_REF=chosen/by-hand scripts/test-mac.sh coverage --plan 2>/dev/null | grep '^plan:'; } || true)
 if [[ "$got" == *", tuist branch main, "* ]]; then
     pass "a coverage run always tells Tuist main, whatever GITHUB_HEAD_REF says"
 else
