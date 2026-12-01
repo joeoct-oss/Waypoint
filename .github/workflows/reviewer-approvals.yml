@@ -125,13 +125,14 @@ jobs:
   # review withdraws an approval while the pull request waits in the queue, this takes it out of
   # the queue, and it joins again once both bots approve. Its own job, so the decision above keeps
   # a read-only token; it runs nothing from the pull request. A pull request from a fork gets a
-  # read-only token here, so the required check refuses to merge one from the queue.
+  # read-only token here, so the required check refuses to merge one from the queue. A failed
+  # lookup or removal is tried again, up to 5 times, since nothing else takes the entry out.
   leave-the-queue:
     name: Leave the merge queue without both approvals
     needs: reviewer-approvals-so-far
     if: ${{ failure() && github.event_name == 'pull_request_review' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 2
+    timeout-minutes: 5
     permissions:
       contents: write # takes the pull request out of the merge queue
       pull-requests: write # takes the pull request out of the merge queue
@@ -145,14 +146,23 @@ jobs:
           DEQUEUE: >-
             mutation($id: ID!) { dequeuePullRequest(input: {id: $id}) { clientMutationId } }
         run: |
-          queued=$(gh api graphql -f id="$PULL_REQUEST_ID" -f query="$QUEUE_ENTRY" \
-            --jq '.data.node.mergeQueueEntry.id // ""')
-          if [[ -z "$queued" ]]; then
-            echo "The pull request isn't in the merge queue."
-            exit 0
-          fi
-          gh api graphql -f id="$PULL_REQUEST_ID" -f query="$DEQUEUE" --silent
-          echo "::warning::An approval was withdrawn, so the pull request left the merge queue."
+          for attempt in 1 2 3 4 5; do
+            if queued=$(gh api graphql -f id="$PULL_REQUEST_ID" -f query="$QUEUE_ENTRY" \
+              --jq '.data.node.mergeQueueEntry.id // ""'); then
+              if [[ -z "$queued" ]]; then
+                echo "The pull request isn't in the merge queue."
+                exit 0
+              fi
+              if gh api graphql -f id="$PULL_REQUEST_ID" -f query="$DEQUEUE" --silent; then
+                echo "::warning::An approval was withdrawn, so the pull request left the merge queue."
+                exit 0
+              fi
+            fi
+            echo "Attempt $attempt to take the pull request out of the merge queue failed."
+            sleep $((attempt * 10))
+          done
+          echo "::error::The pull request is still in the merge queue without both approvals. Remove it by hand."
+          exit 1
 
   proposed-script-cases:
     name: Reviewer approvals script cases
