@@ -128,17 +128,25 @@ def is_commit_sha(text):
     return len(text) == 40 and all(c in "0123456789abcdef" for c in text)
 
 
+def commit_to_check(expected, read_head):
+    """The commit the approvals must be of: HEAD_COMMIT when it is set, which must then be a full
+    commit SHA, else the pull request's head as `read_head()` reads it now."""
+    if not expected:
+        return read_head()
+    if not is_commit_sha(expected):
+        sys.exit(f"HEAD_COMMIT isn't a full commit SHA: {expected!r}")
+    return expected
+
+
 def run():
     """Checks the reviews of the pull request the environment names, and exits with the verdict."""
     number = os.environ["PULL_REQUEST_NUMBER"]
     if not number.isdigit():
         sys.exit(f"PULL_REQUEST_NUMBER isn't a number: {number!r}")
     repository = os.environ["GITHUB_REPOSITORY"]
-    expected = os.environ.get("HEAD_COMMIT", "")
-    if expected and not is_commit_sha(expected):
-        sys.exit(f"HEAD_COMMIT isn't a full commit SHA: {expected!r}")
+    commit = commit_to_check(os.environ.get("HEAD_COMMIT", ""), lambda: head_commit(repository, number))
     reviews = pull_request_reviews(repository, number)
-    passed, lines = verdict(reviews, expected or head_commit(repository, number))
+    passed, lines = verdict(reviews, commit)
     heading = (
         "Both review bots approved the head commit."
         if passed
@@ -246,9 +254,30 @@ def self_check():
     if not is_commit_sha(HEAD) or is_commit_sha(HEAD[:7]) or is_commit_sha("g" * 40):
         failures += 1
         print("FAIL: HEAD_COMMIT takes only a full commit SHA", file=sys.stderr)
+    failures += commit_selection_failures()
     if failures:
         sys.exit(1)
-    print(f"All {len(CASES) + 2} cases pass.")
+    print(f"All {len(CASES) + 4} cases pass.")
+
+
+def commit_selection_failures():
+    """Pins which commit the approvals must be of, with the live head stubbed. Returns the number
+    of failed cases."""
+    failures = 0
+    approved_old = [review(RABBIT, "APPROVED", OLD), review(GITAR, "APPROVED", OLD)]
+
+    def live_head():
+        return HEAD
+
+    # HEAD_COMMIT set: approvals of it pass although the live head has moved on.
+    if not verdict(approved_old, commit_to_check(OLD, live_head))[0]:
+        failures += 1
+        print("FAIL: approvals of HEAD_COMMIT pass when the live head differs", file=sys.stderr)
+    # No HEAD_COMMIT: the live head decides, so the same approvals of an older commit fail.
+    if verdict(approved_old, commit_to_check("", live_head))[0]:
+        failures += 1
+        print("FAIL: without HEAD_COMMIT the live head decides", file=sys.stderr)
+    return failures
 
 
 def main():
