@@ -1,0 +1,90 @@
+# Fills the Linux build caches from main, so a new pull request's first run starts warm. GitHub
+# lets a pull request read the caches of its base branch, but the checks save caches only on pull
+# requests, which no other branch can read, so every new pull request started cold.
+# - On every push to main, and by hand. Each job first looks up its key; when main already has it,
+#   the job stops before building. A key changes with Package.swift or Package.resolved, so a
+#   build runs about once per dependency change.
+# - Each job builds every target, test targets included, in the image and with the flags of the
+#   jobs that restore its key: "Build every target on Linux" (checks.yml) and the Linux checks'
+#   Swift 6.4 tests, thread sanitizer and Swift 6.2 jobs (ci.yml). The tests themselves run in
+#   those jobs, not here.
+# - Tuist's caches for the macOS jobs need the runners signed in to Tuist, so they aren't warmed
+#   here yet.
+# - It gates nothing, and nothing waits on it. The checks restore a cache on pull requests only,
+#   so nothing a cache holds reaches main.
+# Hardening as in ci.yml: free GitHub-hosted runners only, actions pinned to a full commit SHA and
+# images to a digest, read-only, and no checkout keeps the token.
+name: Build cache
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+# A newer push to main has the same keys unless the dependencies changed, so an older run can stop.
+concurrency:
+  group: build-cache
+  cancel-in-progress: true
+
+jobs:
+  warm:
+    name: Warm the ${{ matrix.name }} cache
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Swift 6.4
+            image: swift:6.4.3@sha256:e0f67c4120502628d4ced5058df25d334332e21501ae1a0797fd0c0a96486e79
+            key-prefix: swift-6.4.3-
+            options: ""
+            flags: -Xswiftc -warnings-as-errors
+          - name: thread sanitizer
+            image: swift:6.4.3@sha256:e0f67c4120502628d4ced5058df25d334332e21501ae1a0797fd0c0a96486e79
+            key-prefix: swift-6.4.3-tsan-
+            # The sanitizer turns off address randomisation, which Docker's default seccomp
+            # profile blocks, as in ci.yml.
+            options: --security-opt seccomp=unconfined
+            flags: --sanitize=thread
+          - name: Swift 6.2
+            image: swift:6.2.4@sha256:576698469fd3cf95b2abdeb91a7571d3afcd91806c87283dd01d564803554c0f
+            key-prefix: swift-6.2.4-
+            options: ""
+            flags: -Xswiftc -warnings-as-errors
+    container:
+      image: ${{ matrix.image }}
+      options: ${{ matrix.options }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Is the cache already there
+        id: lookup
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .build
+          key: ${{ matrix.key-prefix }}${{ hashFiles('Package.swift', 'Package.resolved') }}
+          lookup-only: true
+
+      # FLAGS is split into words on purpose: each flag is its own argument.
+      - name: Build every target
+        if: steps.lookup.outputs.cache-hit != 'true'
+        env:
+          FLAGS: ${{ matrix.flags }}
+        run: |
+          # shellcheck disable=SC2086
+          swift build --build-tests --force-resolved-versions $FLAGS
+
+      - name: Save the cache
+        if: steps.lookup.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .build
+          key: ${{ matrix.key-prefix }}${{ hashFiles('Package.swift', 'Package.resolved') }}
