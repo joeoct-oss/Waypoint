@@ -6,10 +6,10 @@
 #  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
 #  Copyright © 2026 Yousef Mohamed. MIT License.
 #
-# Fixes what the lint tools can fix, before a commit: `swift format` rewrites the layout, then
-# every `{}` it wrote in code goes back to `{ }` (CODE_STYLE.md, "Empty braces have one space
-# inside"), at the places SwiftLint's `empty_braces_spaced` rule reports, so strings and comments
-# are never touched. Last, `swiftlint lint --fix` applies SwiftLint's own fixes. Run
+# Fixes what the lint tools can fix, before a commit: `swift format` rewrites the layout, then every
+# `{}` it wrote in code goes back to `{ }` (the shared Swift style rules, Layout: empty braces have
+# one space inside), at the places SwiftLint's `empty_braces_spaced` rule reports, so strings and
+# comments are never touched. Last, `swiftlint lint --fix` applies SwiftLint's own fixes. Run
 # scripts/lint.sh afterwards for what is left to fix by hand.
 #
 # Usage: scripts/format.sh

@@ -15,13 +15,14 @@ through the public API, the way an app does.
 Waypoint's own rules:
 
 - Unit tests use Swift Testing only; XCUITest is for the UI tests in
-  `Example/WaypointExampleUITests/`. `TESTING.md` and `CODE_STYLE.md` ("Every test names the
-  promise it pins", "Each test picks its own test double") are the homes of the rules.
+  `Example/WaypointExampleUITests/`, which have no display names, so their method names are the
+  only name. `TESTING.md` is the home of how tests run.
 - Each test pins one promise the code makes to its user: flag `@testable` imports, checks on
   private state, internal order, counts or timing, a sleep that waits for an event, and a test
   that repeats another test's promise. Wait for a router change with the test support's
   `until(_:)`, never a sleep.
-- Test doubles come from Understudy, picked by each test for itself.
+- Test doubles come from Understudy, picked by each test for itself. A test collects calls with a
+  `Spy` (read back with `calls`) and acts once with `Once`, instead of a captured `var`.
 - The compile fixtures in `Tests/CompileFailures/` and `Tests/CompileSuccesses/` pin what compiles
   and what doesn't: flag a changed public API whose compile promise no fixture pins.
 - Not flagged: a test that checks a spy's calls when the call is an effect the user relies on.

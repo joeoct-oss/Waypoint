@@ -9,9 +9,10 @@ actions: "Mark the check unmet and name each declaration that breaks it"
 # Swift 6 concurrency stays checked
 
 The package builds in the Swift 6 language mode with strict concurrency, from Swift 6.2 to the
-newest release, on iOS 17 and macOS 14, and `WaypointCore` also on Linux. `CODE_STYLE.md` ("The
-example app is main actor by default; the package says every isolation") is the home of this
-rule, and `scripts/check-concurrency.sh` checks what a pattern can.
+newest release, on iOS 17 and macOS 14, and `WaypointCore` also on Linux. This check is the home
+of the rule that the package writes every isolation, since a library can't rely on its clients'
+defaults; `.coderabbit/instructions/example-app.md` holds the example app's isolation, and
+`scripts/check-concurrency.sh` checks what a pattern can.
 
 The check is met when the changed code keeps all of these:
 

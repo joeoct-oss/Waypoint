@@ -67,7 +67,7 @@ let appResources: ResourceFileElements = [
 //
 // The app's code is main actor by default (Swift 6.2's default actor isolation), so it writes no
 // `@MainActor`; code that runs elsewhere says so with `nonisolated` or `@concurrent`. See
-// CODE_STYLE.md. The package itself writes every isolation explicitly.
+// .coderabbit/instructions/example-app.md. The package itself writes every isolation explicitly.
 let appSettings: SettingsDictionary = [
     "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
     "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "",

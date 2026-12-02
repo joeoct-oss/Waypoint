@@ -6,13 +6,12 @@
 #  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
 #  Copyright © 2026 Yousef Mohamed. MIT License.
 #
-# Checks every Swift file against CODE_STYLE.md with the two tools that enforce it: swift-format
-# (.swift-format) for layout, and SwiftLint (.swiftlint.yml) for the house rules. Any finding of
-# either tool fails, with one exception: swift-format always writes empty braces as `{}`, and
-# CODE_STYLE.md asks for `{ }`, so its "remove 1 space" finding at the space inside `{ }` is
-# dropped. SwiftLint's `empty_braces_spaced` rule catches `{}` instead.
-# Runs in the cloud while working, and in CI's fast checks. scripts/format.sh fixes what the
-# tools can fix.
+# Checks every Swift file against the organization's shared Swift style rules with the two tools
+# that enforce them: swift-format (.swift-format) for layout, and SwiftLint (.swiftlint.yml) for the
+# rest. Any finding of either tool fails, with one exception: swift-format always writes empty
+# braces as `{}`, and the shared rules ask for `{ }`, so its "remove 1 space" finding at the space
+# inside `{ }` is dropped. SwiftLint's `empty_braces_spaced` rule catches `{}` instead. Runs in the
+# cloud while working, and in CI's fast checks. scripts/format.sh fixes what the tools can fix.
 #
 # CI runs the two halves apart: swift-format in the pinned Swift image, and SwiftLint on the
 # runner host, because the Linux SwiftLint needs libxml2.so.2, which that image doesn't ship, and
@@ -91,7 +90,7 @@ if [[ "$part" != swift-format ]]; then
 fi
 
 if [[ "$failed" -ne 0 ]]; then
-    echo "error: lint failed. scripts/format.sh fixes the layout findings; CODE_STYLE.md explains the rest." >&2
+    echo "error: lint failed. scripts/format.sh fixes the layout findings; .swiftlint.yml names the rest." >&2
     exit 1
 fi
 echo "==> Lint passed"

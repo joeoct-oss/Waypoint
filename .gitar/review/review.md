@@ -19,6 +19,4 @@ repository. On top of them, for Waypoint:
   a should-fix finding.
 - Waypoint's own style rules are in `.coderabbit/instructions/`, and CodeRabbit owns them.
 
-@CODE_STYLE.md
-
 @TESTING.md

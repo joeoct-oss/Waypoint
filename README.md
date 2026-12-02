@@ -251,7 +251,7 @@ The API is written in DocC articles, one per topic. Articles for built parts mat
 
 ## Contributing
 
-Read [TESTING.md](TESTING.md) for which tests run where and how to run them, [CONTRIBUTING.md](CONTRIBUTING.md) for how pull requests are made, and [CODE_STYLE.md](CODE_STYLE.md) for the code style. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+Read [TESTING.md](TESTING.md) for which tests run where and how to run them, and [CONTRIBUTING.md](CONTRIBUTING.md) for how pull requests are made and where the code style comes from. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

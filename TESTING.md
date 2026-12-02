@@ -1,6 +1,6 @@
 # Testing runbook
 
-Which tests run, when, and where, and exactly how to run them. This file is the one home for running Waypoint's tests. How to write tests (tests first, Swift Testing for unit tests, XCUITest for what a person sees) lives in [CONTRIBUTING: Test first](CONTRIBUTING.md#test-first), and the code style of tests in [CODE_STYLE.md](CODE_STYLE.md).
+Which tests run, when, and where, and exactly how to run them. This file is the one home for running Waypoint's tests. How to write tests (tests first, Swift Testing for unit tests, XCUITest for what a person sees) lives in [CONTRIBUTING: Test first](CONTRIBUTING.md#test-first), and the code style of tests in [CONTRIBUTING: Code style](CONTRIBUTING.md#code-style).
 
 Follow the steps in order and word for word. Each step says what to run, what a pass looks like, and what to do when it isn't one. Where this file says **must** or **never**, there is no exception. When something happens that this file doesn't cover, stop and report it (see [Report the result](#7-report-the-result)) instead of guessing.
 
@@ -28,7 +28,7 @@ There are three places a test can run:
 |---|---|---|---|
 | Core imports check | `scripts/check-core-imports.sh` | ✅ | |
 | Comment width check | `scripts/check-comment-width.sh` | ✅ | |
-| Example app coordinator size limit (under 500 lines, [CODE_STYLE.md](CODE_STYLE.md#an-example-app-coordinator-file-stays-under-500-lines)) | `scripts/check-coordinator-size.sh`, in CI's fast checks | ✅ | |
+| Example app coordinator size limit (under 500 lines, [`example-app.md`](.coderabbit/instructions/example-app.md)) | `scripts/check-coordinator-size.sh`, in CI's fast checks | ✅ | |
 | Concurrency guard rail | `scripts/check-concurrency.sh` | ✅ | ✅ every tier |
 | Example app isolation check (no `@MainActor` in the app or its unit tests) | `scripts/check-example-isolation.sh` | ✅ | ✅ every tier |
 | One import check (no app file or docs snippet imports both `Waypoint` and `WaypointCore`) | `scripts/check-single-import.sh` | ✅ | ✅ every tier |
@@ -285,11 +285,11 @@ Find the first row that matches what the log says. Do what it says, once. Beside
 | The log says | It is | Do this |
 |---|---|---|
 | `error:` with a file and line from the Swift compiler, or `warning:` in a build with warnings as errors | A real failure: the code doesn't build cleanly | No retry. Report the first three `error:` lines. |
-| `comment line is N columns (limit 100)` | A real failure: [Comments wrap at 100 columns](CODE_STYLE.md#comments-wrap-at-100-columns) | No retry. Report the file and line. |
+| `comment line is N columns (limit 100)` | A real failure: comments wrap at 100 columns ([`check-comment-width.sh`](scripts/check-comment-width.sh)) | No retry. Report the file and line. |
 | `imports` a module other than the allowed ones | A real failure: the core must stay pure Swift | No retry. Report the file and the import. |
 | A line from `scripts/check-concurrency.sh` other than `ok:` | A real failure: an unsafe concurrency escape | No retry. Report its lines. |
-| A line from `scripts/check-example-isolation.sh` ending "it is main actor by default" | A real failure: the [example app isolation rule](CODE_STYLE.md#the-example-app-is-main-actor-by-default-the-package-says-every-isolation) | No retry. Report the file and line. |
-| `imports both Waypoint and WaypointCore` or `draws but imports WaypointCore` | A real failure: [one import](CODE_STYLE.md#a-file-imports-waypoint-or-waypointcore-alone-when-it-draws-nothing) | No retry. Report the file. |
+| A line from `scripts/check-example-isolation.sh` ending "it is main actor by default" | A real failure: the [example app isolation rule](.coderabbit/instructions/example-app.md) | No retry. Report the file and line. |
+| `imports both Waypoint and WaypointCore` or `draws but imports WaypointCore` | A real failure: [one import](.coderabbit/instructions/example-app.md) | No retry. Report the file. |
 | A line from `scripts/check-compile-failures.sh` that names a fixture and isn't `ok:` | A real failure: a compile promise broke | No retry. Report the fixture and the line. |
 | `error: <test> failed every try`, `error: <test> passed only on a retry`, `✘` from Swift Testing, `XCTAssert…failed`, or `** TEST FAILED **` | A real failure: a test failed, and an example UI test failed its retry too | Report each failing test's name and its first failure line. An example UI test has already had its retry. A package test may run again once, to tell a flaky test from a broken one: `swift test --filter '<test function name>'` (Linux or the Mac host). Report what the second run did. The gate still failed. |
 | `error: the quarantine file is wrong` | A real failure: `Example/quarantine.json` breaks the quarantine's rules | No retry. Report the line. |

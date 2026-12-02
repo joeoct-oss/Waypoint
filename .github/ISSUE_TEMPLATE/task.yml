@@ -66,7 +66,7 @@ body:
       value: |
         - [ ] Tests written first, seen failing, now passing
         - [ ] Plan status set to Done, status log updated
-        - [ ] Docs in sync (articles, README, CODE_STYLE where touched)
+        - [ ] Docs in sync (articles, README, CONTRIBUTING where touched)
         - [ ] PR merged with a merge commit, PR body free of attribution
         - [ ] Board item moved to Done
     validations:
