@@ -60,6 +60,6 @@ The folders are in the order of the modules they become: `Catalog/` and `Store/`
 - Screens report through callbacks; factories build them, and only coordinators navigate, with `make…Flow()` to build and `show…()` to navigate.
 - A factory builds every screen, view model and child coordinator; a coordinator calls `factory.make…` and never names a view's, a view model's or another coordinator's initializer.
 - A coordinator takes at most three arguments: its factory, what starts it, and what it reports. The factory hands it the feature's `dependencies`.
-- A coordinator file stays under 500 lines (see [`example-app.md`](../.coderabbit/instructions/example-app.md)).
+- A coordinator file stays under the size limit in [`example-app.md`](../.coderabbit/instructions/example-app.md).
 - Accessibility identifiers follow one pattern: `<flow>.<screen>` for journeys, and `root.<branch>`, `<branch>.<flow>.<kind>`, `placeholder.<flow>.<kind>`, `lab.story.<story>` and `lab.detail.<screen>` in the Lab.
 - The code follows the package's code style, as [CONTRIBUTING](../CONTRIBUTING.md#code-style) says.

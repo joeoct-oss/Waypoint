@@ -43,7 +43,7 @@ needed. -->
 
 ## Checklist
 
-- [ ] Code follows the organization's shared rules and Waypoint's own in `.coderabbit/instructions/`, including a reason for every protocol conformance
+- [ ] Code follows the organization's shared rules and Waypoint's own in `.coderabbit/instructions/`, including a reason for every protocol conformance outside tests
 - [ ] No tool or AI attribution in this body, the commits or the files
 - [ ] `scripts/lint.sh` passes (swift-format and SwiftLint; CI's fast checks run it too); required before review
 - [ ] Labels copied from the issue (type, area, priority, test, runs)

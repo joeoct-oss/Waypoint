@@ -28,7 +28,7 @@ There are three places a test can run:
 |---|---|---|---|
 | Core imports check | `scripts/check-core-imports.sh` | ✅ | |
 | Comment width check | `scripts/check-comment-width.sh` | ✅ | |
-| Example app coordinator size limit (under 500 lines, [`example-app.md`](.coderabbit/instructions/example-app.md)) | `scripts/check-coordinator-size.sh`, in CI's fast checks | ✅ | |
+| Example app coordinator size limit ([`example-app.md`](.coderabbit/instructions/example-app.md)) | `scripts/check-coordinator-size.sh`, in CI's fast checks | ✅ | |
 | Concurrency guard rail | `scripts/check-concurrency.sh` | ✅ | ✅ every tier |
 | Example app isolation check (no `@MainActor` in the app or its unit tests) | `scripts/check-example-isolation.sh` | ✅ | ✅ every tier |
 | One import check (no app file or docs snippet imports both `Waypoint` and `WaypointCore`) | `scripts/check-single-import.sh` | ✅ | ✅ every tier |
@@ -285,7 +285,7 @@ Find the first row that matches what the log says. Do what it says, once. Beside
 | The log says | It is | Do this |
 |---|---|---|
 | `error:` with a file and line from the Swift compiler, or `warning:` in a build with warnings as errors | A real failure: the code doesn't build cleanly | No retry. Report the first three `error:` lines. |
-| `comment line is N columns (limit 100)` | A real failure: comments wrap at 100 columns ([`check-comment-width.sh`](scripts/check-comment-width.sh)) | No retry. Report the file and line. |
+| `comment line is N columns (limit 100)` | A real failure: a comment line past the width limit in [`check-comment-width.sh`](scripts/check-comment-width.sh) | No retry. Report the file and line. |
 | `imports` a module other than the allowed ones | A real failure: the core must stay pure Swift | No retry. Report the file and the import. |
 | A line from `scripts/check-concurrency.sh` other than `ok:` | A real failure: an unsafe concurrency escape | No retry. Report its lines. |
 | A line from `scripts/check-example-isolation.sh` ending "it is main actor by default" | A real failure: the [example app isolation rule](.coderabbit/instructions/example-app.md) | No retry. Report the file and line. |
