@@ -167,13 +167,14 @@ jobs:
           PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }} # zizmor: ignore[secrets-outside-env]
         run: scripts/test-linux.sh --checks-only
 
-      # The example app's coordinator files stay under 500 lines (CODE_STYLE.md).
+      # The example app's coordinator files stay under 500 lines
+      # (.coderabbit/instructions/example-app.md).
       - name: Size limits
         if: ${{ !cancelled() }}
         run: scripts/check-coordinator-size.sh
 
-      # CODE_STYLE.md, checked by swift-format and SwiftLint (scripts/lint.sh), as in the cloud
-      # while working. swift-format runs in the Swift image the Linux checks pin, whose
+      # The shared Swift style rules, checked by swift-format and SwiftLint (scripts/lint.sh), as
+      # in the cloud while working. swift-format runs in the Swift image the Linux checks pin, whose
       # `swift format` is the version .mise.toml expects. SwiftLint runs on the runner host, at
       # the version scripts/bootstrap.sh installs from .mise.toml with its sha256 checked: the
       # Linux SwiftLint needs libxml2.so.2, which the image doesn't ship, and reads the syntax

@@ -28,6 +28,14 @@ Waypoint's own rules:
 - A public API change shows its use in the example app (`Example/`) in the same pull request;
   flag a new or changed public API that no example code uses, and example code that still uses a
   removed or renamed form.
+- A value type changes through a named function that checks the change: `with…` for one field
+  (`options.withDetents(...)`), an `-ing` verb for an operation
+  (`registry.registering(ProductRoute.self)`), or a reducer.
+- Objects that own state over time (routers, the tree, a transaction) keep as few stored `var`s
+  as they need, changed only by named functions in their own file that check the change. A
+  setting changes through a guarded function, such as
+  `router.setFallback(.popToRoot, for: .routeNotInPath)`, which reports `invalidSetting` and keeps
+  the old value when the new one breaks a rule: flag a public settable property.
 - Code that parses a deep link or system link URL is a trust boundary: flag input it uses
   without checking.
 - Flag a breaking change to public API (removed, renamed, relabelled or retyped declaration,

@@ -16,5 +16,12 @@ Waypoint's own rules:
 - An added or renamed file opens with the seven-line file header in `CONTRIBUTING.md`, with the
   file's own name, Waypoint (or the example app's target name in `Example/`) and its author.
   Source fixtures in test string literals are not files.
-- `CODE_STYLE.md`'s rules apply to sources, tests, DocC snippets and the example app alike, since
-  readers copy all of them.
+- Names in coordination code: a function that builds a flow is `make…Flow()`, such as
+  `makeLoginFlow()` or `makeTabFlow(for:)`, and one that navigates is `show…()`, such as
+  `showProduct(id:)`, the same in SwiftUI and UIKit; root coordinators implement
+  `makeFlow(for:)`. A closure argument in a coordinator calls one of these named functions
+  instead of navigating inline.
+- A conformance comment may name Waypoint's shared sets with one reason: `NavigationValue`,
+  `NavigationRecord` and `NavigationStateValue` for Waypoint's own value types, and `Route`,
+  `NavigationTab` and `NavigationRoot` for an app's types. Flag a new set named for fewer than
+  three types or three conformances.
