@@ -154,7 +154,7 @@ struct DuplicatePushTests {
 
     @Test("The readable log names the skipped push at debug")
     func readableLogNamesTheSkippedPush() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration().withHandler(handler).withMinimumLevel(.debug)
         let router = StackRouter(configuration: NavigationConfiguration(logging: logging, registry: .permissive))
         router.push(HomeRoute())
@@ -169,7 +169,7 @@ struct DuplicatePushTests {
 
     @Test("The structured log names the skipped push")
     func structuredLogNamesTheSkippedPush() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration(format: .structured).withHandler(handler).withMinimumLevel(.debug)
         let router = StackRouter(configuration: NavigationConfiguration(logging: logging, registry: .permissive))
         router.push(HomeRoute())

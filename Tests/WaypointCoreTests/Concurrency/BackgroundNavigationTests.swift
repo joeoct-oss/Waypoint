@@ -61,7 +61,7 @@ struct BackgroundNavigationTests {
 
     @Test("The log handler gets a line for each route while tasks navigate")
     func logHandlerReceivesALineForEachRouteWhileTasksNavigate() async {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration(handler: handler, minimumLevel: .debug)
         let router = StackRouter(configuration: NavigationConfiguration(logging: logging, registry: .permissive))
         let routes = (0..<Self.taskCount).map { id in
