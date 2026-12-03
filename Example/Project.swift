@@ -94,12 +94,11 @@ let appDependencies: [TargetDependency] = [
     .target(name: "ExampleAccount"),
 ]
 
-// The shared parts of the app and its features as modules, lowest first. Each is
-// a static framework built from one folder, main actor by default like the app, and depending only
-// on the modules below it, which `scripts/check-example-module-edges.sh` also checks. Static, like
-// the package's products, so only the app links them and Waypoint, and one copy of each type
-// exists at runtime: a dynamic module would carry its own copy of Waypoint, and casts across
-// copies fail.
+// The shared parts of the app and its features as modules, lowest first. Each is a static framework
+// built from one folder, main actor by default like the app, and depending only on the modules
+// below it, which `scripts/check-example-module-edges.sh` also checks. Static, like the package's
+// products, so only the app links them and Waypoint, and one copy of each type exists at runtime: a
+// dynamic module would carry its own copy of Waypoint, and casts across copies fail.
 func exampleModule(
     _ name: String,
     folder: String,
@@ -221,8 +220,7 @@ let exampleModules: [Target] = [
     ),
 ]
 
-// What tests share: a store of their own, an account gate they control and a log of flow results.
-// A static framework like the modules, which only the test targets link.
+// What tests share: a store and an account gate spy, in a static framework only tests link.
 let testSupport = Target.target(
     name: "ExampleTestSupport",
     destinations: destinations,
@@ -241,9 +239,9 @@ let testSupport = Target.target(
     settings: .settings(base: moduleSettings)
 )
 
-// A unit test target per module that has tests, from `ModuleTests/<folder>`. They
-// run without the app, so selective testing skips a module's tests when nothing it uses changed.
-// They are main actor by default, as the modules are.
+// A unit test target per module that has tests, from `ModuleTests/<folder>`. They run without the
+// app, so selective testing skips a module's tests when nothing it uses changed. They are main
+// actor by default, as the modules are.
 func moduleTests(
     _ module: String,
     folder: String,
@@ -262,8 +260,7 @@ func moduleTests(
     )
 }
 
-// Understudy gives the auth, products and lab tests their spies. Only test targets take it, so
-// the app never links it.
+// Understudy gives the tests their spies. Only test targets take it, so the app never links it.
 let exampleModuleTests: [Target] = [
     moduleTests(
         "ExampleServices",
