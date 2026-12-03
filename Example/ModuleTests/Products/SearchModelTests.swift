@@ -32,7 +32,7 @@ struct SearchModelTests {
         defer {
             store.clearAll()
         }
-        let catalog = FixedCatalog(products: SampleCatalog().products(withIDs: catalogIDs()))
+        let catalog = ProductCatalogSpy(holding: SampleCatalog().products(withIDs: catalogIDs()))
         let model = makeModel(store: store, catalog: catalog, on: makeShopRouter(logging: .default))
 
         let results = model.results(for: "mug")
@@ -94,7 +94,7 @@ struct SearchModelTests {
     ) -> SearchModel {
         let factory = TestProducts.makeFactory(
             store: store,
-            gate: FakeAccountGate(isSignedIn: false),
+            gate: AccountGateSpy(isSignedIn: false),
             catalog: catalog
         )
         return factory.makeSearchModel(on: router)

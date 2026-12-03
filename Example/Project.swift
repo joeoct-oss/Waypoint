@@ -19,8 +19,7 @@ let destinations: Destinations = [
 let deploymentTargets = DeploymentTargets.iOS("17.0")
 
 // Every target shares one Swift package name, so the example's modules share their `package`
-// symbols with each other, the app and the tests, and with nothing else. The UI
-// tests compile the catalog's sources, which use `package`, so they take it too.
+// symbols with each other, the app and the tests (the UI tests compile the catalog), nothing else.
 let baseSettings: SettingsDictionary = [
     "SWIFT_VERSION": "6.0",
     "SWIFT_STRICT_CONCURRENCY": "complete",
@@ -94,12 +93,11 @@ let appDependencies: [TargetDependency] = [
     .target(name: "ExampleAccount"),
 ]
 
-// The shared parts of the app and its features as modules, lowest first. Each is
-// a static framework built from one folder, main actor by default like the app, and depending only
-// on the modules below it, which `scripts/check-example-module-edges.sh` also checks. Static, like
-// the package's products, so only the app links them and Waypoint, and one copy of each type
-// exists at runtime: a dynamic module would carry its own copy of Waypoint, and casts across
-// copies fail.
+// The shared parts of the app and its features as modules, lowest first. Each is a static framework
+// built from one folder, main actor by default like the app, and depending only on the modules
+// below it, which `scripts/check-example-module-edges.sh` also checks. Static, like the package's
+// products, so only the app links them and Waypoint, and one copy of each type exists at runtime: a
+// dynamic module would carry its own copy of Waypoint, and casts across copies fail.
 func exampleModule(
     _ name: String,
     folder: String,
@@ -118,13 +116,14 @@ func exampleModule(
     )
 }
 
-let moduleSettings: SettingsDictionary = [
-    "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor"
-]
+let moduleSettings: SettingsDictionary = ["SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor"]
 
-// Every unit test target is main actor by default, as the app and the modules are. The UI tests
-// keep Swift's own default: XCUITest code isn't app code, and the catalog they share with the app
-// is `nonisolated`.
+// The test support module imports Testing through Understudy, so it needs a test target's paths.
+let testingSearchPaths: SettingsDictionary = ["ENABLE_TESTING_SEARCH_PATHS": "YES"]
+let testSupportSettings = moduleSettings.merging(testingSearchPaths) { _, testing in testing }
+
+// Unit test targets are main actor by default, like the app and modules. The UI tests keep Swift's
+// default: XCUITest code isn't app code, and the catalog they share with the app is `nonisolated`.
 let unitTestSettings: SettingsDictionary = [
     "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor"
 ]
@@ -221,8 +220,7 @@ let exampleModules: [Target] = [
     ),
 ]
 
-// What tests share: a store of their own, an account gate they control and a log of flow results.
-// A static framework like the modules, which only the test targets link.
+// What tests share: a store and an account gate spy, in a static framework only tests link.
 let testSupport = Target.target(
     name: "ExampleTestSupport",
     destinations: destinations,
@@ -236,13 +234,14 @@ let testSupport = Target.target(
         .target(name: "ExampleDesignSystem"),
         .target(name: "ExampleNavigation"),
         .external(name: "Waypoint"),
+        .external(name: "Understudy"),
     ],
-    settings: .settings(base: moduleSettings)
+    settings: .settings(base: testSupportSettings)
 )
 
-// A unit test target per module that has tests, from `ModuleTests/<folder>`. They
-// run without the app, so selective testing skips a module's tests when nothing it uses changed.
-// They are main actor by default, as the modules are.
+// A unit test target per module that has tests, from `ModuleTests/<folder>`. They run without the
+// app, so selective testing skips a module's tests when nothing it uses changed. They are main
+// actor by default, as the modules are.
 func moduleTests(
     _ module: String,
     folder: String,
@@ -261,8 +260,7 @@ func moduleTests(
     )
 }
 
-// Understudy gives the products tests their spies. Only test targets take it, so the app never
-// links it.
+// Understudy gives the tests their spies. Only test targets take it, so the app never links it.
 let exampleModuleTests: [Target] = [
     moduleTests(
         "ExampleServices",
@@ -279,6 +277,7 @@ let exampleModuleTests: [Target] = [
             .target(name: "ExampleStore"),
             .target(name: "ExampleTestSupport"),
             .external(name: "Waypoint"),
+            .external(name: "Understudy"),
         ]
     ),
     moduleTests(
@@ -304,6 +303,7 @@ let exampleModuleTests: [Target] = [
             .target(name: "ExampleTestSupport"),
             .external(name: "WaypointCore"),
             .external(name: "Waypoint"),
+            .external(name: "Understudy"),
         ]
     ),
     moduleTests(

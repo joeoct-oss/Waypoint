@@ -18,7 +18,7 @@ import WaypointTestSupport
 struct ReadableLogTests {
     /// A stack router that logs everything to a recording handler.
     private static func loggedStack(
-        _ handler: RecordingLogHandler,
+        _ handler: LogHandlerSpy,
         _ configuration: LogConfiguration = LogConfiguration()
     ) -> StackRouter {
         let logging = configuration.withHandler(handler).withMinimumLevel(.debug)
@@ -57,7 +57,7 @@ struct ReadableLogTests {
 
     @Test("Each change is one line with the stack after it")
     func eachChangeIsOneLineWithTheStackAfterIt() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let router = Self.loggedStack(handler)
 
         router.push(HomeRoute())
@@ -82,7 +82,7 @@ struct ReadableLogTests {
 
     @Test("A deep stack is shortened to its ends in the log")
     func aDeepStackIsShortenedToItsEnds() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let router = Self.loggedStack(handler, LogConfiguration(revealsPrivateValues: true))
 
         for id in 2...6 {
@@ -104,7 +104,7 @@ struct ReadableLogTests {
 
     @Test("A stack with a root route names it")
     func aStackWithARootRouteNamesIt() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration(handler: handler, minimumLevel: .debug)
         let configuration = NavigationConfiguration(logging: logging, registry: .permissive)
         let router = StackRouter(root: HomeRoute(), configuration: configuration)
@@ -116,7 +116,7 @@ struct ReadableLogTests {
 
     @Test("A change the user made says by user")
     func aUserChangeSaysByUser() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let router = Self.loggedStack(handler)
         router.push(HomeRoute())
 
@@ -127,7 +127,7 @@ struct ReadableLogTests {
 
     @Test("Without symbols the separators are ASCII")
     func withoutSymbolsSeparatorsAreASCII() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let router = Self.loggedStack(handler, LogConfiguration(usesSymbols: false))
 
         router.push {
@@ -145,7 +145,7 @@ struct ReadableLogTests {
 
     @Test("Tab changes name both tabs")
     func tabChangesNameBothTabs() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration(handler: handler, minimumLevel: .debug)
         let configuration = NavigationConfiguration(logging: logging, registry: .permissive)
         let tabs = TabRouter(tabs: MainTab.homeAndShop, selection: .home, configuration: configuration)
@@ -158,7 +158,7 @@ struct ReadableLogTests {
 
     @Test("A recovered issue is logged before its fallback")
     func recoveredIssueReadsBeforeItsFallback() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let router = Self.loggedStack(handler)
         router.push(HomeRoute())
 
@@ -177,7 +177,7 @@ struct ReadableLogTests {
 
     @Test("A failed issue is logged as a fault marked fail")
     func failedIssueIsMarkedAsFailed() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let router = Self.loggedStack(handler, LogConfiguration(usesSymbols: false))
 
         router.pop()
@@ -189,7 +189,7 @@ struct ReadableLogTests {
 
     @Test("Revealing private values shows them in the log but not in the issue")
     func revealingShowsValuesInIssueMessages() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let router = Self.loggedStack(handler, LogConfiguration(revealsPrivateValues: true))
         router.push(ProductRoute(id: 7))
 
@@ -212,7 +212,7 @@ struct ReadableLogTests {
 
     @Test("Unchanged, queued and ignored calls say why")
     func unchangedQueuedAndIgnoredCallsSayWhy() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let router = Self.loggedStack(handler)
         router.present(SettingsRoute())
         let child = try #require(router.presented)
@@ -242,7 +242,7 @@ struct ReadableLogTests {
 
     @Test("Every stack a change touched is logged after it")
     func changedStacksFollowEachChange() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration(handler: handler, minimumLevel: .debug, treeLogging: .changedStacks)
         let configuration = NavigationConfiguration(logging: logging, registry: .permissive)
         let tabs = TabRouter(tabs: MainTab.homeAndShop, selection: .home, configuration: configuration)
@@ -262,7 +262,7 @@ struct ReadableLogTests {
 
     @Test("The whole tree is logged after each change when asked")
     func wholeTreeIsLoggedAfterEachChange() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let router = Self.loggedStack(handler, LogConfiguration(treeLogging: .wholeTree))
 
         router.push(HomeRoute())
@@ -303,7 +303,7 @@ struct ReadableLogTests {
 
     @Test("A structured presentation line names the presenter")
     func structuredPresentationNamesThePresenter() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let router = Self.loggedStack(handler, LogConfiguration(format: .structured))
 
         router.present(SettingsRoute())
@@ -318,7 +318,7 @@ struct ReadableLogTests {
 
     @Test("A structured stack line lists the flow and path")
     func structuredStackLine() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let router = Self.loggedStack(handler, LogConfiguration(format: .structured, treeLogging: .changedStacks))
 
         router.push(HomeRoute())

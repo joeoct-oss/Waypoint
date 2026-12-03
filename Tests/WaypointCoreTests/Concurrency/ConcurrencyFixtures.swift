@@ -35,36 +35,6 @@ struct ItemRoute: Route {
     }
 }
 
-/// A gate a test opens by hand, so work waiting on it runs only after the test has done
-/// something else first. It forces an order without sleeping.
-actor Gate {
-    /// Whether the gate is open. `var` because the test opens it once.
-    private var isOpen = false
-
-    /// The work waiting for the gate. `var` because waiters arrive one by one.
-    private var waiters: [CheckedContinuation<Void, Never>] = []
-
-    /// Returns once the gate is open.
-    func wait() async {
-        guard !isOpen else {
-            return
-        }
-        await withCheckedContinuation { continuation in
-            waiters.append(continuation)
-        }
-    }
-
-    /// Opens the gate and lets every waiter go.
-    func open() {
-        isOpen = true
-        let waiting = waiters
-        waiters = []
-        for waiter in waiting {
-            waiter.resume()
-        }
-    }
-}
-
 /// Work an app does off the main actor, such as a service that loads data and then navigates.
 actor BackgroundService {
     /// Loads, then pushes `route` by hopping to the main actor.
