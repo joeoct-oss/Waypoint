@@ -236,6 +236,7 @@ let testSupport = Target.target(
         .target(name: "ExampleDesignSystem"),
         .target(name: "ExampleNavigation"),
         .external(name: "Waypoint"),
+        .external(name: "Understudy"),
     ],
     settings: .settings(base: moduleSettings)
 )

@@ -94,7 +94,7 @@ struct SearchModelTests {
     ) -> SearchModel {
         let factory = TestProducts.makeFactory(
             store: store,
-            gate: FakeAccountGate(isSignedIn: false),
+            gate: AccountGateSpy(isSignedIn: false),
             catalog: catalog
         )
         return factory.makeSearchModel(on: router)
