@@ -19,7 +19,7 @@ import WaypointTestSupport
 struct NavigationConfigurationTests {
     @Test("The root configuration reaches every router in the tree")
     func rootConfigurationReachesEveryRouter() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let failures = Spy<NavigationFailure, Void>()
         let configuration = NavigationConfiguration(
             logging: LogConfiguration(handler: handler, minimumLevel: .debug),
@@ -40,7 +40,7 @@ struct NavigationConfigurationTests {
         let limits = routers.compactMap(maxQueuedChanges(of:))
         let expectedLimits = [8, 8, 8]
         #expect(limits == expectedLimits)
-        #expect(settings.configuration.logging.handler is RecordingLogHandler)
+        #expect(settings.configuration.logging.handler is LogHandlerSpy)
         #expect(handler.routerTexts.contains { $0.contains("sheet settings") })
         #expect(failures.callCount == 1)
         #expect(failures.lastCall?.issue.flow == settings.flowID)
@@ -109,7 +109,7 @@ struct NavigationConfigurationTests {
 
     @Test("Registry problems in the configuration are logged")
     func registryProblemsInTheConfigurationAreLogged() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let registry = RouteRegistry().registering(RouteFixtures.EmptyFormerKeyRoute.self)
         let logging = LogConfiguration(handler: handler, format: .structured)
 
@@ -121,7 +121,7 @@ struct NavigationConfigurationTests {
 
     @Test("A tab router refuses a queue limit below one and logs it")
     func tabRouterReportsAQueueLimitBelowOne() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let configuration = NavigationConfiguration(
             logging: LogConfiguration(handler: handler, format: .structured),
             maxQueuedChanges: 0

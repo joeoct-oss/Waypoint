@@ -33,7 +33,7 @@ struct LinkPushTests {
 
     @Test("A link push is logged with its call site")
     func linkPushIsLoggedWithItsCallSite() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration.default
             .withHandler(handler)
             .withMinimumLevel(.debug)
@@ -117,7 +117,7 @@ struct LinkPushTests {
     // depends on `DEBUG`, so a system link is written to the app's log handler in release too.
     @Test("A system link is reported with the default log settings")
     func systemLinkIsLoggedAtErrorWithDefaultLogSettings() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration.default.withHandler(handler)
         let configuration = NavigationConfiguration(
             logging: logging,

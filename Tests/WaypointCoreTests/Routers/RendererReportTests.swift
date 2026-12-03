@@ -208,7 +208,7 @@ struct RendererReportTests {
     /// The readable log says "by user", the structured log `origin=user`.
     @Test("Changes the user made are logged as the user's", arguments: Self.userMarkers)
     func userChangesAreLoggedAsTheUsers(format: LogFormat, marker: String) {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration.default.withHandler(handler).withMinimumLevel(.debug).withFormat(format)
         let router = StackRouter(configuration: NavigationConfiguration(logging: logging, registry: .permissive))
         router.push(ProductRoute(id: 1))
