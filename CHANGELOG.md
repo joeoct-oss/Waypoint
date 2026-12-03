@@ -211,6 +211,7 @@ All notable changes to Waypoint are listed here. The format follows [Keep a Chan
 
 ### Fixed
 
+- For contributors: **SonarQube Cloud quality gate** and the **Linux checks** run again when a change needs no build and on a push to `main`. Both build legs are skipped then, and GitHub skipped every job after them that had no condition of its own, so the required **Linux checks / Linux build and tests** gate never reported and such a pull request could never merge. Both jobs now run once the job before them passed, as [`checks.yml`](.github/workflows/checks.yml) describes. Nothing in the package changes.
 - For contributors: **Coverage to Codecov** runs again. `codecov/codecov-action` calls `actions/github-script` inside its own steps, which the organisation's Actions allow list didn't hold, so GitHub refused the upload. The action is on the organisation's list and its copy in `.github/allowed-actions.txt`, which now says an allowed action's own actions must be listed too. Nothing in the package changes.
 - A failure handler that navigates no longer crashes the app after `maxQueuedChanges` calls were queued. The refused call called the handler, whose call was refused again, without end. Now `reentrantLoop` is reported once per outermost call and later refusals are dropped quietly.
 - Observation observers no longer see a transaction that changes two routers half applied: every router announces its change before any of them changes its state.

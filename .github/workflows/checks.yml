@@ -350,6 +350,9 @@ jobs:
   sonar:
     name: SonarQube Cloud quality gate
     needs: build
+    # Without a status function, a skipped build leg above "Build all targets" would skip this job,
+    # and the Linux checks after it, so their required gate would never report.
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -440,6 +443,7 @@ jobs:
   linux:
     name: Linux checks
     needs: [fast, sonar]
+    if: ${{ !cancelled() && needs.fast.result == 'success' && needs.sonar.result == 'success' }}
     permissions:
       contents: read
     uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository]
