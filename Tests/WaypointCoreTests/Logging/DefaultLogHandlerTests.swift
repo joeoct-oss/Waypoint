@@ -73,7 +73,7 @@ struct DefaultLogHandlerTests {
         router.push(HomeRoute())
 
         #expect(router.configuration.logging.handler is DisabledLogHandler)
-        #expect(!installed.isEnabledSpy.wasCalled)
+        #expect(installed.messages.isEmpty)
     }
 
     @Test("Installing on a child covers the whole tree")
