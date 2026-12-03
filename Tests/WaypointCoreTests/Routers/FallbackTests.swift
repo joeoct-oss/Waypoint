@@ -74,11 +74,11 @@ struct FallbackTests {
         router.tree.onApplied { changes in
             batches(changes)
         }
-        let fired = FireCounter()
+        let fired = Spy<Void, Void>()
         withObservationTracking {
             _ = router.state
         } onChange: {
-            fired.increment()
+            fired()
         }
 
         router.popTo(SettingsRoute(), else: .popToRoot)
@@ -88,7 +88,7 @@ struct FallbackTests {
         let batch = [AppliedChange(flow: router.flowID, change: popped, origin: .fallback)]
         let expectedBatches = [batch]
         #expect(batches.calls == expectedBatches)
-        #expect(fired.calls == 1)
+        #expect(fired.callCount == 1)
     }
 
     @Test("A fallback that fails rolls back and reports both issues")

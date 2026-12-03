@@ -8,6 +8,7 @@
 
 import Observation
 import Testing
+import Understudy
 import WaypointTestSupport
 
 @testable import WaypointCore
@@ -250,31 +251,31 @@ struct StackRouterTests {
     @Test("Observation fires once per call")
     func observationFiresOncePerCall() {
         let router = StackRouter(configuration: .permissive)
-        let fired = FireCounter()
+        let fired = Spy<Void, Void>()
         withObservationTracking {
             _ = router.state
         } onChange: {
-            fired.increment()
+            fired()
         }
 
         router.push(ProductRoute(id: 1))
 
-        #expect(fired.calls == 1)
+        #expect(fired.callCount == 1)
     }
 
     @Test("A failed call doesn't touch observed state")
     func failedCallDoesNotTouchState() {
         let router = StackRouter(configuration: .permissive)
-        let fired = FireCounter()
+        let fired = Spy<Void, Void>()
         withObservationTracking {
             _ = router.state
         } onChange: {
-            fired.increment()
+            fired()
         }
 
         router.pop()
 
-        #expect(fired.calls == 0)
+        #expect(fired.callCount == 0)
     }
 
     @Test("A root router has no parent and no children")
