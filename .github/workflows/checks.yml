@@ -204,10 +204,13 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           gitar_paths='^(CLAUDE\.md|AGENTS\.md|agents?\.md|\.cursorrules|\.cursor/rules/[^/]+|\.claude/rules/[^/]+|\.gitar/(review|instructions|rules)/.+)$'
-          if [[ -n "$BASE_SHA" ]] \
-            && ! git diff --name-only "$BASE_SHA" "$HEAD_SHA" | grep -Eq "$gitar_paths"; then
-            echo "No file Gitar reads changed."
-            exit 0
+          # The changes since the merge base, read before grep so a git failure fails the step.
+          if [[ -n "$BASE_SHA" ]]; then
+            changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+            if ! grep -Eq "$gitar_paths" <<<"$changed"; then
+              echo "No file Gitar reads changed."
+              exit 0
+            fi
           fi
           if [[ -z "$BUDGET_READ_TOKEN" ]]; then
             echo "::error::ENGINEERING_STANDARDS_GITAR_BUDGET_READ_TOKEN is missing. A fork's pull request gets no secrets: a maintainer reopens it from a branch here."
