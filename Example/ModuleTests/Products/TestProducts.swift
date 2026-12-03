@@ -11,17 +11,30 @@ import ExampleProducts
 import ExampleServices
 import ExampleStore
 import SwiftUI
+import Understudy
 import Waypoint
 
-// A catalog of the products a test picks, so it knows exactly what the screens can list.
+// A catalog for tests, written by Understudy: `products` is what the test gives, and
+// `productSpy` answers only the ids the test scripts, `nil` for the rest.
 //
 // Conformances:
 // - `ProductCatalog`, so a feature lists it in place of the sample catalog.
-struct FixedCatalog: ProductCatalog {
-    let products: [Product]
+@GenerateSpies
+final class ProductCatalogSpy: ProductCatalog {
+    // `var` because Understudy records each read of a spied property; the tests never set it.
+    @SpiedProperty var products: [Product]
 
-    func product(id: Int) -> Product? {
-        products.first { $0.id == id }
+    @Spied func product(id: Int) -> Product?
+}
+
+extension ProductCatalogSpy {
+    // A catalog of exactly these products, each found by its id, so a test knows what the
+    // screens can list.
+    convenience init(holding products: [Product]) {
+        self.init(products: products)
+        for product in products {
+            productSpy.willReturn(product, for: product.id)
+        }
     }
 }
 

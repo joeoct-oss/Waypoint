@@ -23,7 +23,7 @@ struct JourneyTests {
 
     @Test("A push visits the screen on top, with its name, source, transition and call site")
     func aPushVisitsTheScreenOnTop() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let router = JourneyFixtures.stack(handler, clock: JourneyFixtures.ManualClock())
         router.setRootName("Product list")
 
@@ -49,7 +49,7 @@ struct JourneyTests {
 
     @Test("A stack appearing visits its first screen once")
     func aStackAppearingVisitsItsFirstScreenOnce() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let router = JourneyFixtures.stack(handler, clock: JourneyFixtures.ManualClock())
         router.setRootName("Product list")
 
@@ -66,7 +66,7 @@ struct JourneyTests {
 
     @Test("A push of several routes visits only the top screen")
     func aPushOfSeveralRoutesVisitsOnlyTheTop() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let router = JourneyFixtures.stack(handler, clock: JourneyFixtures.ManualClock())
 
         router.push {
@@ -82,7 +82,7 @@ struct JourneyTests {
 
     @Test("Going back visits the screen below, with the time spent on the one above")
     func goingBackVisitsTheScreenBelowWithTheTimeOnTheOneAbove() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let clock = JourneyFixtures.ManualClock()
         let router = JourneyFixtures.stack(handler, clock: clock)
         router.push(ProductListRoute())
@@ -103,10 +103,10 @@ struct JourneyTests {
 
     @Test("A change off screen visits nothing")
     func aChangeElsewhereVisitsNothing() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let tabs = JourneyFixtures.tabs(handler, clock: JourneyFixtures.ManualClock())
         tabs.router(for: .home).push(ProductListRoute())
-        handler.removeAll()
+        handler.resetCalls()
 
         tabs.router(for: .shop).push(ItemRoute(id: 3, title: nil))
 
@@ -116,11 +116,11 @@ struct JourneyTests {
 
     @Test("A tab switch visits the tab's screen and names the tab and trigger")
     func aTabSwitchWritesTheTabThenTheScreen() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let tabs = JourneyFixtures.tabs(handler, clock: JourneyFixtures.ManualClock())
         tabs.router(for: .shop).setRootName("Product list")
         tabs.router(for: .home).push(ProductListRoute())
-        handler.removeAll()
+        handler.resetCalls()
 
         tabs.select(.shop, trigger: "banner")
 
@@ -146,7 +146,7 @@ struct JourneyTests {
 
     @Test("An unnamed tab root takes the tab's name")
     func anUnnamedTabRootTakesTheTabsName() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let tabs = JourneyFixtures.tabs(handler, clock: JourneyFixtures.ManualClock())
 
         tabs.select(.profile)
@@ -160,7 +160,7 @@ struct JourneyTests {
 
     @Test("The source stays the same while the user drills down")
     func theSourceStaysWhileTheUserDrillsDown() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let tabs = JourneyFixtures.tabs(handler, clock: JourneyFixtures.ManualClock())
         let shop = tabs.router(for: .shop)
         tabs.select(.shop)
@@ -176,7 +176,7 @@ struct JourneyTests {
 
     @Test("Switching tabs on a shared stack visits the new tab's root")
     func switchingTabRootsOnASharedStackVisitsTheNewTab() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let tabs = JourneyFixtures.tabs(handler, clock: JourneyFixtures.ManualClock(), stacks: .shared)
         tabs.router(for: .home).setRootName("Search")
         tabs.select(.shop)
@@ -191,7 +191,7 @@ struct JourneyTests {
 
     @Test("A sheet over shared tabs stays the same visible screen when the tab changes")
     func aSheetOverSharedTabsStaysOneScreenWhenTheTabChanges() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let tabs = JourneyFixtures.tabs(handler, clock: JourneyFixtures.ManualClock(), stacks: .shared)
         tabs.present(JourneyFixtures.CheckoutRoute())
         let before = try #require(VisibleScreen(in: tabs)).key
@@ -204,7 +204,7 @@ struct JourneyTests {
 
     @Test("A named flow over shared tabs keeps its name and view")
     func aNamedFlowOverSharedTabsKeepsItsName() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let tabs = JourneyFixtures.tabs(handler, clock: JourneyFixtures.ManualClock(), stacks: .shared)
         tabs.present(JourneyFixtures.CheckoutRoute())
         let presented = try #require(tabs.presented)
@@ -217,7 +217,7 @@ struct JourneyTests {
 
     @Test("The tab view at a shared stack's root names no view")
     func theTabViewAtASharedStacksRootNamesNoScreen() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let tabs = JourneyFixtures.tabs(handler, clock: JourneyFixtures.ManualClock(), stacks: .shared)
         tabs.router(for: .home).setRootViewName("TabView")
 
@@ -230,7 +230,7 @@ struct JourneyTests {
 
     @Test("A shared stack is named after the selected tab")
     func aSharedStackIsNamedAfterTheSelectedTab() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let tabs = JourneyFixtures.tabs(handler, clock: JourneyFixtures.ManualClock(), stacks: .shared)
         tabs.select(.shop)
 
@@ -244,7 +244,7 @@ struct JourneyTests {
 
     @Test("A screen that starts a journey is the source of what it opens")
     func aScreenThatStartsAJourneyIsTheSourceOfWhatItOpens() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let tabs = JourneyFixtures.tabs(handler, clock: JourneyFixtures.ManualClock())
         let home = tabs.router(for: .home)
         home.push(JourneyFixtures.SearchRoute())
@@ -259,7 +259,7 @@ struct JourneyTests {
 
     @Test("An untracked screen is left out of the journey")
     func anUntrackedScreenIsLeftOut() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let router = JourneyFixtures.stack(handler, clock: JourneyFixtures.ManualClock())
         router.push(ProductListRoute())
 
@@ -273,7 +273,7 @@ struct JourneyTests {
 
     @Test("A presented flow logs its start and its end with how long it took")
     func aPresentedFlowStartsThenEnds() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let clock = JourneyFixtures.ManualClock()
         let router = JourneyFixtures.stack(handler, clock: clock)
         router.setRootName("Cart")
@@ -307,7 +307,7 @@ struct JourneyTests {
 
     @Test("A flow the user dismisses is logged as cancelled by the user")
     func aFlowTheUserDismissesIsCancelled() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let router = JourneyFixtures.stack(handler, clock: JourneyFixtures.ManualClock())
         router.present(JourneyFixtures.CheckoutRoute())
 
@@ -320,7 +320,7 @@ struct JourneyTests {
 
     @Test("A flow with steps counts them")
     func aFlowWithStepsCountsThem() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let router = JourneyFixtures.stack(handler, clock: JourneyFixtures.ManualClock())
         router.present(JourneyFixtures.CheckoutRoute())
         let checkout = try #require(router.presented)
@@ -337,7 +337,7 @@ struct JourneyTests {
 
     @Test("A screen shown again soon is logged as a duplicate notice")
     func aScreenViewedAgainSoonIsADuplicate() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let clock = JourneyFixtures.ManualClock()
         let router = JourneyFixtures.stack(handler, clock: clock)
         router.setDuplicatePushRule(.allow)
@@ -357,7 +357,7 @@ struct JourneyTests {
 
     @Test("Going back or waiting longer is no duplicate")
     func goingBackOrWaitingLongerIsNoDuplicate() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let clock = JourneyFixtures.ManualClock()
         let router = JourneyFixtures.stack(handler, clock: clock)
         router.push(ProductListRoute())
@@ -372,7 +372,7 @@ struct JourneyTests {
 
     @Test("The duplicate window can be changed and never goes below zero")
     func theDuplicateWindowCanBeChanged() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let clock = JourneyFixtures.ManualClock()
         let logging = LogConfiguration().withDuplicateScreenWindow(.seconds(1))
         let router = JourneyFixtures.stack(handler, clock: clock, logging: logging)
@@ -389,7 +389,7 @@ struct JourneyTests {
 
     @Test("The journey box logs at info and the mechanics at debug")
     func theJourneyBoxIsInfoAndMechanicsAreDebug() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let router = JourneyFixtures.stack(handler, clock: JourneyFixtures.ManualClock())
 
         router.push(ProductListRoute())
@@ -403,7 +403,7 @@ struct JourneyTests {
 
     @Test("At info level only the journey is logged")
     func infoShowsOnlyTheJourney() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration(handler: handler, minimumLevel: .info)
         let router = StackRouter(configuration: NavigationConfiguration(logging: logging, registry: .permissive))
 
@@ -416,7 +416,7 @@ struct JourneyTests {
 
     @Test("The journey box names views and coordinators and draws the app")
     func theBoxNamesViewsAndCoordinatorsAndDrawsTheApp() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let tabs = JourneyFixtures.tabs(handler, clock: JourneyFixtures.ManualClock())
         tabs.setCoordinatorName("MainCoordinator")
         let shop = tabs.router(for: .shop)
@@ -425,7 +425,7 @@ struct JourneyTests {
         shop.registerViewName("ProductDetailView", for: ItemRoute.self)
         tabs.router(for: .home).setRootViewName("HomeView")
         tabs.select(.shop)
-        handler.removeAll()
+        handler.resetCalls()
 
         shop.push(ItemRoute(id: 3, title: "Orbit Lamp"), trigger: "related_products")
 
@@ -457,13 +457,13 @@ struct JourneyTests {
 
     @Test("The sample session reads as one box per change")
     func theSampleSessionReadsAsOneBoxPerChange() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let clock = JourneyFixtures.ManualClock()
         let tabs = JourneyFixtures.tabs(handler, clock: clock)
         let shop = tabs.router(for: .shop)
         shop.setRootName("Product list")
         tabs.select(.shop)
-        handler.removeAll()
+        handler.resetCalls()
 
         shop.push(ItemRoute(id: 3, title: "Orbit Lamp"))
         clock.advance(by: .milliseconds(5_700))
@@ -484,7 +484,7 @@ struct JourneyTests {
 
     @Test("Without symbols the box is drawn in ASCII")
     func withoutSymbolsTheLinesAreASCII() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration().withSymbols(false)
         let router = JourneyFixtures.stack(handler, clock: JourneyFixtures.ManualClock(), logging: logging)
         router.push(ProductListRoute())
@@ -500,7 +500,7 @@ struct JourneyTests {
 
     @Test("Structured journey lines have keys and no box")
     func structuredJourneyLinesHaveKeys() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration(format: .structured)
         let router = JourneyFixtures.stack(handler, clock: JourneyFixtures.ManualClock(), logging: logging)
         router.push(ProductListRoute())
@@ -532,7 +532,7 @@ struct JourneyTests {
 
     @Test("A presented flow grows a branch under its presenter")
     func aPresentedFlowGrowsABranchUnderItsPresenter() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let router = JourneyFixtures.stack(handler, clock: JourneyFixtures.ManualClock())
         router.setCoordinatorName("CartCoordinator")
         router.setRootViewName("CartView")
@@ -557,7 +557,7 @@ struct JourneyTests {
 
     @Test("A presentation waits for its view before its box is logged")
     func aPresentationWaitsForItsViewBeforeItsBox() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let router = JourneyFixtures.stack(handler, clock: JourneyFixtures.ManualClock())
         router.setCoordinatorName("CartCoordinator")
         router.setRootViewName("CartView")
@@ -582,7 +582,7 @@ struct JourneyTests {
 
     @Test("Dismissing a flow with its own coordinator logs that coordinator ending")
     func aFlowWithItsOwnCoordinatorEndsThatCoordinator() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let router = JourneyFixtures.stack(handler, clock: JourneyFixtures.ManualClock())
         router.setCoordinatorName("CartCoordinator")
         router.present(JourneyFixtures.CheckoutRoute())

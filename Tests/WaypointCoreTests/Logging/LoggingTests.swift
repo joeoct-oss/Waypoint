@@ -30,7 +30,7 @@ struct LoggingTests {
 
     @Test("A disabled handler never builds a message")
     func disabledHandlerNeverBuildsMessage() {
-        let handler = RecordingLogHandler(accepts: false)
+        let handler = LogHandlerSpy(isEnabled: false)
         let logging = LogConfiguration(handler: handler, minimumLevel: .debug, format: .structured)
         let router = StackRouter(configuration: NavigationConfiguration(logging: logging, registry: .permissive))
         let built = Spy<String, Void>()
@@ -42,14 +42,14 @@ struct LoggingTests {
         router.push(HomeRoute())
 
         #expect(built.callCount == 0)
-        #expect(handler.checks > 0)
+        #expect(handler.isEnabledSpy.wasCalled)
         #expect(handler.routerMessages.isEmpty)
-        #expect(handler.intervals.isEmpty)
+        #expect(handler.measuredNothing)
     }
 
     @Test("A level below the minimum is skipped")
     func levelBelowMinimumIsSkippedBeforeAskingTheHandler() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration(handler: handler, minimumLevel: .notice, format: .structured)
         let router = StackRouter(configuration: NavigationConfiguration(logging: logging, registry: .permissive))
 
@@ -59,12 +59,12 @@ struct LoggingTests {
         }
 
         #expect(handler.routerMessages.isEmpty)
-        #expect(handler.checks == 2)
+        #expect(handler.isEnabledSpy.callCount == 2)
     }
 
     @Test("A disabled category is skipped")
     func disabledCategoryIsSkipped() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let presentationOnly: Set<LogCategory> = [.presentation]
         let logging = LogConfiguration(
             handler: handler,
@@ -84,7 +84,7 @@ struct LoggingTests {
 
     @Test("Changes are logged at debug in their category")
     func changesAreLoggedAtDebugInTheirCategory() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration(handler: handler, minimumLevel: .debug, format: .structured)
         let configuration = NavigationConfiguration(logging: logging, registry: .permissive)
         let tabs = TabRouter(tabs: MainTab.homeAndShop, selection: .home, configuration: configuration)
@@ -101,12 +101,12 @@ struct LoggingTests {
 
     @Test("A child router shares the log configuration")
     func childRouterSharesTheConfiguration() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration(handler: handler, minimumLevel: .debug, format: .structured)
         let router = StackRouter(configuration: NavigationConfiguration(logging: logging, registry: .permissive))
         router.present(SettingsRoute())
         let child = try #require(router.presented)
-        handler.removeAll()
+        handler.resetCalls()
 
         child.push(HomeRoute())
 
@@ -117,7 +117,7 @@ struct LoggingTests {
 
     @Test("Private values are redacted by default")
     func privateValuesAreRedactedByDefault() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration(handler: handler, minimumLevel: .debug, format: .structured)
         let router = StackRouter(configuration: NavigationConfiguration(logging: logging, registry: .permissive))
 
@@ -129,7 +129,7 @@ struct LoggingTests {
 
     @Test("Public log fields are shown and private ones hidden")
     func publicLogFieldsAreShown() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration(handler: handler, minimumLevel: .debug, format: .structured)
         let router = StackRouter(configuration: NavigationConfiguration(logging: logging, registry: .permissive))
 
@@ -142,7 +142,7 @@ struct LoggingTests {
 
     @Test("Revealing private values shows everything")
     func revealsPrivateValuesShowsEverything() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration(
             handler: handler,
             minimumLevel: .debug,
@@ -159,7 +159,7 @@ struct LoggingTests {
 
     @Test("Fallback changes say where they came from")
     func fallbackChangesSayWhereTheyCameFrom() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let navigationOnly: Set<LogCategory> = [.navigation]
         let logging = LogConfiguration(
             handler: handler,
@@ -169,7 +169,7 @@ struct LoggingTests {
         )
         let router = StackRouter(configuration: NavigationConfiguration(logging: logging, registry: .permissive))
         router.push(HomeRoute())
-        handler.removeAll()
+        handler.resetCalls()
 
         router.popTo(SettingsRoute(), else: .popToRoot)
 
@@ -179,12 +179,12 @@ struct LoggingTests {
 
     @Test("Every issue is logged with its level and call site")
     func everyIssueIsLoggedWithItsCallSite() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let issuesOnly: Set<LogCategory> = [.issues]
         let logging = LogConfiguration(handler: handler, categories: issuesOnly, format: .structured)
         let router = StackRouter(configuration: NavigationConfiguration(logging: logging, registry: .permissive))
         router.push(HomeRoute())
-        handler.removeAll()
+        handler.resetCalls()
 
         let recoveredLine: UInt = #line + 1
         router.pop(count: 2)
@@ -204,7 +204,7 @@ struct LoggingTests {
 
     @Test("Unchanged, stale and reentrant calls are logged with their call site")
     func unchangedQueuedAndIgnoredCallsLogAtDebug() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let navigationOnly: Set<LogCategory> = [.navigation]
         let logging = LogConfiguration(
             handler: handler,
@@ -217,7 +217,7 @@ struct LoggingTests {
         let child = try #require(router.presented)
         router.dismiss()
         router.push(HomeRoute())
-        handler.removeAll()
+        handler.resetCalls()
         let once = Once()
         router.tree.onApplied { _ in
             guard once.claim() else {
@@ -243,7 +243,7 @@ struct LoggingTests {
 
     @Test("Registry problems are logged as errors")
     func registryProblemsAreLoggedAsErrors() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration(handler: handler, format: .structured)
         let router = StackRouter(configuration: NavigationConfiguration(logging: logging, registry: .permissive))
 
@@ -257,9 +257,10 @@ struct LoggingTests {
 
     @Test("Each transaction is one interval, also when it fails")
     func eachTransactionIsOneIntervalAlsoWhenItFails() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration(handler: handler, format: .structured)
         let router = StackRouter(configuration: NavigationConfiguration(logging: logging, registry: .permissive))
+        let order = handler.intervalOrder()
 
         router.transaction {
             $0.push(HomeRoute())
@@ -269,48 +270,24 @@ struct LoggingTests {
 
         let first = LogInterval(name: "transaction", category: .navigation, id: 1)
         let second = LogInterval(name: "transaction", category: .navigation, id: 2)
-        let expectedIntervals: [RecordingLogHandler.IntervalEvent] = [
-            .began(first),
-            .ended(first),
-            .began(second),
-            .ended(second),
-        ]
-        #expect(handler.intervals == expectedIntervals)
+        let expectedIntervals = [first, second]
+        let expectedOrder = ["began", "ended", "began", "ended"]
+        #expect(handler.beginIntervalSpy.calls == expectedIntervals)
+        #expect(handler.endIntervalSpy.calls == expectedIntervals)
+        #expect(order.names == expectedOrder)
     }
 
     @Test("Intervals are skipped when their category is off")
     func intervalsAreSkippedWhenTheCategoryIsOff() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let issuesOnly: Set<LogCategory> = [.issues]
         let logging = LogConfiguration(handler: handler, categories: issuesOnly, format: .structured)
         let router = StackRouter(configuration: NavigationConfiguration(logging: logging, registry: .permissive))
         router.push(HomeRoute())
-        handler.removeAll()
+        handler.resetCalls()
 
         router.push(HomeRoute())
 
-        #expect(handler.intervals.isEmpty)
-    }
-
-    @Test("The recording handler keeps every message from many threads")
-    func recordingHandlerKeepsOrderAcrossThreads() async {
-        let handler = RecordingLogHandler()
-
-        await withTaskGroup(of: Void.self) { group in
-            for index in 0..<50 {
-                group.addTask {
-                    let message = LogMessage(
-                        level: .info,
-                        category: .navigation,
-                        text: "\(index)",
-                        file: #fileID,
-                        line: #line
-                    )
-                    handler.log(message)
-                }
-            }
-        }
-
-        #expect(Set(handler.routerTexts).count == 50)
+        #expect(handler.measuredNothing)
     }
 }
