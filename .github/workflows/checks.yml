@@ -207,11 +207,14 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          gitar_paths='^(CLAUDE\.md|AGENTS\.md|agents?\.md|\.cursorrules|\.cursor/rules/[^/]+|\.claude/rules/[^/]+|\.gitar/(review|instructions|rules)/.+)$'
-          # The changes since the merge base, read before grep so a git failure fails the step.
+          # The files Gitar reads, as git pathspecs: git matches the real names, so no quoting of
+          # an unusual name can hide one, and a git failure fails the step.
+          gitar_paths=(CLAUDE.md AGENTS.md agents.md agent.md .cursorrules
+            ':(glob).cursor/rules/*' ':(glob).claude/rules/*'
+            ':(glob).gitar/review/**' ':(glob).gitar/instructions/**' ':(glob).gitar/rules/**')
           if [[ -n "$BASE_SHA" ]]; then
-            changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
-            if ! grep -Eq "$gitar_paths" <<<"$changed"; then
+            changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA" -- "${gitar_paths[@]}")
+            if [[ -z "$changed" ]]; then
               echo "No file Gitar reads changed."
               exit 0
             fi
