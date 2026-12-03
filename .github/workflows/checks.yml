@@ -4,7 +4,8 @@
 # 1. "Fast checks", about two minutes: actionlint, zizmor with the auditor persona, Ruff
 #    (ruff.toml), rumdl (.rumdl.toml), ShellCheck on scripts/*.sh, the script checks of
 #    scripts/test-linux.sh (--checks-only; it gets PRIVATE_NAMES for the public text check), the
-#    coordinator size limit, lint (swift-format and SwiftLint, through scripts/lint.sh), dependency
+#    coordinator size limit, lint (swift-format and SwiftLint, through scripts/lint.sh), the Gitar
+#    budget (what Gitar loads from this repository, by engineering-standards' script), dependency
 #    review when the package's dependencies changed, and which of the later legs the change needs
 #    (scripts/ci-legs.py).
 # 2. "Build all targets", pull requests only: every target compiles, test targets included, with
@@ -190,16 +191,19 @@ jobs:
           scripts/lint.sh --swiftlint-only
 
       # What Gitar loads from this repository, beside the organization's shared load, stays under
-      # 8,000 B, so the instruction files can't grow and drift unchecked. The script is read from
-      # engineering-standards' main into $RUNNER_TEMP, never copied here, with the read-only
-      # secret ENGINEERING_STANDARDS_GITAR_BUDGET_READ_TOKEN, and run with --own on this checkout.
-      # It runs on a push to main and on a pull request that changes a file Gitar reads. A fork's
-      # pull request gets no secret, so one that changes those files fails until a maintainer
-      # reopens it from a branch.
+      # 8,000 B, so the instruction files can't grow and drift unchecked. engineering-standards'
+      # script is read at a pinned commit, checked against its sha256 and run on this checkout,
+      # never copied here; the read-only secret ENGINEERING_STANDARDS_GITAR_BUDGET_READ_TOKEN
+      # fetches it and is gone before it runs. To take a new version of the script, move both
+      # pins. It runs on a push to main and on a pull request that changes a file Gitar reads. A
+      # fork's pull request gets no secret, so one that changes those files fails until a
+      # maintainer reopens it from a branch.
       - name: Gitar budget
         if: ${{ !cancelled() }}
         env:
           BUDGET_READ_TOKEN: ${{ secrets.ENGINEERING_STANDARDS_GITAR_BUDGET_READ_TOKEN }} # zizmor: ignore[secrets-outside-env] read-only, one private repository
+          SCRIPT_COMMIT: 7e4ca2b5d719271e9f907850571e7f2b8d76caee
+          SCRIPT_SHA256: dcb72b698e05484e9e608b815c6d606747768873bb25a37823a000e3c9576e26
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -219,11 +223,12 @@ jobs:
           script="$RUNNER_TEMP/check-gitar-budget.py"
           if ! curl -fsSL --proto '=https' --tlsv1.2 -o "$script" \
             -H "Authorization: Bearer $BUDGET_READ_TOKEN" -H "Accept: application/vnd.github.raw" \
-            "https://api.github.com/repos/joeoct-oss/engineering-standards/contents/scripts/check-gitar-budget.py?ref=main"; then
+            "https://api.github.com/repos/joeoct-oss/engineering-standards/contents/scripts/check-gitar-budget.py?ref=$SCRIPT_COMMIT"; then
             echo "::error::ENGINEERING_STANDARDS_GITAR_BUDGET_READ_TOKEN can't read engineering-standards' budget script. Renew the token or its access."
             exit 1
           fi
-          python3 -I "$script" --own . --cap 8000
+          echo "$SCRIPT_SHA256  $script" | sha256sum --check --strict
+          env -u BUDGET_READ_TOKEN python3 -I "$script" --own . --cap 8000
 
       # Which legs the run needs. The skip rules live only in scripts/ci-legs.py's docstring. It
       # reads earlier check runs and a merge group's pull request with the token, hence checks:
