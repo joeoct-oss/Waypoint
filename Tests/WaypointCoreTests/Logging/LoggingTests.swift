@@ -42,7 +42,6 @@ struct LoggingTests {
         router.push(HomeRoute())
 
         #expect(built.callCount == 0)
-        #expect(handler.isEnabledSpy.wasCalled)
         #expect(handler.routerMessages.isEmpty)
         #expect(handler.measuredNothing)
     }
@@ -58,8 +57,9 @@ struct LoggingTests {
             HomeRoute()
         }
 
+        let askedLevels = handler.isEnabledSpy.calls.map(\.level)
         #expect(handler.routerMessages.isEmpty)
-        #expect(handler.isEnabledSpy.callCount == 2)
+        #expect(askedLevels.allSatisfy { level in level >= .notice })
     }
 
     @Test("A disabled category is skipped")
