@@ -214,7 +214,7 @@ struct StaleNavigatorTests {
 
     @Test("A stale call is logged at debug with its call site")
     func staleCallLogsStaleNavigatorWithItsLine() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration(handler: handler, minimumLevel: .debug, format: .structured)
         let router = StackRouter(configuration: NavigationConfiguration(logging: logging, registry: .permissive))
         router.push(ItemRoute(id: 1))

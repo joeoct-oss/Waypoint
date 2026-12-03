@@ -108,7 +108,7 @@ struct GuardedChangeTests {
 
     @Test("A queue limit below one is refused and logged as a fault")
     func queueLimitBelowOneIsRefused() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration(handler: handler, format: .structured)
         let configuration = NavigationConfiguration(logging: logging, maxQueuedChanges: 0)
 
