@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/joeoct-oss/Understudy",
       "state" : {
-        "revision" : "22ec0a08c9ee7097a277ae225f2ddd39d2646d4b",
-        "version" : "1.0.1"
+        "revision" : "1624de64fbefc6a5584252e6f85fc9814aeba300",
+        "version" : "1.2.0"
       }
     }
   ],
