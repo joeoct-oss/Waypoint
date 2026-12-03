@@ -766,6 +766,11 @@ def added_line_cases() -> list[tuple[str, list, int]]:
             attribution_errors("", "", [], {"scripts/check-pr-rules.py": [FOOTER]}),
             0,
         ),
+        (
+            "a credit in the removed CodeRabbit attribution check's file fails",
+            attribution_errors("", "", [], {".coderabbit/pre-merge-checks/no-attribution.md": [FOOTER]}),
+            1,
+        ),
     ]
 
 
