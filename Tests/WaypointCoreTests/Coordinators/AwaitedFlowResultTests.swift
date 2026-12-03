@@ -215,7 +215,7 @@ struct AwaitedFlowResultTests {
 
     @Test("A flow whose awaiting task was cancelled is still dismissed, released and logged as not delivered")
     func cancelledAwaitingTaskStillCleansUpFlow() async {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let flowsOnly: Set<LogCategory> = [.flows]
         let logging = LogConfiguration(
             handler: handler,

@@ -96,7 +96,7 @@
         @Test("Default logging installs the OSLog handler only when the app chose none")
         func defaultLoggingInstallsTheSharedHandlerOnlyForTheDefault() {
             let byDefault = StackRouter(configuration: .permissive)
-            let recorder = RecordingLogHandler()
+            let recorder = LogHandlerSpy(isEnabled: true)
             let logging = LogConfiguration(handler: recorder)
             let chosen = StackRouter(configuration: NavigationConfiguration(logging: logging, registry: .permissive))
             let tabs = TabRouter(tabs: MainTab.homeAndShop, selection: .home)
@@ -106,7 +106,7 @@
             DefaultLogging.install(on: tabs)
 
             #expect(byDefault.configuration.logging.handler is OSLogHandler)
-            #expect(chosen.configuration.logging.handler is RecordingLogHandler)
+            #expect(chosen.configuration.logging.handler is LogHandlerSpy)
             #expect(tabs.configuration.logging.handler is OSLogHandler)
         }
 

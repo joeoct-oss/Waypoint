@@ -50,11 +50,11 @@ struct TransactionTests {
     @Test("Observation fires once per transaction")
     func observationFiresOncePerTransaction() {
         let router = StackRouter(configuration: .permissive)
-        let fired = FireCounter()
+        let fired = Spy<Void, Void>()
         withObservationTracking {
             _ = router.state
         } onChange: {
-            fired.increment()
+            fired()
         }
 
         router.transaction {
@@ -63,7 +63,7 @@ struct TransactionTests {
             $0.pop()
         }
 
-        #expect(fired.calls == 1)
+        #expect(fired.callCount == 1)
         let expectedPath = [AnyRoute(HomeRoute())]
         #expect(router.state.path == expectedPath)
     }
