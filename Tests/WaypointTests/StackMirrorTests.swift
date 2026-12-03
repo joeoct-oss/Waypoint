@@ -80,7 +80,7 @@ struct StackMirrorTests {
 
     @Test("A held change is logged once at debug")
     func heldChangeIsLoggedOnceAtDebug() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration(handler: handler, minimumLevel: .debug, format: .structured)
         let router = StackRouter(configuration: NavigationConfiguration(logging: logging, registry: .permissive))
         let clock = ManualTransitionClock()
@@ -91,7 +91,7 @@ struct StackMirrorTests {
         }
         mirror.routerDidChange()
         clock.advance(by: .milliseconds(150))
-        handler.removeAll()
+        handler.resetCalls()
 
         router.pop()
         mirror.routerDidChange()

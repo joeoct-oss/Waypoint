@@ -108,7 +108,7 @@ enum JourneyFixtures {
     /// A stack router whose tree logs from `.debug` to `handler`, with a manual clock.
     @MainActor
     static func stack(
-        _ handler: RecordingLogHandler,
+        _ handler: LogHandlerSpy,
         clock: ManualClock,
         logging: LogConfiguration = LogConfiguration()
     ) -> StackRouter {
@@ -124,7 +124,7 @@ enum JourneyFixtures {
     /// manual clock.
     @MainActor
     static func tabs(
-        _ handler: RecordingLogHandler,
+        _ handler: LogHandlerSpy,
         clock: ManualClock,
         stacks: TabStacks = .perTab
     ) -> TabRouter<MainTab> {
