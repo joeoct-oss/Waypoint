@@ -72,12 +72,12 @@ struct ReplacePresentationTests {
 
     @Test("A replaced presentation is logged as recovered")
     func replaceIsLoggedAsRecovered() {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let issuesOnly: Set<LogCategory> = [.issues]
         let logging = LogConfiguration(handler: handler, categories: issuesOnly, format: .structured)
         let router = StackRouter(configuration: NavigationConfiguration(logging: logging, registry: .permissive))
         router.present(SettingsRoute())
-        handler.removeAll()
+        handler.resetCalls()
 
         let outcome = router.present(HomeRoute(), else: .replacePresentation)
 
