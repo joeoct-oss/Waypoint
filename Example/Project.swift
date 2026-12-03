@@ -261,8 +261,8 @@ func moduleTests(
     )
 }
 
-// Understudy gives the products tests their spies. Only test targets take it, so the app never
-// links it.
+// Understudy gives the auth, products and lab tests their spies. Only test targets take it, so
+// the app never links it.
 let exampleModuleTests: [Target] = [
     moduleTests(
         "ExampleServices",
@@ -279,6 +279,7 @@ let exampleModuleTests: [Target] = [
             .target(name: "ExampleStore"),
             .target(name: "ExampleTestSupport"),
             .external(name: "Waypoint"),
+            .external(name: "Understudy"),
         ]
     ),
     moduleTests(
@@ -304,6 +305,7 @@ let exampleModuleTests: [Target] = [
             .target(name: "ExampleTestSupport"),
             .external(name: "WaypointCore"),
             .external(name: "Waypoint"),
+            .external(name: "Understudy"),
         ]
     ),
     moduleTests(
