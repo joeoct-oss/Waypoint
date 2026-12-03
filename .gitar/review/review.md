@@ -18,7 +18,3 @@ repository. On top of them, for Waypoint:
   Verification alone doesn't block a merge, so a diff line that breaks one of those rules is also
   a should-fix finding.
 - Waypoint's own style rules are in `.coderabbit/instructions/`, and CodeRabbit owns them.
-
-@CODE_STYLE.md
-
-@TESTING.md
