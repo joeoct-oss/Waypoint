@@ -6,9 +6,9 @@
 #  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
 #  Copyright © 2026 Yousef Mohamed. MIT License.
 #
-# Fails when a comment line is longer than 100 columns, indentation included (CODE_STYLE.md,
-# "Comments wrap at 100 columns"). It checks `//` and `///` lines in Swift files, and the same
-# lines inside the code blocks of DocC articles and the Markdown files at the root.
+# Fails when a comment line is longer than 100 columns, indentation included (the shared
+# rules: Swift style, Layout, and Markdown). It checks `//` and `///` lines in Swift files, and
+# the same lines inside the code blocks of DocC articles and the Markdown files at the root.
 # Lines inside a ```text block, lines with a URL and the `// expected-error:` lines of compile
 # fixtures, which quote the compiler, are allowed to run long.
 #

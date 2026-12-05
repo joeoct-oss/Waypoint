@@ -6,8 +6,8 @@
 #  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
 #  Copyright © 2026 Yousef Mohamed. MIT License.
 #
-# Fails when an example app coordinator file reaches 500 lines (CODE_STYLE.md, "An example app
-# coordinator file stays under 500 lines"). A coordinator file is a Swift file in
+# Fails when an example app coordinator file reaches 500 lines (.coderabbit/
+# instructions/example-app.md). A coordinator file is a Swift file in
 # Example/WaypointExample whose name ends in `Coordinator.swift`. Bash and awk only, so it runs
 # in CI's fast checks without a Swift toolchain.
 #
