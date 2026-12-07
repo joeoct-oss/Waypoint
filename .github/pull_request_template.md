@@ -45,5 +45,5 @@ needed. -->
 
 - [ ] Code follows the organization's shared rules and Waypoint's own in `.coderabbit/instructions/`
 - [ ] No tool or AI attribution in this body, the commits or the files
-- [ ] `scripts/lint.sh` passes (swift-format and SwiftLint; CI's fast checks run it too); required before review
+- [ ] `scripts/lint.sh` passes (swift-format, SwiftLint and shfmt; CI's fast checks run it too); required before review
 - [ ] Labels copied from the issue (type, area, priority, test, runs)
