@@ -8,7 +8,7 @@ paths:
 
 The shared shell rules come from the organization's code guidelines. Report each broken rule as an
 inline should-fix finding (major severity). ShellCheck runs in CI's fast checks on
-`scripts/*.sh`.
+every tracked `.sh` file.
 
 Waypoint's own rules:
 
