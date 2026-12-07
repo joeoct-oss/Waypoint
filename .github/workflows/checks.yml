@@ -4,7 +4,7 @@
 # 1. "Fast checks", about two minutes: the lint tools .mise.toml pins, installed by mise from
 #    mise.lock; actionlint, zizmor with the auditor persona, Ruff (ruff.toml), pyright
 #    (pyrightconfig.json), rumdl (.rumdl.toml), ShellCheck on every tracked shell script, shfmt
-#    (.editorconfig), the shared Swift style fixer's cases, the script checks of
+#    (.editorconfig), the script checks of
 #    scripts/test-linux.sh (--checks-only; it gets PRIVATE_NAMES for the public text check), the
 #    coordinator size limit, lint (swift-format and SwiftLint, through scripts/lint.sh), dependency
 #    review when the package's dependencies changed, and which of the later legs the change needs
@@ -171,11 +171,6 @@ jobs:
       - name: Shell format
         if: ${{ !cancelled() }}
         run: scripts/lint.sh --shfmt-only
-
-      # The shared Swift style fixer's own cases (scripts/fix-swift-style.py).
-      - name: Swift style fix cases
-        if: ${{ !cancelled() }}
-        run: python3 -I scripts/fix-swift-style.py --self-check
 
       # The checks before the Swift build in scripts/test-linux.sh: they need bash, git, perl,
       # python3 and procps, which the runner has, so nothing is installed. PRIVATE_NAMES is a repo

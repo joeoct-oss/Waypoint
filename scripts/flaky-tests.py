@@ -151,6 +151,27 @@ def first_failure(node: JSONObject) -> str:
     return ""
 
 
+def test_case(
+    node: JSONObject, bundle: JSONObject | None, suite: str | None
+) -> tuple[str, bool, list[str | None], str]:
+    """One test case node as (name, is_ui, tries, first failure line), tries oldest first."""
+    bundle_name = (bundle or {}).get("name", "")
+    is_ui = (bundle or {}).get("nodeType") == "UI test bundle" or bundle_name.endswith("UITests")
+    # A Swift Testing test with a display name shows that name in `name`, so the test's
+    # identifier (`<Suite>/<function>()`) names it when the bundle has one.
+    identifier = node.get("nodeIdentifier") or ""
+    if identifier.count("/") == 1:
+        name = f"{bundle_name}/{identifier}" if bundle_name else identifier
+    else:
+        test = node.get("name", "?")
+        name = "/".join(part for part in (bundle_name, suite, test) if part)
+    name = name.removesuffix("()")
+    tries = [child.get("result") for child in descendants(node) if child.get("nodeType") == "Repetition"]
+    if not tries:
+        tries = [node.get("result")]
+    return name, is_ui, tries, first_failure(node)
+
+
 def test_cases(
     nodes: Iterable[JSONObject], bundle: JSONObject | None = None, suite: str | None = None
 ) -> Iterator[tuple[str, bool, list[str | None], str]]:
@@ -162,21 +183,7 @@ def test_cases(
         elif kind == "Test Suite":
             yield from test_cases(node.get("children", []), bundle, node.get("name"))
         elif kind == "Test Case":
-            bundle_name = (bundle or {}).get("name", "")
-            is_ui = (bundle or {}).get("nodeType") == "UI test bundle" or bundle_name.endswith("UITests")
-            # A Swift Testing test with a display name shows that name in `name`, so the test's
-            # identifier (`<Suite>/<function>()`) names it when the bundle has one.
-            identifier = node.get("nodeIdentifier") or ""
-            if identifier.count("/") == 1:
-                name = f"{bundle_name}/{identifier}" if bundle_name else identifier
-            else:
-                test = node.get("name", "?")
-                name = "/".join(part for part in (bundle_name, suite, test) if part)
-            name = name.removesuffix("()")
-            tries = [child.get("result") for child in descendants(node) if child.get("nodeType") == "Repetition"]
-            if not tries:
-                tries = [node.get("result")]
-            yield name, is_ui, tries, first_failure(node)
+            yield test_case(node, bundle, suite)
         else:
             yield from test_cases(node.get("children", []), bundle, suite)
 
@@ -190,6 +197,48 @@ def loose_failures(nodes: Iterable[JSONObject]) -> Iterator[str]:
             yield node.get("name", "").strip()
         else:
             yield from loose_failures(node.get("children", []) or [])
+
+
+def judge_case(
+    case: tuple[str, bool, list[str | None], str],
+    active: dict[str, JSONObject],
+    expired: dict[str, JSONObject],
+) -> tuple[str | None, JSONObject]:
+    """One failed test case's verdict: (its blocking line, or None, and its record)."""
+    name, is_ui, tries, failure = case
+    failures = sum(1 for result in tries if result == "Failed")
+    passed = any(result == "Passed" for result in tries)
+    detail = f" ({failure})" if failure else ""
+    record: JSONObject = {"test": name, "kind": "failed", "tries": len(tries), "failures": failures, "failure": failure}
+    if passed and is_ui:
+        print(f"Flaky: {name} failed {failures} of {len(tries)} tries, then passed{detail}")
+        return None, {**record, "kind": "flaky"}
+    if passed:
+        return f"{name} passed only on a retry, which only a UI test may{detail}", record
+    if is_ui and name in active:
+        entry = active[name]
+        print(
+            f"Quarantined: {name} failed every try; it doesn't block until {entry['until']}, "
+            f"issue #{entry['issue']}{detail}"
+        )
+        return None, {**record, "kind": "quarantined", "issue": entry["issue"]}
+    if name in expired:
+        print(f"Quarantine expired: {name} was quarantined until {expired[name]['until']}, so it blocks again")
+    return f"{name} failed every try ({len(tries)}){detail}", record
+
+
+def step_failures(data: JSONObject, step_status: int, other_errors: int, failed_any: bool) -> list[str]:
+    """The blocking lines for a failed step's failures outside its tests."""
+    if step_status == 0:
+        return []
+    blocking = [f"the step failed outside its tests: {line}" for line in loose_failures(data.get("testNodes", []))]
+    if other_errors > 0:
+        blocking.append(f"the step failed with {other_errors} error(s) outside its tests (the bundle's build results)")
+    if not failed_any:
+        blocking.append(
+            f"the step failed (status {step_status}) and no test failed: it isn't a test result, so it fails as it is"
+        )
+    return blocking
 
 
 def judge(
@@ -206,59 +255,14 @@ def judge(
     """
     blocking: list[str] = []
     records: list[JSONObject] = []
-    failed_any = False
-    for name, is_ui, tries, failure in test_cases(data.get("testNodes", [])):
-        failures = sum(1 for result in tries if result == "Failed")
-        if failures == 0:
+    for case in test_cases(data.get("testNodes", [])):
+        if "Failed" not in case[2]:
             continue
-        failed_any = True
-        passed = any(result == "Passed" for result in tries)
-        detail = f" ({failure})" if failure else ""
-        if passed and is_ui:
-            print(f"Flaky: {name} failed {failures} of {len(tries)} tries, then passed{detail}")
-            records.append(
-                {"test": name, "kind": "flaky", "tries": len(tries), "failures": failures, "failure": failure}
-            )
-        elif passed:
-            blocking.append(f"{name} passed only on a retry, which only a UI test may{detail}")
-            records.append(
-                {"test": name, "kind": "failed", "tries": len(tries), "failures": failures, "failure": failure}
-            )
-        elif is_ui and name in active:
-            entry = active[name]
-            print(
-                f"Quarantined: {name} failed every try; it doesn't block until {entry['until']}, "
-                f"issue #{entry['issue']}{detail}"
-            )
-            records.append(
-                {
-                    "test": name,
-                    "kind": "quarantined",
-                    "tries": len(tries),
-                    "failures": failures,
-                    "failure": failure,
-                    "issue": entry["issue"],
-                }
-            )
-        else:
-            if name in expired:
-                print(f"Quarantine expired: {name} was quarantined until {expired[name]['until']}, so it blocks again")
-            blocking.append(f"{name} failed every try ({len(tries)}){detail}")
-            records.append(
-                {"test": name, "kind": "failed", "tries": len(tries), "failures": failures, "failure": failure}
-            )
-    if step_status != 0:
-        blocking.extend(
-            f"the step failed outside its tests: {line}" for line in loose_failures(data.get("testNodes", []))
-        )
-        if other_errors > 0:
-            blocking.append(
-                f"the step failed with {other_errors} error(s) outside its tests (the bundle's build results)"
-            )
-    if step_status != 0 and not failed_any:
-        blocking.append(
-            f"the step failed (status {step_status}) and no test failed: it isn't a test result, so it fails as it is"
-        )
+        line, record = judge_case(case, active, expired)
+        if line:
+            blocking.append(line)
+        records.append(record)
+    blocking.extend(step_failures(data, step_status, other_errors, failed_any=bool(records)))
     return blocking, records
 
 
@@ -308,25 +312,26 @@ def stress(data: JSONObject, test: str, repeats: int, step_status: int, folder: 
     return {"test": test, "kind": "stress", "passed": not why, "why": why, "tries": len(tries)}
 
 
+def record_line(record: JSONObject, step: str) -> str:
+    """One line of the summary for a flaky, quarantined, failed or stress record."""
+    if record["kind"] == "stress":
+        result = "Stress passed" if record["passed"] else "Stress failed"
+        why = f": {record['why']}" if record.get("why") else ""
+        return f"  {result}: {record['test']}{why}"
+    kind = {"flaky": "Flaky", "quarantined": "Quarantined"}.get(record["kind"], "Failed")
+    failure = f": {record['failure']}" if record.get("failure") else ""
+    return f"  {kind}: {record['test']} ({step}){failure}"
+
+
 def summary(folder: str) -> None:
     """Prints every flaky, quarantined, failed and stress record in the results folder."""
     lines = []
     for suffix in ("-flaky.json", "-stress.json"):
-        for path in result_files(folder):
-            entry = path.name
-            if not entry.endswith(suffix):
-                continue
+        for path in (path for path in result_files(folder) if path.name.endswith(suffix)):
             with path.open(encoding="utf-8") as handle:
                 records = json.load(handle)
-            for record in records if isinstance(records, list) else [records]:
-                if record["kind"] == "stress":
-                    result = "Stress passed" if record["passed"] else "Stress failed"
-                    why = f": {record['why']}" if record.get("why") else ""
-                    lines.append(f"  {result}: {record['test']}{why}")
-                    continue
-                kind = {"flaky": "Flaky", "quarantined": "Quarantined"}.get(record["kind"], "Failed")
-                failure = f": {record['failure']}" if record.get("failure") else ""
-                lines.append(f"  {kind}: {record['test']} ({entry[: -len(suffix)]}){failure}")
+            step = path.name[: -len(suffix)]
+            lines += [record_line(record, step) for record in (records if isinstance(records, list) else [records])]
     print("Flaky tests:")
     print("\n".join(lines) if lines else "  none")
 

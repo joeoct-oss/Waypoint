@@ -6,4 +6,4 @@ paths:
 
 # SonarQube Cloud settings
 
-Flag a change that moves test code into sonar.sources or package code into sonar.tests, that excludes a file or a rule to make an issue go away instead of fixing it (an exclusion needs a comment that says why the rule doesn't apply), or that drops a language folder (scripts, .github, Example, docs-theme) from the analysis.
+The rules, gate and server-side settings, exclusions and ignored issues included, come from the organization's shared settings, not from this repository; the scan script passes only the scanner's own flags. Flag a change that moves test code into `sonar.sources` or package code into `sonar.tests`, that drops a language folder (scripts, Example, docs-theme) from the analysis, or that adds a scanner flag for something the server holds, such as an exclusion or an ignored rule. `.github` stays out on purpose: zizmor, in CI's fast checks, alone owns the workflows' security, and actionlint their syntax.

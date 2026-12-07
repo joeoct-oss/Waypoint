@@ -17,10 +17,19 @@ parent_config: .swiftlint-shared.yml
 
 strict: true
 
+# The example app's folders are named one by one, never Example as a whole: swift-format reads
+# this list through scripts/lint-tools.sh but not the excluded: list, so it would otherwise read
+# and rewrite the project Tuist generates into Example/Derived.
 included:
   - Sources
   - Tests
-  - Example
+  - Example/WaypointExample
+  - Example/WaypointExampleTests
+  - Example/WaypointExampleUITests
+  - Example/ModuleTests
+  - Example/Project.swift
+  - Example/Tuist.swift
+  - Example/Tuist/Package.swift
   - Package.swift
 
 excluded:
