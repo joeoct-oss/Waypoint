@@ -5,22 +5,27 @@
 #
 #  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
 #  Copyright © 2026 Yousef Mohamed. MIT License.
-#
-# Prints the slowest tests of a test run, slowest first, from the JSON that
-# `xcrun xcresulttool get test-results tests --path <bundle>` writes, read from standard input.
-# It only reports: any input it can't read prints a note and exits 0, so it never fails a run.
-#
-# Usage:
-#   xcrun xcresulttool get test-results tests --path <bundle> | scripts/slowest-tests.py [count]
+
+"""Prints the slowest tests of a test run, slowest first.
+
+It reads, from standard input, the JSON that `xcrun xcresulttool get test-results tests --path
+<bundle>` writes. It only reports: any input it can't read prints a note and exits 0, so it never
+fails a run.
+
+Usage:
+  xcrun xcresulttool get test-results tests --path <bundle> | scripts/slowest-tests.py [count]
+"""
 
 import json
 import re
 import sys
+from collections.abc import Iterable, Iterator
+from typing import Any
 
 DEFAULT_COUNT = 10
 
 
-def seconds(node):
+def seconds(node: dict[str, Any]) -> float | None:
     """A test case's duration in seconds, from `durationInSeconds` or a `duration` like `1.5s`."""
     value = node.get("durationInSeconds")
     if isinstance(value, (int, float)):
@@ -29,20 +34,21 @@ def seconds(node):
     return float(match.group(1)) if match else None
 
 
-def test_cases(nodes, parents=()):
+def test_cases(nodes: Iterable[dict[str, Any]], parents: tuple[str, ...] = ()) -> Iterator[tuple[float, str]]:
     """Every test case under `nodes`, as (seconds, name), with its class in front of its name."""
     for node in nodes:
         names = (*parents, node.get("name", "?"))
         if node.get("nodeType") == "Test Case":
             duration = seconds(node)
             if duration is not None:
-                suite = next((n for n in reversed(parents) if n), "")
+                suite = next((parent for parent in reversed(parents) if parent), "")
                 yield duration, f"{suite}/{node.get('name', '?')}" if suite else names[-1]
         else:
             yield from test_cases(node.get("children", []), names)
 
 
-def main():
+def main() -> None:
+    """Prints the slowest tests of the run on standard input."""
     count = int(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_COUNT
     try:
         data = json.load(sys.stdin)
