@@ -832,7 +832,7 @@ fi
 # canaries and release candidates, tells a new major version apart, and never fails. The daily
 # coverage run prints it.
 TAGS="$WORK/tuist-tags"
-PINNED=$(sed -n 's/^tuist *= *"\([^"]*\)".*/\1/p' .mise.toml | head -1)
+PINNED=$(sed -n 's/^PIN_TUIST_VERSION *= *"\([^"]*\)".*/\1/p' .mise.toml | head -1)
 IFS=. read -r PIN_MAJOR PIN_MINOR PIN_PATCH <<< "$PINNED"
 tuist_check() {
     printf '%s\n' "$@" > "$TAGS"

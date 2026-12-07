@@ -1,44 +1,57 @@
 #!/usr/bin/env bash
 #
 #  lint.sh
-#  Waypoint
+#  engineering-standards
 #
 #  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
 #  Copyright © 2026 Yousef Mohamed. MIT License.
 #
+# This is a shared file. Its home is engineering-standards' swift/ folder, and each Swift
+# repository holds an unchanged copy at scripts/lint.sh, so change it only in
+# engineering-standards.
+#
 # Checks every Swift file against the organization's shared Swift style rules with the two tools
-# that enforce them: swift-format (.swift-format) for layout, and SwiftLint (.swiftlint.yml) for the
-# rest. Any finding of either tool fails, with one exception: swift-format always writes empty
-# braces as `{}`, and the shared rules ask for `{ }`, so its "remove 1 space" finding at the space
-# inside `{ }` is dropped. SwiftLint's `empty_braces_spaced` rule catches `{}` instead. Runs in the
-# cloud while working, and in CI's fast checks. scripts/format.sh fixes what the tools can fix.
+# that enforce them, as each rule's owner tag says: swift-format (.swift-format) for layout, and
+# SwiftLint (.swiftlint.yml) for the rest, with comments there naming the rule each setting
+# enforces. .swift-format is JSON and can't hold comments, so this header stands for it. Any
+# finding of either tool fails, with one exception: swift-format always writes empty braces as
+# `{}`, and the shared rules ask for `{ }` (Layout, "Empty braces have one space inside"), so its
+# "remove 1 space" finding at the space inside `{ }` is dropped. SwiftLint's `empty_braces_spaced`
+# rule catches `{}` instead.
+# Where the repository keeps a SwiftLint baseline, .swiftlint-baseline.json, the findings it
+# records are left out, as SwiftLint's --baseline does; a new finding still fails.
+# Every tracked shell script is checked by shfmt against the layout in .editorconfig; any change
+# it would make fails, with the diff. shfmt gets no layout flag, so that it reads that file.
+# Runs in the cloud while working, and in CI's fast checks. scripts/format.sh fixes what the
+# tools can fix.
 #
-# CI runs the two halves apart: swift-format in the pinned Swift image, and SwiftLint on the
-# runner host, because the Linux SwiftLint needs libxml2.so.2, which that image doesn't ship, and
-# finds the host toolchain's SourceKit there.
+# CI runs the three parts apart: swift-format in the pinned Swift image, and SwiftLint and shfmt
+# on the runner host, because the Linux SwiftLint needs libxml2.so.2, which that image doesn't
+# ship, and finds the host toolchain's SourceKit there.
 #
-# Usage: scripts/lint.sh [--swift-format-only | --swiftlint-only]
+# Usage: scripts/lint.sh [--swift-format-only | --swiftlint-only | --shfmt-only]
 
 set -euo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
-# shellcheck source=scripts/lint-tools.sh
+# shellcheck source=lint-tools.sh source-path=SCRIPTDIR
 source scripts/lint-tools.sh
 
 part=all
 case "${1:-}" in
     --swift-format-only) part=swift-format ;;
     --swiftlint-only) part=swiftlint ;;
+    --shfmt-only) part=shfmt ;;
     "") ;;
     *)
-        echo "usage: scripts/lint.sh [--swift-format-only | --swiftlint-only]" >&2
+        echo "usage: scripts/lint.sh [--swift-format-only | --swiftlint-only | --shfmt-only]" >&2
         exit 2
         ;;
 esac
 
 failed=0
 
-if [[ "$part" != swiftlint ]]; then
+if [[ "$part" == all || "$part" == swift-format ]]; then
     check_swift_format
     echo "==> swift format lint"
     # Strict findings exit non-zero too, so only a failure that prints nothing is a failure here.
@@ -58,7 +71,10 @@ if [[ "$part" != swiftlint ]]; then
             if [[ -f "$path" && "$line" =~ ^[0-9]+$ && "$column" =~ ^[0-9]+$ && "$column" -ge 2 ]]; then
                 text="$(sed -n "${line}p" "$path")"
                 # swift-format counts columns in bytes, so slice bytes too.
-                snippet="$(LC_ALL=C; printf '%s' "${text:column-2:3}")"
+                snippet="$(
+                    LC_ALL=C
+                    printf '%s' "${text:column-2:3}"
+                )"
                 if [[ "$snippet" == "{ }" ]]; then
                     continue
                 fi
@@ -71,14 +87,19 @@ if [[ "$part" != swiftlint ]]; then
     if [[ -n "$remaining" ]]; then
         echo "$remaining" >&2
         failed=1
-fi
+    fi
 
 fi
 
-if [[ "$part" != swift-format ]]; then
+if [[ "$part" == all || "$part" == swiftlint ]]; then
     find_swiftlint
     echo "==> swiftlint lint"
-    output="$("$SWIFTLINT" lint --strict --quiet --baseline .swiftlint-baseline.json 2>&1)" || failed=1
+    baseline=()
+    if [[ -f .swiftlint-baseline.json ]]; then
+        baseline=(--baseline .swiftlint-baseline.json)
+    fi
+    # Spelled so that an empty list expands to nothing under set -u in the Mac's bash 3.2.
+    output="$("$SWIFTLINT" lint --strict --quiet ${baseline[@]+"${baseline[@]}"} 2>&1)" || failed=1
     if [[ -n "$output" ]]; then
         echo "$output" >&2
     fi
@@ -89,8 +110,21 @@ if [[ "$part" != swift-format ]]; then
     fi
 fi
 
+if [[ "$part" == all || "$part" == shfmt ]]; then
+    find_shfmt
+    echo "==> shfmt --diff"
+    # No layout flag, so that shfmt reads .editorconfig. It exits non-zero on a diff or a parse error.
+    scripts=()
+    while IFS= read -r script; do
+        scripts+=("$script")
+    done < <(shell_files)
+    if [[ "${#scripts[@]}" -gt 0 ]]; then
+        "$SHFMT" --diff -- "${scripts[@]}" || failed=1
+    fi
+fi
+
 if [[ "$failed" -ne 0 ]]; then
-    echo "error: lint failed. scripts/format.sh fixes the layout findings; .swiftlint.yml names the rest." >&2
+    echo "error: lint failed. scripts/format.sh fixes the layout findings it can; .swiftlint.yml names each rule." >&2
     exit 1
 fi
 echo "==> Lint passed"
