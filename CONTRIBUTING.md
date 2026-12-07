@@ -4,7 +4,7 @@ Thank you for helping. This guide covers how changes are made: tests first, wher
 
 ## Setup
 
-Tool versions (Tuist, SwiftLint and Periphery) are pinned in [`.mise.toml`](.mise.toml). On a Mac, run `brew install mise`, then `scripts/bootstrap.sh`. On Linux, `scripts/bootstrap.sh` alone installs the pinned SwiftLint into `.tools/bin`, because Tuist and Periphery only run on macOS, and `scripts/lint.sh` runs it when it is missing. swift-format is the toolchain's `swift format`, so it needs no install.
+Tool versions are pinned in [`.mise.toml`](.mise.toml), and [`mise.lock`](mise.lock) holds each one's download and checksum. On a Mac, run `brew install mise`, then `scripts/bootstrap.sh`, which installs them all, Tuist and Periphery included. On Linux, `scripts/bootstrap.sh` alone installs the pinned SwiftLint and shfmt into `.tools/`, as its header says, because Tuist and Periphery only run on macOS. swift-format is the toolchain's `swift format`, so it needs no install.
 
 ## Start with an issue
 
@@ -42,9 +42,9 @@ The deploy reads a Cloudflare API token (Account, Cloudflare Pages, Edit) and th
 
 ## Code style
 
-The code style comes from the organization's shared rules, which CodeRabbit and Gitar read at review time; each rule names the tool or review that checks it. Waypoint's own rules, such as coordinator names, the example app's isolation and the single import, are in [`.coderabbit/instructions/`](.coderabbit/instructions/), and [`.swiftlint.yml`](.swiftlint.yml) names, beside each setting, the rule it enforces. Run `scripts/lint.sh` (swift-format and SwiftLint) before you push, and `scripts/format.sh` to fix what the tools can fix; CI's fast checks run the lint again, so it must pass before a pull request is reviewed. `scripts/bootstrap.sh` installs the pinned SwiftLint.
+The code style comes from the organization's shared rules, which CodeRabbit and Gitar read at review time; each rule names the tool or review that checks it. Waypoint's own rules, such as coordinator names, the example app's isolation and the single import, are in [`.coderabbit/instructions/`](.coderabbit/instructions/). The lint and format settings are the organization's shared ones, unchanged copies such as [`.swift-format`](.swift-format) and [`.swiftlint-shared.yml`](.swiftlint-shared.yml), whose comments name the rule each setting enforces; Waypoint's own [`.swiftlint.yml`](.swiftlint.yml), [`ruff.toml`](ruff.toml) and [`pyrightconfig.json`](pyrightconfig.json) only point at them and name its folders. A shared file is changed where the organization keeps it, never here. Run `scripts/lint.sh` (swift-format, SwiftLint and shfmt) before you push, and `scripts/format.sh` to fix what the tools can fix; CI's fast checks run the lint again, so it must pass before a pull request is reviewed. `scripts/bootstrap.sh` installs the pinned SwiftLint and shfmt.
 
-The findings already in the code when the tools were turned on are listed in [`.swiftlint-baseline.json`](.swiftlint-baseline.json), so they don't fail the check while they are fixed. The list only shrinks: a change that fixes a finding first makes `scripts/lint.sh` pass, then regenerates the list with `swiftlint lint --write-baseline .swiftlint-baseline.json`, and its diff only removes entries.
+The findings already in the code when the shared rules were turned on are listed in [`.swiftlint-baseline.json`](.swiftlint-baseline.json), so they don't fail the check while they are fixed. The list only shrinks: a change that fixes a finding first makes `scripts/lint.sh` pass, then regenerates the list with `swiftlint lint --write-baseline .swiftlint-baseline.json`, and its diff only removes entries.
 
 Public symbols are documented in DocC. A change to the public API updates its article in the same pull request.
 

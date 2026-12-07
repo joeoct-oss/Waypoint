@@ -1,0 +1,253 @@
+# Which legs of the checks workflow (checks.yml) read which files, for scripts/ci-legs.py, the
+# organization's shared engine, whose docstring says how a leg is skipped. This file is their one
+# home. The first rule whose pattern matches a changed path gives the legs that read it. A path no
+# rule matches reads as every leg's: the package's sources, tests and manifests fall there on
+# purpose, as do checks.yml, scripts/ci-legs.py and this file, which decide how every leg runs.
+# `python3 -I scripts/ci-legs.py --self-check` checks the cases at the end.
+
+# The Linux leg's tests on Swift 6.2, the floor, run only in the merge queue, so a pass reused
+# there doesn't cover them: `older-swift` is true when the Linux leg reads a changed file.
+older_swift_leg = "linux"
+older_swift_versions = "Swift 6.2"
+
+# The build of every target. Never reused: the Apple tests run on the products this run's build
+# keeps, so whenever the Apple tests run, the build runs too.
+[legs.build]
+check = "Build all targets"
+never_reused = true
+runs_with = ["apple"]
+
+# A merge group may reuse the pass on its pull request's head.
+[legs.linux]
+check = "Linux checks / Linux build and tests"
+merge_group_reuse = true
+
+# The Apple tests run in full in the merge queue, so a pull request's pass is never reused there.
+[legs.apple]
+check = "Apple platform checks / Apple builds and tests"
+
+# The DocC catalogs, the docs theme and the docs build: the macOS build builds the docs.
+[[rules]]
+pattern = 'Sources/[^/]+/[^/]+\.docc/.*|docs-theme/.*|scripts/(build-docs\.sh|shorten-sidebar-titles\.py)'
+legs = ["build"]
+
+# Read by no leg: Markdown outside a DocC catalog, licence, review tool and service config, and
+# the quarantine list, which only relaxes the Apple tests' verdict and whose rules the fast checks
+# prove (scripts/check-flaky-tests.sh).
+[[rules]]
+pattern = '(.*/)?[^/]+\.md|LICENSE|\.gitignore|\.git-blame-ignore-revs|\.coderabbit\.yaml|\.coderabbit/.*|\.gitar/.*'
+legs = []
+
+[[rules]]
+pattern = 'codecov\.yml|sonar-project\.properties|Example/quarantine\.json'
+legs = []
+
+# The lint config and the tool locks: lint runs in the fast checks on every pull request.
+[[rules]]
+pattern = '\.swift-format|\.swiftlint\.yml|\.swiftlint-shared\.yml|\.swiftlint-baseline\.json|ruff\.toml|ruff-shared\.toml|pyrightconfig\.json|pyright-shared\.json|\.rumdl\.toml|\.editorconfig|mise\.lock|\.mise/locks/.*'
+legs = []
+
+[[rules]]
+pattern = '(Tests|Example/(WaypointExampleTests|WaypointExampleUITests|ModuleTests))/\.swiftlint\.yml'
+legs = []
+
+[[rules]]
+pattern = '\.github/(dependabot\.yml|actionlint\.yaml|allowed-actions\.txt|pull_request_template\.md|zizmor\.yml|pr-rules\.toml|ISSUE_TEMPLATE/.*|assets/.*)'
+legs = []
+
+# Workflows no leg calls on a pull request: the fast checks and SonarQube run on every one.
+[[rules]]
+pattern = '\.github/workflows/(branch-name|pr-rules|board-automation|delete-unused-claude-branches|publish-github-text|text-commit-pushed|codeql|codeql-swift|cache|reviewer-approvals)\.yml'
+legs = []
+
+# Scripts the fast checks, SonarQube, the text publisher or the Mac run, never a leg, and the
+# organization's shared scripts no workflow here calls yet.
+[[rules]]
+pattern = 'scripts/(lint|lint-tools|format|bootstrap|check-core-imports|check-comment-width|check-concurrency|check-example-isolation|check-single-import|check-example-module-edges|check-test-mac-lock|check-package-xcodebuild|check-merge-batch|check-flaky-tests|check-public-text|check-coordinator-size|check-tuist-version|sonar-scan|test-mac|merge-batch|deploy-docs)\.sh'
+legs = []
+
+[[rules]]
+pattern = 'scripts/(auto-merge|review-gate|set-pr-type-label|codeql-gate|codeql-swift-scope|main-swift-result|check-shared-codeql-rules|install-cloud-tools)\.sh'
+legs = []
+
+[[rules]]
+pattern = 'scripts/(check-pr-rules|check-reviewer-approvals|publish-github-text|delete-unused-claude-branches|slowest-tests|fix-swift-style)\.py'
+legs = []
+
+# One leg each.
+[[rules]]
+pattern = '\.github/workflows/ci\.yml|scripts/(core-coverage|test-linux)\.sh'
+legs = ["linux"]
+
+# The compile fixtures run in the Linux checks and in the Apple package tests.
+[[rules]]
+pattern = 'scripts/check-compile-failures\.sh'
+legs = ["linux", "apple"]
+
+[[rules]]
+pattern = '\.github/workflows/(apple|apple-tests)\.yml|scripts/(judge-test-results|apple-tests-ready)\.sh'
+legs = ["apple"]
+
+[[rules]]
+pattern = 'scripts/(ui-test-shards|flaky-tests)\.py'
+legs = ["apple"]
+
+# The example app, Tuist and the Apple build scripts: built by the macOS build, tested by the
+# Apple tests. Linux never builds the example app. .mise.toml pins Tuist.
+[[rules]]
+pattern = 'Example/.*|\.mise\.toml'
+legs = ["build", "apple"]
+
+[[rules]]
+pattern = 'scripts/(install-tuist|build-example-tests|check-selective-testing-hashes|package-xcodebuild|own-warnings-as-errors|find-ci-simulator)\.sh'
+legs = ["build", "apple"]
+
+# Paths and the legs that read them, which --self-check checks. "*" is every leg.
+
+[[cases]]
+paths = ["CHANGELOG.md", ".gitignore", "LICENSE", ".git-blame-ignore-revs"]
+legs = []
+
+[[cases]]
+paths = ["README.md", "TESTING.md", "Example/README.md", "docs/notes.md"]
+legs = []
+
+[[cases]]
+paths = [".coderabbit.yaml", ".coderabbit/instructions/swift-style.md", ".gitar/review/review.md"]
+legs = []
+
+[[cases]]
+paths = [".swiftlint.yml", ".swiftlint-shared.yml", ".swift-format", "scripts/lint.sh", "codecov.yml"]
+legs = []
+
+[[cases]]
+paths = ["Tests/.swiftlint.yml", "Example/WaypointExampleTests/.swiftlint.yml", "Example/WaypointExampleUITests/.swiftlint.yml", "Example/ModuleTests/.swiftlint.yml"]
+legs = []
+
+[[cases]]
+paths = ["Example/quarantine.json"]
+legs = []
+
+[[cases]]
+paths = [".github/pull_request_template.md", ".github/allowed-actions.txt"]
+legs = []
+
+[[cases]]
+paths = [".github/workflows/pr-rules.yml", "scripts/check-pr-rules.py", ".github/pr-rules.toml"]
+legs = []
+
+[[cases]]
+paths = [".github/workflows/publish-github-text.yml", ".github/workflows/text-commit-pushed.yml"]
+legs = []
+
+[[cases]]
+paths = ["ruff.toml", "ruff-shared.toml", "pyrightconfig.json", "pyright-shared.json", ".rumdl.toml", ".github/zizmor.yml", ".editorconfig"]
+legs = []
+
+[[cases]]
+paths = ["mise.lock", ".mise/locks/npm-pyright/1.1.414/aube-lock.yaml"]
+legs = []
+
+[[cases]]
+paths = [".github/workflows/codeql.yml", ".github/workflows/codeql-swift.yml", ".github/workflows/cache.yml"]
+legs = []
+
+[[cases]]
+paths = [".github/workflows/reviewer-approvals.yml", "scripts/check-reviewer-approvals.py"]
+legs = []
+
+[[cases]]
+paths = ["scripts/check-coordinator-size.sh", "scripts/sonar-scan.sh", "scripts/check-flaky-tests.sh"]
+legs = []
+
+[[cases]]
+paths = ["scripts/fix-swift-style.py", "scripts/auto-merge.sh", "scripts/review-gate.sh", "scripts/install-cloud-tools.sh"]
+legs = []
+
+[[cases]]
+paths = ["Sources/WaypointCore/Router.swift"]
+legs = ["*"]
+
+[[cases]]
+paths = ["Sources/Waypoint/StackView.swift"]
+legs = ["*"]
+
+[[cases]]
+paths = ["Tests/WaypointCoreTests/RouterTests.swift"]
+legs = ["*"]
+
+[[cases]]
+paths = ["Tests/CompileFailures/missing.swift"]
+legs = ["*"]
+
+[[cases]]
+paths = ["Package.swift"]
+legs = ["*"]
+
+[[cases]]
+paths = ["Package.resolved"]
+legs = ["*"]
+
+[[cases]]
+paths = [".swift-version"]
+legs = ["*"]
+
+[[cases]]
+paths = [".github/workflows/checks.yml"]
+legs = ["*"]
+
+[[cases]]
+paths = ["scripts/ci-legs.py"]
+legs = ["*"]
+
+[[cases]]
+paths = [".github/ci-legs.toml"]
+legs = ["*"]
+
+[[cases]]
+paths = ["Sources/Waypoint/Waypoint.docc/Articles/Guide.md"]
+legs = ["build"]
+
+[[cases]]
+paths = ["Sources/WaypointCore/WaypointCore.docc/Resources/step.swift"]
+legs = ["build"]
+
+[[cases]]
+paths = ["docs-theme/waypoint.css", "scripts/build-docs.sh"]
+legs = ["build"]
+
+[[cases]]
+paths = [".github/workflows/ci.yml", "scripts/core-coverage.sh"]
+legs = ["linux"]
+
+[[cases]]
+paths = ["scripts/check-compile-failures.sh"]
+legs = ["linux", "apple"]
+
+[[cases]]
+paths = [".github/workflows/apple.yml", "scripts/judge-test-results.sh"]
+legs = ["apple"]
+
+[[cases]]
+paths = ["scripts/ui-test-shards.py"]
+legs = ["apple"]
+
+[[cases]]
+paths = ["Example/WaypointExample/App.swift"]
+legs = ["build", "apple"]
+
+[[cases]]
+paths = ["Example/WaypointExampleUITests/StackTests.swift"]
+legs = ["build", "apple"]
+
+[[cases]]
+paths = ["Example/Project.swift", ".mise.toml"]
+legs = ["build", "apple"]
+
+[[cases]]
+paths = ["scripts/build-example-tests.sh", "scripts/install-tuist.sh"]
+legs = ["build", "apple"]
+
+[[cases]]
+paths = ["Sources/a.md/x.swift"]
+legs = ["*"]

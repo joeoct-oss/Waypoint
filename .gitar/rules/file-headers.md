@@ -12,7 +12,9 @@ Every added or renamed `.swift` file opens with the seven-line header in `CONTRI
 is the home of its format: the file's own name, Waypoint (or the example app's target name in
 `Example/`, such as `WaypointExample`), and the author's name, email and the MIT copyright line
 with the year the file was created. A `.sh` or `.py` file has the same lines as `#` comments,
-after its `#!/usr/bin/env` line.
+after its `#!/usr/bin/env` line. A shared file, whose header or docstring says "This is a shared
+file", such as `scripts/fix-swift-style.py` or `scripts/lint.sh`, is an unchanged copy of one of
+the organization's shared files, so its header names that file's home and is not checked.
 
 The check is met when each such file has the header, with the right file name and a person as
 its author. It fails when the header is missing or names the wrong file, or when any added line

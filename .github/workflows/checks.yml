@@ -1,8 +1,10 @@
 # Runs every check on a pull request to main and on a push to main, in stages: each stage starts
 # only when the one before it passed, so a failure stops the run before it spends SonarQube, Linux
 # test or macOS test time.
-# 1. "Fast checks", about two minutes: actionlint, zizmor with the auditor persona, Ruff
-#    (ruff.toml), rumdl (.rumdl.toml), ShellCheck on scripts/*.sh, the script checks of
+# 1. "Fast checks", about two minutes: the lint tools .mise.toml pins, installed by mise from
+#    mise.lock; actionlint, zizmor with the auditor persona, Ruff (ruff.toml), pyright
+#    (pyrightconfig.json), rumdl (.rumdl.toml), ShellCheck on every tracked shell script, shfmt
+#    (.editorconfig), the shared Swift style fixer's cases, the script checks of
 #    scripts/test-linux.sh (--checks-only; it gets PRIVATE_NAMES for the public text check), the
 #    coordinator size limit, lint (swift-format and SwiftLint, through scripts/lint.sh), dependency
 #    review when the package's dependencies changed, and which of the later legs the change needs
@@ -32,7 +34,7 @@
 #    "Apple platform checks / Apple builds and tests". A push cancels the Apple tests still going
 #    for the pull request.
 # - Each leg (the build, the Linux checks, the Apple tests) runs only when the change needs it, by
-#   the rules in scripts/ci-legs.py, their one home. A change to files no leg reads (Markdown
+#   the rules in .github/ci-legs.toml, their one home. A change to files no leg reads (Markdown
 #   outside the DocC catalogs, review tool config and the like) runs stages 1 and 3 and skips the
 #   rest; a DocC change builds the docs and tests nothing. A leg that passed on an earlier commit
 #   of the pull request, with nothing it reads changed since, isn't run again. A skipped leg still
@@ -86,37 +88,44 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # Checks workflow syntax, expressions and, through the runner's shellcheck, every run script.
-      # The download follows HTTPS only and is checked against its checksum.
-      - name: actionlint
-        env:
-          VERSION: 1.7.12
-          SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
-        run: |
-          archive="$RUNNER_TEMP/actionlint.tar.gz"
-          curl -fsSL --proto '=https' --tlsv1.2 -o "$archive" \
-            "https://github.com/rhysd/actionlint/releases/download/v$VERSION/actionlint_${VERSION}_linux_amd64.tar.gz"
-          echo "$SHA256  $archive" | sha256sum --check --strict
-          tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
-          "$RUNNER_TEMP/actionlint" -color
-
-      # The lint tools that come from PyPI, into one virtual environment: zizmor for the workflows,
-      # Ruff for the Python and rumdl for the Markdown. Each is a single wheel with no dependencies,
-      # installed only with the sha256 below, so nothing unpinned runs. An upgrade changes the
-      # version and the sha256 of its manylinux x86_64 wheel together.
+      # The lint tools at the versions .mise.toml pins: mise itself, checked against its sha256
+      # there, then actionlint, zizmor, Ruff, rumdl and pyright, which mise installs only as
+      # mise.lock and pyright's npm lock hold them, with their checksums and, where a tool
+      # publishes them, its GitHub release attestations. The token, read-only, lets mise read
+      # those releases without GitHub's anonymous rate limit.
       - name: Install the lint tools
-        if: ${{ !cancelled() }}
+        id: install-tools
         env:
-          TOOLS: |
-            zizmor==1.33.1 --hash=sha256:49eb92a95347e7da58c3123e4d5b297dbb6fe8ecc328e9db68df14c08e25e151
-            ruff==0.17.5 --hash=sha256:40ca8afaac309b41a5b2e09e4e7beb1f824826b93c25697c4d74f573324fba4e
-            rumdl==0.3.4 --hash=sha256:506f3bf60a5cf7b659cfb1c97f86103b0fe671d40a8ca499114f3486a9bd6530
+          MISE_GITHUB_TOKEN: ${{ github.token }}
         run: |
-          python3 -m venv "$RUNNER_TEMP/lint-tools"
-          printf '%s' "$TOOLS" > "$RUNNER_TEMP/lint-tools.txt"
-          "$RUNNER_TEMP/lint-tools/bin/pip" install --quiet --no-deps --require-hashes --only-binary=:all: \
-            -r "$RUNNER_TEMP/lint-tools.txt"
-          echo "$RUNNER_TEMP/lint-tools/bin" >> "$GITHUB_PATH"
+          pinned() {
+            local value
+            value="$(sed -n "s/^$1 *= *\"\(.*\)\"/\1/p" .mise.toml | head -n 1)"
+            if [[ -z "$value" ]]; then
+              echo "::error::.mise.toml pins no $1."
+              exit 1
+            fi
+            printf '%s\n' "$value"
+          }
+          version="$(pinned PIN_MISE_VERSION)"
+          checksum="$(pinned PIN_MISE_LINUX_X64_SHA256)"
+          mkdir -p "$RUNNER_TEMP/mise-bin"
+          curl -fsSL --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/mise-bin/mise" \
+            "https://github.com/jdx/mise/releases/download/v$version/mise-v$version-linux-x64"
+          echo "$checksum  $RUNNER_TEMP/mise-bin/mise" | sha256sum --check --strict
+          chmod 755 "$RUNNER_TEMP/mise-bin/mise"
+          export PATH="$RUNNER_TEMP/mise-bin:$PATH"
+          mise trust --yes .mise.toml
+          mise install --locked actionlint zizmor ruff rumdl npm:pyright
+          {
+            echo "$RUNNER_TEMP/mise-bin"
+            echo "$HOME/.local/share/mise/shims"
+          } >> "$GITHUB_PATH"
+
+      # Checks workflow syntax, expressions and, through the runner's shellcheck, every run script.
+      - name: actionlint
+        if: ${{ !cancelled() && steps.install-tools.outcome == 'success' }}
+        run: actionlint -color
 
       # Checks the workflows and dependabot.yml for security mistakes: unpinned actions and images,
       # broad or unexplained permissions, script injection, kept credentials, cache poisoning,
@@ -126,32 +135,47 @@ jobs:
       # a pinned commit that isn't in its action's repository, an action with a known
       # vulnerability, and a version comment that doesn't match its commit.
       - name: zizmor
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.install-tools.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: zizmor --persona=auditor --format=github .github
 
-      # The Python in scripts/, by the rules in ruff.toml: lint, then format. Both run, so one run
-      # reports both.
+      # The Python in scripts/, by the organization's shared rules (ruff.toml extends
+      # ruff-shared.toml): lint, then format. Both run, so one run reports both.
       - name: Ruff
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.install-tools.outcome == 'success' }}
         run: |
           status=0
           ruff check --output-format=github . || status=1
           ruff format --check --diff . || status=1
           exit "$status"
 
-      # The Markdown, by the rules in .rumdl.toml.
+      # The Python's types, by pyrightconfig.json, which extends the shared pyright-shared.json.
+      - name: pyright
+        if: ${{ !cancelled() && steps.install-tools.outcome == 'success' }}
+        run: pyright
+
+      # The Markdown, by the shared rules in .rumdl.toml.
       - name: Markdown lint
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.install-tools.outcome == 'success' }}
         run: rumdl check --no-cache --output-format=github .
 
-      # Checks the shell scripts in scripts/ with the runner's ShellCheck, the same one actionlint
+      # Checks every tracked shell script with the runner's ShellCheck, the same one actionlint
       # uses for the workflows' run scripts. It follows `source`, so a script is checked with what
       # the file it sources defines.
       - name: ShellCheck
         if: ${{ !cancelled() }}
-        run: shellcheck --external-sources scripts/*.sh
+        run: git ls-files -z -- '*.sh' | xargs -0 shellcheck --external-sources --
+
+      # The shell scripts' layout, by shfmt and the shared .editorconfig (scripts/lint.sh).
+      - name: Shell format
+        if: ${{ !cancelled() }}
+        run: scripts/lint.sh --shfmt-only
+
+      # The shared Swift style fixer's own cases (scripts/fix-swift-style.py).
+      - name: Swift style fix cases
+        if: ${{ !cancelled() }}
+        run: python3 -I scripts/fix-swift-style.py --self-check
 
       # The checks before the Swift build in scripts/test-linux.sh: they need bash, git, perl,
       # python3 and procps, which the runner has, so nothing is installed. PRIVATE_NAMES is a repo
@@ -176,21 +200,24 @@ jobs:
       # The shared Swift style rules, checked by swift-format and SwiftLint (scripts/lint.sh), as
       # in the cloud while working. swift-format runs in the Swift image the Linux checks pin, whose
       # `swift format` is the version .mise.toml expects. SwiftLint runs on the runner host, at
-      # the version scripts/bootstrap.sh installs from .mise.toml with its sha256 checked: the
+      # the version .mise.toml pins, installed by scripts/lint-tools.sh with its sha256 checked: the
       # Linux SwiftLint needs libxml2.so.2, which the image doesn't ship, and reads the syntax
       # its custom rules need through the host toolchain's SourceKit. The image mounts the
-      # checkout read-only, so nothing it runs can change what the host runs next.
+      # checkout read-only, so nothing it runs can change what the host runs next. Both parts run,
+      # so one run reports both.
       - name: Lint
         if: ${{ !cancelled() }}
         env:
           IMAGE: swift:6.4.3@sha256:e0f67c4120502628d4ced5058df25d334332e21501ae1a0797fd0c0a96486e79
         run: |
+          status=0
           docker run --rm --volume "$PWD:/package:ro" --workdir /package "$IMAGE" \
-            scripts/lint.sh --swift-format-only
-          scripts/bootstrap.sh
-          scripts/lint.sh --swiftlint-only
+            scripts/lint.sh --swift-format-only || status=1
+          scripts/lint.sh --swiftlint-only || status=1
+          exit "$status"
 
-      # Which legs the run needs. The skip rules live only in scripts/ci-legs.py's docstring. It
+      # Which legs the run needs, by the rules in .github/ci-legs.toml, their one home; the shared
+      # engine, scripts/ci-legs.py, says in its docstring how a leg is skipped. It
       # reads earlier check runs and a merge group's pull request with the token, hence checks:
       # read and pull-requests: read. On a push to main it names every leg.
       - name: Check the leg rules
