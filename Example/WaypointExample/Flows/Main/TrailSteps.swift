@@ -41,18 +41,31 @@ enum TrailSteps {
 // Conformances:
 // - `TrailStep`, so the trail names the screen as the journey does.
 extension ProductRoute: TrailStep { }
+
 extension CollectionRoute: TrailStep { }
+
 extension ShopCartRoute: TrailStep { }
+
 extension FilterRoute: TrailStep { }
+
 extension SavedRoute: TrailStep { }
+
 extension WishlistRoute: TrailStep { }
+
 extension CheckoutRoute: TrailStep { }
+
 extension AddAddressRoute: TrailStep { }
+
 extension OrderPlacedRoute: TrailStep { }
+
 extension AccountRoute: TrailStep { }
+
 extension CreateAccountRoute: TrailStep { }
+
 extension TermsRoute: TrailStep { }
+
 extension SignedInRoute: TrailStep { }
+
 extension SheetDemoRoute: TrailStep { }
 
 // Conformances:
