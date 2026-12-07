@@ -38,7 +38,7 @@ if [ ! -d "$app_dir" ]; then
     exit 2
 fi
 
-python3 - "$app_dir" "$root/Sources" <<'PYTHON'
+python3 - "$app_dir" "$root/Sources" << 'PYTHON'
 import collections
 import os
 import re

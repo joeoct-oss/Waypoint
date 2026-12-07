@@ -43,7 +43,7 @@ fi
 
 for path in "${GENERATED[@]}"; do
     [[ -e "$path" ]] || continue
-    if git ls-files --error-unmatch "$path" >/dev/null 2>&1; then
+    if git ls-files --error-unmatch "$path" > /dev/null 2>&1; then
         echo "error: $path is committed; only Tuist's generated project may be moved aside" >&2
         exit 1
     fi

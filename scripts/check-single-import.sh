@@ -25,12 +25,12 @@ failed=0
 
 # Swift files: both imports anywhere in one file, or the core next to a UI framework.
 while IFS= read -r -d '' file; do
-    if grep -qE "${import_pattern}Waypoint([[:space:]]|$)" "$file" \
-        && grep -qE "${import_pattern}WaypointCore([[:space:]]|$)" "$file"; then
+    if grep -qE "${import_pattern}Waypoint([[:space:]]|$)" "$file" &&
+        grep -qE "${import_pattern}WaypointCore([[:space:]]|$)" "$file"; then
         echo "$file: imports both Waypoint and WaypointCore; import Waypoint only" >&2
         failed=1
-    elif grep -qE "${import_pattern}WaypointCore([[:space:]]|$)" "$file" \
-        && grep -qE "${import_pattern}(SwiftUI|UIKit)([[:space:]]|$)" "$file"; then
+    elif grep -qE "${import_pattern}WaypointCore([[:space:]]|$)" "$file" &&
+        grep -qE "${import_pattern}(SwiftUI|UIKit)([[:space:]]|$)" "$file"; then
         echo "$file: draws but imports WaypointCore; import Waypoint instead" >&2
         failed=1
     fi
@@ -40,7 +40,7 @@ done < <(find Example -name '*.swift' -not -path '*/Derived/*' -print0)
 markdown_files=()
 while IFS= read -r -d '' file; do
     markdown_files+=("$file")
-done < <(find README.md Example/README.md Sources docs -name '*.md' -print0 2>/dev/null)
+done < <(find README.md Example/README.md Sources docs -name '*.md' -print0 2> /dev/null)
 
 for file in "${markdown_files[@]}"; do
     awk -v file="$file" '

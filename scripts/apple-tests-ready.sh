@@ -22,7 +22,7 @@
 
 set -euo pipefail
 
-if [[ $# -lt 3 || $# -gt 4 || ( $# -eq 4 && "$4" != "--label-added" ) ]]; then
+if [[ $# -lt 3 || $# -gt 4 || ($# -eq 4 && "$4" != "--label-added") ]]; then
     echo "usage: scripts/apple-tests-ready.sh <owner/repo> <pull request number> <head commit> [--label-added]" >&2
     exit 2
 fi
@@ -40,7 +40,7 @@ gates=("SonarQube Cloud quality gate" "Linux checks / Linux build and tests" "Bu
 answer() {
     echo "$2"
     if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
-        echo "ready=$1" >>"$GITHUB_OUTPUT"
+        echo "ready=$1" >> "$GITHUB_OUTPUT"
     fi
     exit 0
 }
@@ -73,7 +73,7 @@ approved=$(gh api --paginate "repos/$repo/pulls/$number/reviews" --jq '.[]
 labels=$(gh api --paginate "repos/$repo/issues/$number/labels" --jq '.[].name')
 if [[ -n "$approved" ]]; then
     why="$approved approved $head"
-elif grep -qx "$label" <<<"$labels"; then
+elif grep -qx "$label" <<< "$labels"; then
     why="the pull request has the $label label"
 else
     answer false "Not yet: $head has no approval and no $label label."
@@ -88,11 +88,11 @@ fi
 apple=$(gh api --paginate -X GET "repos/$repo/commits/$head/check-runs" -f filter=latest \
     --jq '.check_runs[] | select(.name | startswith("Apple platform checks / "))
         | [.name, .status, .conclusion // ""] | @tsv')
-if awk -F'\t' 'NF >= 2 && $2 != "completed" { found = 1 } END { exit !found }' <<<"$apple"; then
+if awk -F'\t' 'NF >= 2 && $2 != "completed" { found = 1 } END { exit !found }' <<< "$apple"; then
     answer false "Already running: the Apple tests of $head are still going, so this starts nothing."
 fi
 if awk -F'\t' '$1 == "Apple platform checks / Apple builds and tests" && $3 == "success" { found = 1 }
-    END { exit !found }' <<<"$apple"; then
+    END { exit !found }' <<< "$apple"; then
     answer false "Already passed: the Apple tests of $head passed, so this starts nothing."
 fi
 answer true "Ready: the code checks passed and $why."

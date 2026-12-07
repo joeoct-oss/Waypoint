@@ -75,8 +75,8 @@ fi
 # A Mac test run uses this clone while it holds the run lock (scripts/test-mac.sh); a batch
 # built under it would change the commit the run tests.
 RUN_LOCK="${WAYPOINT_RUN_LOCK:-/tmp/waypoint-test-mac.lock}"
-holder=$(readlink "$RUN_LOCK" 2>/dev/null || true)
-if [[ -n "$holder" ]] && ps -p "$holder" -o command= 2>/dev/null | grep -q "test-mac.sh"; then
+holder=$(readlink "$RUN_LOCK" 2> /dev/null || true)
+if [[ -n "$holder" ]] && ps -p "$holder" -o command= 2> /dev/null | grep -q "test-mac.sh"; then
     echo "error: a Mac test run (pid $holder) holds the run lock; build the batch after its teardown" >&2
     exit 1
 fi
@@ -99,8 +99,8 @@ if [[ $# -eq 1 ]] && git merge-base --is-ancestor "$REMOTE/main" "$REMOTE/$1"; t
 else
     for branch in "$@"; do
         if ! git -c user.name="Merge batch" -c user.email="merge-batch@localhost" \
-            merge -q --no-ff --no-edit "$REMOTE/$branch" >/dev/null 2>&1; then
-            git merge --abort 2>/dev/null || true
+            merge -q --no-ff --no-edit "$REMOTE/$branch" > /dev/null 2>&1; then
+            git merge --abort 2> /dev/null || true
             git checkout -q "$START"
             echo "error: $branch doesn't merge cleanly into the batch; nothing else was merged" >&2
             exit 1

@@ -32,7 +32,7 @@ trap cleanup EXIT
 STUBS="$WORK/bin"
 mkdir -p "$STUBS"
 # The stand-in notes whether Tuist's project was in the package root while it ran.
-cat >"$STUBS/xcodebuild" <<'STUB'
+cat > "$STUBS/xcodebuild" << 'STUB'
 #!/usr/bin/env bash
 if [[ -e Waypoint.xcodeproj || -e Derived ]]; then
     echo "project present" >>"$STUB_CALLS"
@@ -71,7 +71,7 @@ pass() {
 # Tuist's generated project, as Tuist leaves it after generating the example app.
 generate() {
     mkdir -p "$TREE/Waypoint.xcodeproj" "$TREE/Derived/InfoPlists"
-    echo project >"$TREE/Waypoint.xcodeproj/project.pbxproj"
+    echo project > "$TREE/Waypoint.xcodeproj/project.pbxproj"
 }
 project_back() {
     [[ -f "$TREE/Waypoint.xcodeproj/project.pbxproj" && -d "$TREE/Derived/InfoPlists" ]] &&
@@ -83,8 +83,8 @@ helper() {
 
 # 1. A pass: xcodebuild runs with the project aside, and it comes back.
 generate
-: >"$CALLS"
-if helper scripts/package-xcodebuild.sh test -scheme Waypoint-Package >/dev/null 2>&1 &&
+: > "$CALLS"
+if helper scripts/package-xcodebuild.sh test -scheme Waypoint-Package > /dev/null 2>&1 &&
     grep -qx "project aside" "$CALLS" && project_back; then
     pass "xcodebuild runs with Tuist's project aside, and it comes back after a pass"
 else
@@ -93,7 +93,7 @@ fi
 
 # 2. A failure keeps xcodebuild's status and puts the project back.
 status=0
-helper STUB_STATUS=65 scripts/package-xcodebuild.sh test >/dev/null 2>&1 || status=$?
+helper STUB_STATUS=65 scripts/package-xcodebuild.sh test > /dev/null 2>&1 || status=$?
 if [[ $status -eq 65 ]] && project_back; then
     pass "a failing xcodebuild keeps its status, and the project comes back"
 else
@@ -103,15 +103,15 @@ fi
 # 3. A stop with TERM during xcodebuild puts the project back. As `scripts/test-mac.sh` stops a
 # step, the TERM goes to the step's whole process group.
 set -m
-helper STUB_SECONDS=30 scripts/package-xcodebuild.sh test >/dev/null 2>&1 &
+helper STUB_SECONDS=30 scripts/package-xcodebuild.sh test > /dev/null 2>&1 &
 running=$!
 set +m
 for _ in $(seq 1 50); do
     [[ -e "$TREE/.build/tuist-package-project/Waypoint.xcodeproj" ]] && break
     sleep 0.1
 done
-kill -TERM -- "-$running" 2>/dev/null || true
-wait "$running" 2>/dev/null || true
+kill -TERM -- "-$running" 2> /dev/null || true
+wait "$running" 2> /dev/null || true
 for _ in $(seq 1 50); do
     project_back && break
     sleep 0.1
@@ -133,8 +133,8 @@ fi
 
 # 5. A committed Waypoint.xcodeproj is never moved, and xcodebuild doesn't run.
 git -C "$TREE" add -f Waypoint.xcodeproj
-: >"$CALLS"
-if ! helper scripts/package-xcodebuild.sh test >/dev/null 2>&1 && [[ ! -s "$CALLS" ]] &&
+: > "$CALLS"
+if ! helper scripts/package-xcodebuild.sh test > /dev/null 2>&1 && [[ ! -s "$CALLS" ]] &&
     [[ -f "$TREE/Waypoint.xcodeproj/project.pbxproj" ]]; then
     pass "a committed Waypoint.xcodeproj is never moved"
 else
@@ -143,8 +143,8 @@ fi
 
 # 6. xcodebuild gets -skipMacroValidation beside the arguments given.
 git -C "$TREE" rm -q --cached Waypoint.xcodeproj/project.pbxproj
-: >"$CALLS.args"
-if helper scripts/package-xcodebuild.sh test -scheme Waypoint-Package >/dev/null 2>&1 &&
+: > "$CALLS.args"
+if helper scripts/package-xcodebuild.sh test -scheme Waypoint-Package > /dev/null 2>&1 &&
     grep -qx -- "-skipMacroValidation" "$CALLS.args" && grep -qx -- "Waypoint-Package" "$CALLS.args"; then
     pass "xcodebuild gets -skipMacroValidation beside the arguments given"
 else
