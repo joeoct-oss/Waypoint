@@ -93,14 +93,23 @@ jobs:
       # mise.lock and pyright's npm lock hold them, with their checksums and, where a tool
       # publishes them, its GitHub release attestations. The token, read-only, lets mise read
       # those releases without GitHub's anonymous rate limit.
+      # On a pull request, mise's version and sha256 come from the base commit's .mise.toml, so a
+      # pull request can't choose the installer that runs before the audits; only a base that
+      # pins no mise yet, as when these pins first land, reads the pull request's own.
       - name: Install the lint tools
         id: install-tools
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
+          pins="$(cat .mise.toml)"
+          if [[ -n "$BASE_SHA" ]] && git show "$BASE_SHA:.mise.toml" 2>/dev/null | grep -q '^PIN_MISE_VERSION *='; then
+            pins="$(git show "$BASE_SHA:.mise.toml")"
+            echo "mise's pin comes from the base commit ${BASE_SHA:0:7}."
+          fi
           pinned() {
             local value
-            value="$(sed -n "s/^$1 *= *\"\(.*\)\"/\1/p" .mise.toml | head -n 1)"
+            value="$(sed -n "s/^$1 *= *\"\(.*\)\"/\1/p" <<<"$pins" | head -n 1)"
             if [[ -z "$value" ]]; then
               echo "::error::.mise.toml pins no $1."
               exit 1
