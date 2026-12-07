@@ -256,7 +256,7 @@ if [[ -n "${WAYPOINT_PULL_REQUEST:-}" ]]; then
     elif [[ "${GITHUB_HEAD_REF:-}" == *+* ]]; then
         echo "note: a merge batch tests several branches, so it posts no run report on pull request $WAYPOINT_PULL_REQUEST" >&2
     elif ! pr_branch=$(gh pr view "$WAYPOINT_PULL_REQUEST" --repo joeoct-oss/Waypoint \
-        --json headRefName --jq .headRefName 2>/dev/null) || [[ -z "$pr_branch" ]]; then
+        --json headRefName --jq .headRefName 2> /dev/null) || [[ -z "$pr_branch" ]]; then
         echo "note: gh couldn't say which branch pull request $WAYPOINT_PULL_REQUEST is, so this run posts no run report" >&2
     elif [[ "$pr_branch" != "${GITHUB_HEAD_REF:-}" ]]; then
         # A wrong number would post this run's report on another pull request.
@@ -279,7 +279,7 @@ esac
 # Half the performance cores, so the Mac and other simulators stay usable during a run.
 default_jobs() {
     local cores
-    cores=$(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || sysctl -n hw.physicalcpu)
+    cores=$(sysctl -n hw.perflevel0.physicalcpu 2> /dev/null || sysctl -n hw.physicalcpu)
     echo $((cores / 2 > 2 ? cores / 2 : 2))
 }
 JOBS="${WAYPOINT_JOBS:-$(default_jobs)}"
@@ -349,21 +349,21 @@ run_descendants() {
 stop_step_tools() {
     local pids
     if [[ -n "$STEP_PID" ]]; then
-        kill -TERM -- "-$STEP_PID" 2>/dev/null || true
+        kill -TERM -- "-$STEP_PID" 2> /dev/null || true
         for _ in $(seq 1 60); do
-            kill -0 -- "-$STEP_PID" 2>/dev/null || break
+            kill -0 -- "-$STEP_PID" 2> /dev/null || break
             sleep 0.5
         done
     fi
     pids=$(run_descendants)
     [[ -n "$pids" ]] || return 0
     # shellcheck disable=SC2086
-    kill -TERM $pids 2>/dev/null || true
+    kill -TERM $pids 2> /dev/null || true
     local pid alive
     for _ in $(seq 1 60); do
         alive=false
         for pid in $pids; do
-            kill -0 "$pid" 2>/dev/null && alive=true
+            kill -0 "$pid" 2> /dev/null && alive=true
         done
         $alive || return 0
         sleep 0.5
@@ -381,7 +381,7 @@ report_slowest_tests() {
         [[ -d "$bundle" ]] || continue
         echo
         echo "$(basename "$bundle" .xcresult):"
-        xcrun xcresulttool get test-results tests --path "$bundle" 2>/dev/null |
+        xcrun xcresulttool get test-results tests --path "$bundle" 2> /dev/null |
             scripts/slowest-tests.py "$SLOWEST_TEST_COUNT" || echo "note: no test times in $bundle"
     done
 }
@@ -390,9 +390,9 @@ report_slowest_tests() {
 # report: it never fails the run, and prints nothing where the tools don't exist.
 report_memory() {
     local label="$1" swap free_mb
-    swap=$(sysctl -n vm.swapusage 2>/dev/null || true)
+    swap=$(sysctl -n vm.swapusage 2> /dev/null || true)
     # vm_stat counts pages and names the page size in its first line.
-    free_mb=$(vm_stat 2>/dev/null | awk '
+    free_mb=$(vm_stat 2> /dev/null | awk '
         NR == 1 { for (i = 1; i <= NF; i++) if ($i == "of") size = $(i + 1) }
         /Pages free/ { gsub(/\./, "", $3); if (size) print int($3 * size / 1048576) }' || true)
     echo "Memory $label: ${free_mb:+$free_mb MB free, }swap ${swap:-unknown}"
@@ -414,16 +414,16 @@ CLONES_RECORDED=false
 clones() {
     [[ -d "$TEST_DEVICES" ]] || return 0
     local listing
-    listing=$(xcrun simctl --set "$TEST_DEVICES" list devices -j 2>/dev/null) || return 1
+    listing=$(xcrun simctl --set "$TEST_DEVICES" list devices -j 2> /dev/null) || return 1
     /usr/bin/python3 -c 'import json,sys
 for r in json.load(sys.stdin)["devices"].values():
     for x in r:
-        if x["name"].startswith("Clone "): print(x["udid"], x["state"])' <<<"$listing" 2>/dev/null
+        if x["name"].startswith("Clone "): print(x["udid"], x["state"])' <<< "$listing" 2> /dev/null
 }
 record_clones() {
     local listing
     if listing=$(clones); then
-        CLONES_AT_START=$(cut -d' ' -f1 <<<"$listing")
+        CLONES_AT_START=$(cut -d' ' -f1 <<< "$listing")
         CLONES_RECORDED=true
     else
         echo "warning: couldn't list Xcode's simulator copies; this run removes none" >&2
@@ -435,14 +435,14 @@ remove_own_clones() {
     listing=$(clones) || return 0
     while read -r udid state; do
         [[ -n "$udid" ]] || continue
-        grep -qx "$udid" <<<"$CLONES_AT_START" && continue
+        grep -qx "$udid" <<< "$CLONES_AT_START" && continue
         if [[ "$state" != Shutdown ]]; then
             echo "Leaving simulator copy $udid alone: it is $state, so another test run may be using it"
             continue
         fi
         echo "Removing simulator copy $udid, made by this run"
-        xcrun simctl --set "$TEST_DEVICES" delete "$udid" >/dev/null 2>&1 || true
-    done <<<"$listing"
+        xcrun simctl --set "$TEST_DEVICES" delete "$udid" > /dev/null 2>&1 || true
+    done <<< "$listing"
 }
 
 # Xcode copies the project simulator for every worker, so the larger its data, the longer each copy
@@ -451,7 +451,7 @@ remove_own_clones() {
 SIMULATOR_DATA_WARN_GB=5
 report_simulator_size() {
     local udid="$1" name="$2" kb
-    kb=$(du -sk "$HOME/Library/Developer/CoreSimulator/Devices/$udid/data" 2>/dev/null | cut -f1 || true)
+    kb=$(du -sk "$HOME/Library/Developer/CoreSimulator/Devices/$udid/data" 2> /dev/null | cut -f1 || true)
     [[ -n "$kb" ]] || return 0
     if [[ $((kb / 1048576)) -ge $SIMULATOR_DATA_WARN_GB ]]; then
         echo "warning: $name holds $((kb / 1048576)) GB of data, so each simulator copy is slow to make; erase it with \`xcrun simctl erase $name\` when no run uses it" >&2
@@ -468,7 +468,7 @@ finish() {
         scripts/package-xcodebuild.sh --restore || true
     fi
     for udid in ${BOOTED_UDIDS[@]+"${BOOTED_UDIDS[@]}"}; do
-        xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
+        xcrun simctl shutdown "$udid" > /dev/null 2>&1 || true
     done
     if $OWNS_RUN_LOCK; then
         remove_own_clones
@@ -499,7 +499,7 @@ finish() {
         echo "Mac tests failed ($TIER)." >&2
     fi
     # The run lock goes last, once the simulators are shut down and their locks are gone.
-    if $OWNS_RUN_LOCK && [[ "$(readlink "$RUN_LOCK" 2>/dev/null)" == "$$" ]]; then
+    if $OWNS_RUN_LOCK && [[ "$(readlink "$RUN_LOCK" 2> /dev/null)" == "$$" ]]; then
         rm -f "$RUN_LOCK" "$RUN_LOCK.info"
     fi
 }
@@ -516,20 +516,20 @@ trap 'stop_run INT 130' INT
 
 # Whether `pid` is a running test-mac.sh, so a lock pointing at it is a live run's.
 is_test_run() {
-    [[ -n "$1" ]] && ps -p "$1" -o command= 2>/dev/null | grep -q "test-mac.sh"
+    [[ -n "$1" ]] && ps -p "$1" -o command= 2> /dev/null | grep -q "test-mac.sh"
 }
 
 # Takes the run lock, a symbolic link to this run's pid, so only one Mac run goes at a time in
 # any clone. Stops when another run holds it, and clears a lock whose run has ended.
 take_run_lock() {
-    if ! ln -s "$$" "$RUN_LOCK" 2>/dev/null; then
+    if ! ln -s "$$" "$RUN_LOCK" 2> /dev/null; then
         # The link is read once: the pid checked is the pid a clear compares with.
         local holder
-        holder=$(readlink "$RUN_LOCK" 2>/dev/null || true)
+        holder=$(readlink "$RUN_LOCK" 2> /dev/null || true)
         if is_test_run "$holder"; then
             local started info minutes
-            info=$(sed -n 2p "$RUN_LOCK.info" 2>/dev/null || true)
-            started=$(sed -n 1p "$RUN_LOCK.info" 2>/dev/null || true)
+            info=$(sed -n 2p "$RUN_LOCK.info" 2> /dev/null || true)
+            started=$(sed -n 1p "$RUN_LOCK.info" 2> /dev/null || true)
             echo "error: another Mac test run holds the run lock (pid $holder${info:+, $info})" >&2
             if [[ "$started" =~ ^[0-9]+$ ]]; then
                 minutes=$((($(date +%s) - started) / 60))
@@ -548,11 +548,11 @@ take_run_lock() {
         # link only lands on an empty path. A clearing lock left by a stopped run goes after a
         # minute.
         local clearing="$RUN_LOCK.clearing"
-        if [[ -n "$(find "$clearing" -maxdepth 0 -mmin +1 2>/dev/null)" ]]; then
-            rmdir "$clearing" 2>/dev/null || true
+        if [[ -n "$(find "$clearing" -maxdepth 0 -mmin +1 2> /dev/null)" ]]; then
+            rmdir "$clearing" 2> /dev/null || true
         fi
-        if mkdir "$clearing" 2>/dev/null; then
-            if [[ "$(readlink "$RUN_LOCK" 2>/dev/null)" == "$stale" ]]; then
+        if mkdir "$clearing" 2> /dev/null; then
+            if [[ "$(readlink "$RUN_LOCK" 2> /dev/null)" == "$stale" ]]; then
                 rm -f "$RUN_LOCK" "$RUN_LOCK.info"
                 echo "note: cleared a run lock left by a run that has ended (pid ${stale:-unknown})" >&2
             fi
@@ -562,7 +562,7 @@ take_run_lock() {
             echo "  try again in two minutes" >&2
             exit 1
         fi
-        if ! ln -s "$$" "$RUN_LOCK" 2>/dev/null; then
+        if ! ln -s "$$" "$RUN_LOCK" 2> /dev/null; then
             echo "error: another Mac test run took the run lock just now; wait for it" >&2
             exit 1
         fi
@@ -570,8 +570,8 @@ take_run_lock() {
     OWNS_RUN_LOCK=true
     {
         date +%s
-        echo "$TIER, commit $(git rev-parse --short HEAD 2>/dev/null || echo unknown), started $(date '+%Y-%m-%d %H:%M'), in $(pwd), stop after $STOP_AFTER_MINUTES min"
-    } >"$RUN_LOCK.info"
+        echo "$TIER, commit $(git rev-parse --short HEAD 2> /dev/null || echo unknown), started $(date '+%Y-%m-%d %H:%M'), in $(pwd), stop after $STOP_AFTER_MINUTES min"
+    } > "$RUN_LOCK.info"
 }
 if ! $PLAN_ONLY; then
     take_run_lock
@@ -591,7 +591,7 @@ step() {
     # Each step runs in a process group of its own, so stopping the run stops everything the
     # step started, a script's own tools included (`stop_step_tools`).
     set -m
-    "$@" </dev/null &
+    "$@" < /dev/null &
     STEP_PID=$!
     set +m
     wait "$STEP_PID" || status=$?
@@ -615,7 +615,7 @@ CHANGED_UI=true
 CHANGED_OUTSIDE_TEST_HASHES=true
 detect_changes() {
     local merge_base files
-    if ! merge_base=$(git merge-base HEAD "$BASE_REF" 2>/dev/null); then
+    if ! merge_base=$(git merge-base HEAD "$BASE_REF" 2> /dev/null); then
         echo "note: $BASE_REF not found, so every part runs and selective testing is off" >&2
         return
     fi
@@ -651,7 +651,7 @@ detect_changes() {
             Sources/* | Tests/* | Example/*) ;;
             *) CHANGED_OUTSIDE_TEST_HASHES=true ;;
         esac
-    done <<<"$files"
+    done <<< "$files"
 }
 
 # Prints the UDID of the named simulator, or nothing when it doesn't exist.
@@ -695,17 +695,17 @@ print(max(phones, key=rank)["identifier"] if phones else "")' "$runtime")
 claim_simulator() {
     local name="$1" udid="$2"
     local lock="${TMPDIR:-/tmp}/waypoint-test-$name.lock"
-    if ! mkdir "$lock" 2>/dev/null; then
+    if ! mkdir "$lock" 2> /dev/null; then
         local holder
-        holder=$(cat "$lock/pid" 2>/dev/null || true)
-        if [[ -n "$holder" ]] && kill -0 "$holder" 2>/dev/null; then
+        holder=$(cat "$lock/pid" 2> /dev/null || true)
+        if [[ -n "$holder" ]] && kill -0 "$holder" 2> /dev/null; then
             echo "error: another test run (pid $holder) is using $name; wait for it or set WAYPOINT_SIMULATOR" >&2
             exit 1
         fi
         rm -rf "$lock"
         mkdir "$lock"
     fi
-    echo $$ >"$lock/pid"
+    echo $$ > "$lock/pid"
     LOCK_DIRS+=("$lock")
     local state
     state=$(xcrun simctl list devices -j |
@@ -717,7 +717,7 @@ claim_simulator() {
 
 # Runs Tuist through mise when mise pins it, and the installed Tuist otherwise.
 tuist_cmd() {
-    if command -v mise >/dev/null && [[ -f .mise.toml ]]; then
+    if command -v mise > /dev/null && [[ -f .mise.toml ]]; then
         mise exec -- tuist "$@"
     else
         tuist "$@"
@@ -883,15 +883,15 @@ judged_example_tests_on() {
         return "$status"
     fi
     results=$(mktemp "${TMPDIR:-/tmp}/waypoint-test-results.XXXXXX")
-    if ! xcrun xcresulttool get test-results tests --path "$bundle" >"$results" 2>/dev/null; then
+    if ! xcrun xcresulttool get test-results tests --path "$bundle" > "$results" 2> /dev/null; then
         rm -f "$results"
         echo "note: no test results in $bundle to judge; the step's own status stands"
         return "$status"
     fi
     # A build error the bundle records is a failure outside the tests, so the tests can't excuse it.
-    other_errors=$(xcrun xcresulttool get build-results --path "$bundle" 2>/dev/null |
+    other_errors=$(xcrun xcresulttool get build-results --path "$bundle" 2> /dev/null |
         /usr/bin/python3 -c 'import json,sys; print(int(json.load(sys.stdin).get("errorCount", 0)))' \
-            2>/dev/null || true)
+            2> /dev/null || true)
     [[ "$other_errors" =~ ^[0-9]+$ ]] || other_errors=0
     # `--only` is how a person looks at one test, so the quarantine never excuses it there.
     quarantine=()
@@ -900,7 +900,7 @@ judged_example_tests_on() {
     fi
     scripts/flaky-tests.py --step-status "$status" --other-errors "$other_errors" \
         ${quarantine[@]+"${quarantine[@]}"} \
-        --out "$RESULTS_DIR/$3-flaky.json" <"$results" || status_after=$?
+        --out "$RESULTS_DIR/$3-flaky.json" < "$results" || status_after=$?
     rm -f "$results"
     return "$status_after"
 }
@@ -916,7 +916,7 @@ stress_carries_on() {
     if [[ "$TIER" != stress || $status -eq 0 ]]; then
         return "$status"
     fi
-    echo "$4 (status $status)" >>"$STRESS_FAILED_STEPS"
+    echo "$4 (status $status)" >> "$STRESS_FAILED_STEPS"
     echo "note: $4 failed (status $status); a stress run carries on to the quarantined tests"
 }
 stress_failed_steps() {
@@ -986,14 +986,14 @@ esac
 # that finds no record, trusts neither cache until a clean run passes with these tools.
 TOOLCHAIN_RECORD="${WAYPOINT_TOOLCHAIN_RECORD:-}"
 if [[ -z "$TOOLCHAIN_RECORD" ]]; then
-    git_folder=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || echo "$PWD/.build")
+    git_folder=$(git rev-parse --path-format=absolute --git-common-dir 2> /dev/null || echo "$PWD/.build")
     TOOLCHAIN_RECORD="$git_folder/waypoint-clean-run-toolchain"
 fi
 toolchain_fingerprint() {
-    echo "xcode: $(xcodebuild -version 2>/dev/null | tr '\n' ' ' || true)"
-    echo "tuist: $(tuist_cmd version 2>/dev/null | tail -1 || true)"
-    echo "macos: $(sw_vers -buildVersion 2>/dev/null || true)"
-    echo "runtimes: $(xcrun simctl list runtimes available 2>/dev/null | grep -i ios | tr '\n' ' ' || true)"
+    echo "xcode: $(xcodebuild -version 2> /dev/null | tr '\n' ' ' || true)"
+    echo "tuist: $(tuist_cmd version 2> /dev/null | tail -1 || true)"
+    echo "macos: $(sw_vers -buildVersion 2> /dev/null || true)"
+    echo "runtimes: $(xcrun simctl list runtimes available 2> /dev/null | grep -i ios | tr '\n' ' ' || true)"
 }
 TOOLCHAIN=$(toolchain_fingerprint)
 if [[ ! -f "$TOOLCHAIN_RECORD" ]]; then
@@ -1037,7 +1037,7 @@ if [[ "${WAYPOINT_TUIST_OFFLINE:-0}" == 1 || "$TIER" == release || "$TIER" == st
 else
     BINARY_CACHE=on
 fi
-if [[ "${WAYPOINT_TUIST_OFFLINE:-0}" != 1 && -z "$ONLY_TEST" && ( "$TIER" == full || "$TIER" == coverage ) ]]; then
+if [[ "${WAYPOINT_TUIST_OFFLINE:-0}" != 1 && -z "$ONLY_TEST" && ("$TIER" == full || "$TIER" == coverage) ]]; then
     WARM_BINARY_CACHE=true
 else
     WARM_BINARY_CACHE=false
@@ -1142,10 +1142,10 @@ stress_repeat_on() {
         example_tests_on "$udid" "$simulator" "$bundle_name" --test-targets "$test" || status=$?
     results=$(mktemp "${TMPDIR:-/tmp}/waypoint-test-results.XXXXXX")
     if [[ -d "$bundle" ]]; then
-        xcrun xcresulttool get test-results tests --path "$bundle" >"$results" 2>/dev/null || true
+        xcrun xcresulttool get test-results tests --path "$bundle" > "$results" 2> /dev/null || true
     fi
     scripts/flaky-tests.py --stress "$test" --repeats "$STRESS_REPEATS" --step-status "$status" \
-        --results-dir "$RESULTS_DIR" --out "$RESULTS_DIR/$bundle_name-stress.json" <"$results" || true
+        --results-dir "$RESULTS_DIR" --out "$RESULTS_DIR/$bundle_name-stress.json" < "$results" || true
     rm -f "$results"
 }
 if [[ ${#STRESS_TESTS[@]} -gt 0 ]]; then
@@ -1234,7 +1234,7 @@ fi
 # records nothing.
 if $RUN_UI && [[ -z "$ONLY_TEST" && "$SELECTIVE_TESTING" != on && "$BINARY_CACHE" == off ]]; then
     # A failed write only warns: the next run then finds the old record and stays clean.
-    if printf '%s\n' "$TOOLCHAIN" >"$TOOLCHAIN_RECORD.new" && mv "$TOOLCHAIN_RECORD.new" "$TOOLCHAIN_RECORD"; then
+    if printf '%s\n' "$TOOLCHAIN" > "$TOOLCHAIN_RECORD.new" && mv "$TOOLCHAIN_RECORD.new" "$TOOLCHAIN_RECORD"; then
         echo "recorded this run's tools as the last green clean run's ($TOOLCHAIN_RECORD)"
     else
         echo "warning: couldn't record this run's tools; the next run trusts no cache" >&2

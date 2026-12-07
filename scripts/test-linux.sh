@@ -26,8 +26,14 @@ cd "$(dirname "$0")/.."
 
 part=all
 case "${1:-}" in
-    --checks-only) part=checks; shift ;;
-    --swift-only) part=swift; shift ;;
+    --checks-only)
+        part=checks
+        shift
+        ;;
+    --swift-only)
+        part=swift
+        shift
+        ;;
 esac
 
 if [ "$part" != swift ]; then

@@ -29,7 +29,7 @@ WRANGLER=(npx --yes wrangler@4.161.0)
 
 # Prints the Keychain item named by the first argument, or fails with a hint.
 keychain_value() {
-    if ! security find-generic-password -a "$USER" -s "$1" -w 2>/dev/null; then
+    if ! security find-generic-password -a "$USER" -s "$1" -w 2> /dev/null; then
         echo "error: Keychain item $1 not found." >&2
         echo "Add it with: security add-generic-password -a \"\$USER\" -s $1 -w" >&2
         exit 1

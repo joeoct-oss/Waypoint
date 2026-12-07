@@ -28,9 +28,9 @@ if [[ -z "$pinned" ]]; then
 fi
 
 if [[ -n "${WAYPOINT_TUIST_TAGS_FILE:-}" ]]; then
-    tags=$(cat "$WAYPOINT_TUIST_TAGS_FILE" 2>/dev/null || true)
+    tags=$(cat "$WAYPOINT_TUIST_TAGS_FILE" 2> /dev/null || true)
 else
-    tags=$(git ls-remote --tags --refs https://github.com/tuist/tuist 2>/dev/null |
+    tags=$(git ls-remote --tags --refs https://github.com/tuist/tuist 2> /dev/null |
         sed 's#.*refs/tags/##' || true)
 fi
 latest=$(printf '%s\n' "$tags" | sed 's/^v//' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)

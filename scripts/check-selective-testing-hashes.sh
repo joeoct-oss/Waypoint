@@ -166,7 +166,7 @@ cache_keys_moved_by() {
 }
 
 tuist_cmd() {
-    if command -v mise >/dev/null && [[ -f .mise.toml ]]; then
+    if command -v mise > /dev/null && [[ -f .mise.toml ]]; then
         mise exec -- tuist "$@"
     else
         tuist "$@"
@@ -200,7 +200,7 @@ hashes() {
         return 1
     }
     for target in "${HASHED_TARGETS[@]}"; do
-        hash=$(grep -w -- "$target" <<<"$out" | grep -oE '[0-9a-f]{16,}' | head -1 || true)
+        hash=$(grep -w -- "$target" <<< "$out" | grep -oE '[0-9a-f]{16,}' | head -1 || true)
         if [[ -z "$hash" ]]; then
             echo "error: tuist hash selective-testing lists no hash for $target" >&2
             echo "$out" >&2
@@ -221,13 +221,13 @@ cache_keys() {
         # One line per target, the name first and then its key, such as `Waypoint - 6c2dc13f…`.
         # The name must be the line's whole first word, so `Waypoint` never matches
         # `WaypointCore`, `Waypoint-Package` or a path, and exactly one line may match.
-        lines=$(grep -E "^[[:space:]*•-]*${module}[[:space:]]*[:-]?[[:space:]]+[0-9a-f]{16,}" <<<"$out" || true)
-        if [[ -z "$lines" || $(wc -l <<<"$lines") -ne 1 ]]; then
+        lines=$(grep -E "^[[:space:]*•-]*${module}[[:space:]]*[:-]?[[:space:]]+[0-9a-f]{16,}" <<< "$out" || true)
+        if [[ -z "$lines" || $(wc -l <<< "$lines") -ne 1 ]]; then
             echo "error: tuist hash cache lists ${lines:+more than one key}${lines:-no key} for $module" >&2
             echo "$out" >&2
             return 1
         fi
-        key=$(grep -oE '[0-9a-f]{16,}' <<<"$lines" | head -1)
+        key=$(grep -oE '[0-9a-f]{16,}' <<< "$lines" | head -1)
         echo "$module $key"
     done
 }
@@ -241,7 +241,7 @@ pass() {
     echo "ok: $1"
 }
 
-tuist_cmd install --path "$TREE/Example" >/dev/null
+tuist_cmd install --path "$TREE/Example" > /dev/null
 BASE=$(hashes)
 BASE_KEYS=$(cache_keys)
 
@@ -249,7 +249,7 @@ BASE_KEYS=$(cache_keys)
 hashes_after_edit() {
     local file="$TREE/$1" line="$2" saved="$WORK/saved"
     cp "$file" "$saved"
-    echo "$line" >>"$file"
+    echo "$line" >> "$file"
     local result status=0
     result=$(hashes && cache_keys) || status=$?
     cp "$saved" "$file"
@@ -263,7 +263,7 @@ check_edit() {
     hashed=" $(hashes_moved_by "$part") "
     for target in "${HASHED_TARGETS[@]}"; do
         changed=false
-        if [[ "$(grep "^$target " <<<"$BASE")" != "$(grep "^$target " <<<"$after")" ]]; then
+        if [[ "$(grep "^$target " <<< "$BASE")" != "$(grep "^$target " <<< "$after")" ]]; then
             changed=true
         fi
         if [[ "$hashed" == *" $target "* ]]; then
@@ -281,7 +281,7 @@ check_edit() {
     moved=" $(cache_keys_moved_by "$part") "
     for module in "${CACHED_MODULES[@]}"; do
         changed=false
-        if [[ "$(grep "^$module " <<<"$BASE_KEYS")" != "$(grep "^$module " <<<"$after")" ]]; then
+        if [[ "$(grep "^$module " <<< "$BASE_KEYS")" != "$(grep "^$module " <<< "$after")" ]]; then
             changed=true
         fi
         if [[ "$moved" == *" $module "* ]]; then
@@ -317,7 +317,7 @@ done
 # A new file counts as much as an edit: Tuist reads the source folders again, so a file the
 # manifests' globs pick up moves the same hashes and keys as an edit in that folder.
 NEW_FILE="Example/WaypointExample/Flows/Cart/SelectiveTestingProbe.swift"
-echo "// selective testing probe" >"$TREE/$NEW_FILE"
+echo "// selective testing probe" > "$TREE/$NEW_FILE"
 after=$(hashes && cache_keys)
 rm "$TREE/$NEW_FILE"
 check_edit Example/WaypointExample/Flows/Cart "a new file" "$after"

@@ -37,7 +37,7 @@ cd "$(dirname "$0")/.."
 # The lock and the script use these; without `ps` a live lock would look stale.
 missing=()
 for tool in ps pgrep pkill /usr/bin/python3; do
-    command -v "$tool" >/dev/null || missing+=("$tool")
+    command -v "$tool" > /dev/null || missing+=("$tool")
 done
 if [[ ${#missing[@]} -gt 0 ]]; then
     echo "error: the run lock check needs ${missing[*]} (on Linux: the procps and python3 packages)" >&2
@@ -55,11 +55,11 @@ export WAYPOINT_TOOLCHAIN_RECORD="$WORK/toolchain"
 STUBS="$WORK/bin"
 mkdir -p "$STUBS"
 CALLS="$WORK/calls"
-: >"$CALLS"
+: > "$CALLS"
 
 # Stand-ins for the tools the script calls. `tuist test`, which runs the example app's tests,
 # sleeps STUB_SECONDS and exits STUB_STATUS.
-cat >"$STUBS/xcrun" <<'EOF'
+cat > "$STUBS/xcrun" << 'EOF'
 #!/usr/bin/env bash
 echo "xcrun $*" >>"$STUB_CALLS"
 # Xcode's own device set lists the copies in STUB_CLONES, a file the stand-in tuist may change.
@@ -90,7 +90,7 @@ if [[ "$*" == *"list devices"* ]]; then
     echo '{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-27-2":[{"name":"waypoint-01","udid":"STUB-UDID","state":"Shutdown"}]}}'
 fi
 EOF
-cat >"$STUBS/xcodebuild" <<'EOF'
+cat > "$STUBS/xcodebuild" << 'EOF'
 #!/usr/bin/env bash
 # The tools a run records answer at once, whatever the case's status and wait.
 if [[ "$*" == -version ]]; then
@@ -104,11 +104,11 @@ echo "xcodebuild $*" >>"$STUB_CALLS"
 "$(dirname "$0")/stub-grandchild" "${STUB_SECONDS:-0}"
 exit "${STUB_STATUS:-0}"
 EOF
-cat >"$STUBS/stub-grandchild" <<'EOF'
+cat > "$STUBS/stub-grandchild" << 'EOF'
 #!/usr/bin/env bash
 sleep "$1"
 EOF
-cat >"$STUBS/tuist" <<'EOF'
+cat > "$STUBS/tuist" << 'EOF'
 #!/usr/bin/env bash
 if [[ "$*" == version ]]; then
     echo "4.218.5"
@@ -135,7 +135,7 @@ fi
 EOF
 # The script runs Tuist through mise where mise is installed; the stand-in runs what follows `--`,
 # so the stand-in tuist runs, never the real one.
-cat >"$STUBS/mise" <<'EOF'
+cat > "$STUBS/mise" << 'EOF'
 #!/usr/bin/env bash
 while [[ $# -gt 0 && "$1" != "--" ]]; do
     shift
@@ -144,18 +144,18 @@ shift
 exec "$@"
 EOF
 # `gh pr view` names the pull request's branch: STUB_PR_BRANCH, or fails when that is empty.
-cat >"$STUBS/gh" <<'EOF'
+cat > "$STUBS/gh" << 'EOF'
 #!/usr/bin/env bash
 [[ -n "${STUB_PR_BRANCH:-}" ]] || exit 1
 echo "$STUB_PR_BRANCH"
 EOF
-cat >"$STUBS/sysctl" <<'EOF'
+cat > "$STUBS/sysctl" << 'EOF'
 #!/usr/bin/env bash
 echo 4
 EOF
 # `swift` too, so the package's steps never build or test a copied tree for real: the check
 # needs no Swift toolchain, and CI runs it on a runner host that has none.
-cat >"$STUBS/swift" <<'EOF'
+cat > "$STUBS/swift" << 'EOF'
 #!/usr/bin/env bash
 echo "swift $*" >>"${STUB_CALLS:-/dev/null}"
 EOF
@@ -184,7 +184,7 @@ lock_gone() {
 }
 
 # 1. A pass leaves no lock, and the lock goes only after the simulator is shut down.
-if run_script >"$WORK/1.log" 2>&1 && lock_gone; then
+if run_script > "$WORK/1.log" 2>&1 && lock_gone; then
     pass "a passing run releases the lock"
 else
     fail "a passing run releases the lock (log: $(tail -3 "$WORK/1.log"))"
@@ -278,8 +278,8 @@ if [[ "$TUIST_CALL" == *"--no-selective-testing"* ]]; then
 else
     fail "a test asked for with --only always runs: selective testing is off (call: $TUIST_CALL)"
 fi
-: >"$CALLS"
-if run_script WAYPOINT_TUIST_OFFLINE=1 >"$WORK/1b.log" 2>&1 &&
+: > "$CALLS"
+if run_script WAYPOINT_TUIST_OFFLINE=1 > "$WORK/1b.log" 2>&1 &&
     grep "^tuist test" "$CALLS" | grep -q -- "--no-selective-testing --no-binary-cache --no-upload --inspect-mode off --skip-quarantine" &&
     grep "^tuist test" "$CALLS" | grep -q -- " WAYPOINT_TUIST_OFFLINE=1" &&
     grep -q "^TUIST_WAYPOINT_BINARY_CACHE seen by tuist test: 0$" "$CALLS"; then
@@ -296,7 +296,7 @@ TREE="$WORK/tree"
 mkdir -p "$TREE"
 git ls-files -z | tar --null -T - -cf - | tar -xf - -C "$TREE"
 # The compile fixtures need a real compiler, so the copy's fixture check is a stand-in.
-printf '#!/usr/bin/env bash\n' >"$TREE/scripts/check-compile-failures.sh"
+printf '#!/usr/bin/env bash\n' > "$TREE/scripts/check-compile-failures.sh"
 git -C "$TREE" init -q -b main
 git -C "$TREE" add -A
 git -C "$TREE" -c user.name=check -c user.email=check@example.invalid commit -q -m base
@@ -311,9 +311,9 @@ clean_run() {
 }
 STALE_CLEAN="$TREE/.build/clean-example-derived-data/stale"
 mkdir -p "$STALE_CLEAN"
-echo "old tools" >"$WAYPOINT_TOOLCHAIN_RECORD"
-: >"$CALLS"
-if clean_run STUB_STATUS=1 >"$WORK/1k-fail.log" 2>&1; then
+echo "old tools" > "$WAYPOINT_TOOLCHAIN_RECORD"
+: > "$CALLS"
+if clean_run STUB_STATUS=1 > "$WORK/1k-fail.log" 2>&1; then
     fail "a failing clean run fails"
 elif [[ "$(cat "$WAYPOINT_TOOLCHAIN_RECORD")" == "old tools" ]]; then
     pass "a failing clean run records no tools"
@@ -322,9 +322,9 @@ else
 fi
 rm -f "$WAYPOINT_TOOLCHAIN_RECORD"
 mkdir -p "$STALE_CLEAN"
-: >"$CALLS"
+: > "$CALLS"
 CLEAN_CALL=""
-if clean_run >"$WORK/1k.log" 2>&1; then
+if clean_run > "$WORK/1k.log" 2>&1; then
     CLEAN_CALL=$(grep "^tuist test WaypointExample" "$CALLS" | head -1)
 fi
 for part in "--no-selective-testing" "--no-binary-cache" \
@@ -346,11 +346,11 @@ if [[ -s "$WAYPOINT_TOOLCHAIN_RECORD" ]] && grep -q "^xcode: Xcode 27.2" "$WAYPO
 else
     fail "a green clean run records its tools (log: $(tail -3 "$WORK/1k.log"))"
 fi
-: >"$CALLS"
+: > "$CALLS"
 # GITHUB_HEAD_REF is unset: CI sets it, and it would win over the branch the script works out.
 plan_of() {
     (cd "$TREE" && env -u GITHUB_HEAD_REF PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
-        scripts/test-mac.sh "$@" --plan 2>/dev/null | grep '^plan:')
+        scripts/test-mac.sh "$@" --plan 2> /dev/null | grep '^plan:')
 }
 expect_plan() {
     local name="$1" want="$2" got
@@ -368,7 +368,7 @@ expect_plan_with() {
     shift
     mkdir -p "$(dirname "$TREE/$probe")"
     if [[ -e "$TREE/$probe" ]]; then
-        echo "// probe" >>"$TREE/$probe"
+        echo "// probe" >> "$TREE/$probe"
         expect_plan "$@"
         git -C "$TREE" checkout -q -- "$probe"
     else
@@ -432,7 +432,7 @@ if [[ "$got" == *"selective testing off,"* && "$got" == *"binary cache off,"* &&
 else
     fail "a run with no recorded tools skips nothing and takes no binary (plan: ${got:-none})"
 fi
-printf '%s\n' "$RECORDED_TOOLS" >"$WAYPOINT_TOOLCHAIN_RECORD"
+printf '%s\n' "$RECORDED_TOOLS" > "$WAYPOINT_TOOLCHAIN_RECORD"
 got=$(plan_of full --clean || true)
 if [[ "$got" == *"selective testing off,"* && "$got" == *"binary cache off,"* && "$got" == *", clean true"* ]]; then
     pass "a clean full run skips nothing and takes no binary"
@@ -466,7 +466,7 @@ expect_cache() {
     local name="$1" want="$2" got
     shift 2
     got=$({ cd "$TREE" && env -u GITHUB_HEAD_REF PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
-        "${@:2}" scripts/test-mac.sh "$1" --plan 2>/dev/null | grep '^plan:'; } || true)
+        "${@:2}" scripts/test-mac.sh "$1" --plan 2> /dev/null | grep '^plan:'; } || true)
     if [[ "$got" == *", $want, "* ]]; then
         pass "$name"
     else
@@ -480,7 +480,7 @@ expect_cache "a stress run builds from source and doesn't warm the cache" \
     "binary cache off, warm binary cache false" stress
 expect_plan "a stress run never skips a test" off stress
 TODAY_DATE=$(date +%F)
-cat >"$TREE/Example/quarantine.json" <<JSON
+cat > "$TREE/Example/quarantine.json" << JSON
 { "tests": [ { "test": "WaypointExampleUITests/StackTests/testPushAndBack", "issue": 1, "since": "$TODAY_DATE" } ] }
 JSON
 got=$(plan_of stress || true)
@@ -491,7 +491,7 @@ else
     fail "a stress run repeats each quarantined test (plan: ${got:-none})"
 fi
 if ! (cd "$TREE" && env -u GITHUB_HEAD_REF PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
-    WAYPOINT_PULL_REQUEST=42 scripts/test-mac.sh stress --plan >"$WORK/stress-pr.log" 2>&1) &&
+    WAYPOINT_PULL_REQUEST=42 scripts/test-mac.sh stress --plan > "$WORK/stress-pr.log" 2>&1) &&
     grep -q "a stress run posts no run report" "$WORK/stress-pr.log"; then
     pass "a stress run takes no pull request"
 else
@@ -501,21 +501,21 @@ fi
 # A stress run carries on past a failed example step, so one flake of another test never stops the
 # night before the quarantined tests' repeats, and still fails at its end. The copy's hash check is
 # a stand-in, since it needs the real Tuist.
-printf '#!/usr/bin/env bash\n' >"$TREE/scripts/check-selective-testing-hashes.sh"
-cat >"$WORK/stress-bundle.json" <<'JSON'
+printf '#!/usr/bin/env bash\n' > "$TREE/scripts/check-selective-testing-hashes.sh"
+cat > "$WORK/stress-bundle.json" << 'JSON'
 {"testNodes": [{"nodeType": "UI test bundle", "name": "WaypointExampleUITests", "children": [
   {"nodeType": "Test Suite", "name": "SheetTests", "children": [
     {"nodeType": "Test Case", "name": "testOther()", "result": "Failed"}]}]}]}
 JSON
-cat >"$WORK/stress-quarantine.json" <<JSON
+cat > "$WORK/stress-quarantine.json" << JSON
 { "tests": [ { "test": "WaypointExampleUITests/StackTests/testPushAndBack", "issue": 1, "since": "$TODAY_DATE" } ] }
 JSON
 STRESS_STATUS=0
-: >"$CALLS"
+: > "$CALLS"
 (cd "$TREE" && env -u GITHUB_HEAD_REF PATH="$STUBS:$PATH" TMPDIR="$WORK" STUB_CALLS="$CALLS" \
     WAYPOINT_RUN_LOCK="$LOCK" WAYPOINT_SIMULATOR=waypoint-01 WAYPOINT_BASE=HEAD \
     STUB_BUNDLE_JSON="$WORK/stress-bundle.json" WAYPOINT_QUARANTINE_FILE="$WORK/stress-quarantine.json" \
-    scripts/test-mac.sh stress >"$WORK/stress.log" 2>&1) || STRESS_STATUS=$?
+    scripts/test-mac.sh stress > "$WORK/stress.log" 2>&1) || STRESS_STATUS=$?
 git -C "$TREE" checkout -q -- scripts/check-selective-testing-hashes.sh
 if [[ $STRESS_STATUS -ne 0 ]] &&
     grep -q "^note: example failed (status 1); a stress run carries on" "$WORK/stress.log" &&
@@ -532,7 +532,7 @@ if grep "^tuist test" "$CALLS" | grep "testPushAndBack" | grep -q -- "-test-iter
 else
     fail "a stress run repeats the quarantined test 5 times and never retries"
 fi
-: >"$CALLS"
+: > "$CALLS"
 
 # The binary cache is used only when the branch's changes are all ones the hashes cover.
 touch "$TREE/Sources/WaypointCore/SelectiveProbe.swift"
@@ -543,7 +543,7 @@ expect_cache "a full run that changes the package uses the binary cache and warm
 rm "$TREE/Sources/WaypointCore/SelectiveProbe.swift"
 expect_cache "a full run with no changes to judge builds from source" \
     "binary cache off, warm binary cache true" full
-echo "// probe" >>"$TREE/Example/Project.swift"
+echo "// probe" >> "$TREE/Example/Project.swift"
 expect_cache "a full run that changes the example app's manifest builds from source" \
     "binary cache off, warm binary cache true" full
 git -C "$TREE" checkout -q -- Example/Project.swift
@@ -562,7 +562,7 @@ expect_package_insights() {
     local name="$1" want="$2" got
     shift 2
     got=$({ cd "$TREE" && env -u GITHUB_HEAD_REF PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
-        "${@:2}" scripts/test-mac.sh "$1" --plan 2>/dev/null | grep '^plan:'; } || true)
+        "${@:2}" scripts/test-mac.sh "$1" --plan 2> /dev/null | grep '^plan:'; } || true)
     if [[ "$got" == *", package test insights $want, "* ]]; then
         pass "$name"
     else
@@ -605,11 +605,11 @@ batch_commit() {
     git -C "$TREE" -c user.name=check -c user.email=check@example.invalid "$@"
 }
 batch_commit checkout -q -b feature/first-part
-echo "// first" >"$TREE/BranchProbeA.swift"
+echo "// first" > "$TREE/BranchProbeA.swift"
 batch_commit add BranchProbeA.swift
 batch_commit commit -q -m first
 batch_commit checkout -q -b fix/second-part main
-echo "// second" >"$TREE/BranchProbeB.swift"
+echo "// second" > "$TREE/BranchProbeB.swift"
 batch_commit add BranchProbeB.swift
 batch_commit commit -q -m second
 batch_commit checkout -q --detach main
@@ -633,7 +633,7 @@ batch_commit commit -q --allow-empty -m "no branch here"
 expect_branch "a detached commit no branch points at tells Tuist no branch" none full
 batch_commit checkout -q main
 got=$({ cd "$TREE" && env PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
-    GITHUB_HEAD_REF=chosen/by-hand scripts/test-mac.sh quick --plan 2>/dev/null | grep '^plan:'; } || true)
+    GITHUB_HEAD_REF=chosen/by-hand scripts/test-mac.sh quick --plan 2> /dev/null | grep '^plan:'; } || true)
 if [[ "$got" == *", tuist branch chosen/by-hand, "* ]]; then
     pass "a GITHUB_HEAD_REF already set wins"
 else
@@ -649,7 +649,7 @@ expect_pull_request() {
     local name="$1" want="$2" got
     shift 2
     got=$({ cd "$TREE" && env -u GITHUB_HEAD_REF PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
-        "${@:2}" scripts/test-mac.sh "$1" --plan 2>/dev/null | grep '^plan:'; } || true)
+        "${@:2}" scripts/test-mac.sh "$1" --plan 2> /dev/null | grep '^plan:'; } || true)
     if [[ "$got" == *", tuist pull request $want, "* ]]; then
         pass "$name"
     else
@@ -663,7 +663,7 @@ expect_pull_request "a run whose pull request gh can't name tells Tuist none" no
     full WAYPOINT_PULL_REQUEST=42
 if (cd "$TREE" && env -u GITHUB_HEAD_REF PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
     WAYPOINT_PULL_REQUEST=42 STUB_PR_BRANCH=fix/second-part \
-    scripts/test-mac.sh full --plan >/dev/null 2>&1); then
+    scripts/test-mac.sh full --plan > /dev/null 2>&1); then
     fail "a pull request of another branch stops the run"
 else
     pass "a pull request of another branch stops the run"
@@ -684,21 +684,21 @@ expect_pull_request "a coverage run tells Tuist no pull request" none \
     coverage WAYPOINT_PULL_REQUEST=42
 batch_commit checkout -q feature/first-part
 if (cd "$TREE" && env -u GITHUB_HEAD_REF PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
-    WAYPOINT_PULL_REQUEST=fix/second-part scripts/test-mac.sh full --plan >/dev/null 2>&1); then
+    WAYPOINT_PULL_REQUEST=fix/second-part scripts/test-mac.sh full --plan > /dev/null 2>&1); then
     fail "a pull request that isn't a number stops the run"
 else
     pass "a pull request that isn't a number stops the run"
 fi
 batch_commit checkout -q main
-: >"$CALLS"
+: > "$CALLS"
 if run_script WAYPOINT_PULL_REQUEST=42 GITHUB_HEAD_REF=probe/branch STUB_PR_BRANCH=probe/branch \
-    >"$WORK/1j.log" 2>&1 &&
+    > "$WORK/1j.log" 2>&1 &&
     grep -qx "GITHUB_REF seen by tuist test: refs/pull/42/head" "$CALLS"; then
     pass "tuist test gets the pull request's ref"
 else
     fail "tuist test gets the pull request's ref (calls: $(grep 'GITHUB_REF' "$CALLS" | tr '\n' ';'))"
 fi
-: >"$CALLS"
+: > "$CALLS"
 if grep -q "^tuist coverage complete" "$CALLS"; then
     fail "a run of one test leaves its commit's coverage in progress"
 else
@@ -711,19 +711,18 @@ pr_run() {
         WAYPOINT_PULL_REQUEST=42 STUB_PR_BRANCH=feature/first-part "$@" scripts/test-mac.sh quick --ui)
 }
 batch_commit checkout -q feature/first-part
-: >"$CALLS"
-if pr_run >"$WORK/1j.log" 2>&1 &&
-    [[ "$(grep -n "^tuist coverage complete --path Example" "$CALLS" | cut -d: -f1)" -gt \
-        "$(grep -n "^tuist test" "$CALLS" | tail -1 | cut -d: -f1)" ]]; then
+: > "$CALLS"
+if pr_run > "$WORK/1j.log" 2>&1 &&
+    [[ "$(grep -n "^tuist coverage complete --path Example" "$CALLS" | cut -d: -f1)" -gt "$(grep -n "^tuist test" "$CALLS" | tail -1 | cut -d: -f1)" ]]; then
     pass "a pull request's run completes its commit's coverage after its tests"
 else
-    fail "a pull request's run completes its commit's coverage after its tests (calls: $(tr '\n' ';' <"$CALLS"))"
+    fail "a pull request's run completes its commit's coverage after its tests (calls: $(tr '\n' ';' < "$CALLS"))"
 fi
 # The package's xcodebuild steps fail on a warning in Waypoint's own code, and only there: a
 # remote package such as Understudy is built with its warnings suppressed, which the compiler
 # refuses alongside warnings as errors on the command line, so the script reads the build's output.
 if pr_run STUB_XCODEBUILD_OUTPUT="$TREE/Sources/WaypointCore/Probe.swift:3:5: warning: probe" \
-    >"$WORK/1w.log" 2>&1; then
+    > "$WORK/1w.log" 2>&1; then
     fail "a warning in Waypoint's own code fails the package's xcodebuild step"
 elif grep -q "warnings in Waypoint's own code" "$WORK/1w.log"; then
     pass "a warning in Waypoint's own code fails the package's xcodebuild step"
@@ -731,7 +730,7 @@ else
     fail "a warning in Waypoint's own code fails the package's xcodebuild step (log: $(tail -3 "$WORK/1w.log"))"
 fi
 if pr_run STUB_XCODEBUILD_OUTPUT="$TREE/.build/checkouts/Understudy/Sources/Understudy/Spy.swift:3:5: warning: probe" \
-    >"$WORK/1x.log" 2>&1; then
+    > "$WORK/1x.log" 2>&1; then
     pass "a warning in a dependency doesn't fail the package's xcodebuild step"
 else
     fail "a warning in a dependency doesn't fail the package's xcodebuild step (log: $(tail -3 "$WORK/1x.log"))"
@@ -741,35 +740,35 @@ if grep -v "^ *#" scripts/test-mac.sh | grep -q "SWIFT_TREAT_WARNINGS_AS_ERRORS"
 else
     pass "no xcodebuild step passes warnings as errors to every target"
 fi
-: >"$CALLS"
-if pr_run STUB_STATUS=1 >"$WORK/1j.log" 2>&1; then
+: > "$CALLS"
+if pr_run STUB_STATUS=1 > "$WORK/1j.log" 2>&1; then
     fail "a pull request's run whose tests fail fails"
 elif grep -q "^tuist coverage complete" "$CALLS"; then
     fail "a pull request's run whose tests fail never completes the commit"
 else
     pass "a pull request's run whose tests fail never completes the commit"
 fi
-: >"$CALLS"
-if pr_run WAYPOINT_PULL_REQUEST= >"$WORK/1j.log" 2>&1 && ! grep -q "^tuist coverage complete" "$CALLS"; then
+: > "$CALLS"
+if pr_run WAYPOINT_PULL_REQUEST= > "$WORK/1j.log" 2>&1 && ! grep -q "^tuist coverage complete" "$CALLS"; then
     pass "a run for no pull request leaves its commit's coverage in progress"
 else
-    fail "a run for no pull request leaves its commit's coverage in progress (calls: $(tr '\n' ';' <"$CALLS"))"
+    fail "a run for no pull request leaves its commit's coverage in progress (calls: $(tr '\n' ';' < "$CALLS"))"
 fi
 batch_commit checkout -q main
-: >"$CALLS"
-if run_script GITHUB_REF=refs/pull/7/head >"$WORK/1j.log" 2>&1 &&
+: > "$CALLS"
+if run_script GITHUB_REF=refs/pull/7/head > "$WORK/1j.log" 2>&1 &&
     grep -qx "GITHUB_REF seen by tuist test: " "$CALLS"; then
     pass "a GITHUB_REF left in the shell never reaches tuist test"
 else
     fail "a GITHUB_REF left in the shell never reaches tuist test (calls: $(grep 'GITHUB_REF' "$CALLS" | tr '\n' ';'))"
 fi
-: >"$CALLS"
+: > "$CALLS"
 
 # 1e. A coverage run runs on `main`'s own unchanged commit only, runs every example test,
 # and marks the commit complete only after they pass.
 expect_plan "a coverage run on main runs every example test" off coverage
 batch_commit checkout -q feature/first-part
-if plan_of coverage >/dev/null; then
+if plan_of coverage > /dev/null; then
     fail "a coverage run refuses a branch other than main"
 else
     pass "a coverage run refuses a branch other than main"
@@ -778,7 +777,7 @@ batch_commit checkout -q --detach main
 expect_branch "a coverage run on main's commit, detached as the preflight leaves it, tells Tuist main" \
     main coverage
 got=$({ cd "$TREE" && env PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD \
-    GITHUB_HEAD_REF=chosen/by-hand scripts/test-mac.sh coverage --plan 2>/dev/null | grep '^plan:'; } || true)
+    GITHUB_HEAD_REF=chosen/by-hand scripts/test-mac.sh coverage --plan 2> /dev/null | grep '^plan:'; } || true)
 if [[ "$got" == *", tuist branch main, "* ]]; then
     pass "a coverage run always tells Tuist main, whatever GITHUB_HEAD_REF says"
 else
@@ -786,21 +785,21 @@ else
 fi
 batch_commit checkout -q --detach feature/first-part
 if (cd "$TREE" && env -u GITHUB_HEAD_REF PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=main \
-    scripts/test-mac.sh coverage --plan >/dev/null 2>&1); then
+    scripts/test-mac.sh coverage --plan > /dev/null 2>&1); then
     fail "a coverage run refuses a detached commit that isn't main's"
 else
     pass "a coverage run refuses a detached commit that isn't main's"
 fi
 batch_commit checkout -q main
 touch "$TREE/Sources/WaypointCore/CoverageProbe.swift"
-if plan_of coverage >/dev/null; then
+if plan_of coverage > /dev/null; then
     fail "a coverage run refuses a clone with changes"
 else
     pass "a coverage run refuses a clone with changes"
 fi
 rm "$TREE/Sources/WaypointCore/CoverageProbe.swift"
 if (cd "$TREE" && env -u GITHUB_HEAD_REF PATH="$STUBS:$PATH" TMPDIR="$WORK" WAYPOINT_BASE=HEAD~1 \
-    scripts/test-mac.sh coverage --plan >/dev/null 2>&1); then
+    scripts/test-mac.sh coverage --plan > /dev/null 2>&1); then
     fail "a coverage run refuses a main that isn't the base's"
 else
     pass "a coverage run refuses a main that isn't the base's"
@@ -810,33 +809,33 @@ coverage_run() {
         WAYPOINT_RUN_LOCK="$LOCK" WAYPOINT_SIMULATOR=waypoint-01 WAYPOINT_BASE=HEAD "$@" \
         scripts/test-mac.sh coverage)
 }
-: >"$CALLS"
-if coverage_run >"$WORK/1e.log" 2>&1 &&
+: > "$CALLS"
+if coverage_run > "$WORK/1e.log" 2>&1 &&
     grep "^tuist test" "$CALLS" | grep -q -- "--no-selective-testing" &&
     grep -q "^tuist coverage complete --path Example" "$CALLS" &&
     ! grep -q "^xcodebuild" "$CALLS"; then
     pass "a coverage run tests every example test, skips the package steps and completes the commit"
 else
-    fail "a coverage run tests every example test, skips the package steps and completes the commit (log: $(tail -3 "$WORK/1e.log"); calls: $(tr '\n' ';' <"$CALLS"))"
+    fail "a coverage run tests every example test, skips the package steps and completes the commit (log: $(tail -3 "$WORK/1e.log"); calls: $(tr '\n' ';' < "$CALLS"))"
 fi
-: >"$CALLS"
-if coverage_run STUB_STATUS=1 >"$WORK/1f.log" 2>&1; then
+: > "$CALLS"
+if coverage_run STUB_STATUS=1 > "$WORK/1f.log" 2>&1; then
     fail "a coverage run whose tests fail fails"
 elif grep -q "^tuist coverage complete" "$CALLS"; then
     fail "a coverage run whose tests fail never completes the commit"
 else
     pass "a coverage run whose tests fail never completes the commit"
 fi
-: >"$CALLS"
+: > "$CALLS"
 
 # 1i. The Tuist version check compares the pin with Tuist's latest stable release, ignores
 # canaries and release candidates, tells a new major version apart, and never fails. The daily
 # coverage run prints it.
 TAGS="$WORK/tuist-tags"
 PINNED=$(sed -n 's/^tuist *= *"\([^"]*\)".*/\1/p' .mise.toml | head -1)
-IFS=. read -r PIN_MAJOR PIN_MINOR PIN_PATCH <<<"$PINNED"
+IFS=. read -r PIN_MAJOR PIN_MINOR PIN_PATCH <<< "$PINNED"
 tuist_check() {
-    printf '%s\n' "$@" >"$TAGS"
+    printf '%s\n' "$@" > "$TAGS"
     WAYPOINT_TUIST_TAGS_FILE="$TAGS" scripts/check-tuist-version.sh 2>&1
 }
 expect_tuist_check() {
@@ -864,14 +863,14 @@ expect_tuist_check "the Tuist check sends a new major version to Yousef" \
     "$PINNED" "$((PIN_MAJOR + 1)).0.0"
 expect_tuist_check "the Tuist check never fails when it can't read Tuist's releases" \
     "couldn't read Tuist's releases"
-: >"$CALLS"
-if coverage_run WAYPOINT_TUIST_TAGS_FILE="$TAGS" >"$WORK/1i.log" 2>&1 &&
+: > "$CALLS"
+if coverage_run WAYPOINT_TUIST_TAGS_FILE="$TAGS" > "$WORK/1i.log" 2>&1 &&
     grep -q "^Tuist version check: pinned $PINNED" "$WORK/1i.log"; then
     pass "a coverage run prints the Tuist version check"
 else
     fail "a coverage run prints the Tuist version check (log: $(tail -3 "$WORK/1i.log"))"
 fi
-: >"$CALLS"
+: > "$CALLS"
 
 # 1g. The release reports step collects no coverage: the Debug step measured its tests.
 if sed -n '/^release_reports_on() {/,/^}/p' scripts/test-mac.sh |
@@ -894,14 +893,14 @@ else
 fi
 STALE_RELEASE="$TREE/.build/example-derived-data/Build/Products/Release-iphonesimulator"
 mkdir -p "$STALE_RELEASE"
-: >"$CALLS"
-(cd "$TREE" && run_script) >"$WORK/1h.log" 2>&1 || true
+: > "$CALLS"
+(cd "$TREE" && run_script) > "$WORK/1h.log" 2>&1 || true
 if [[ ! -e "$STALE_RELEASE" ]] && grep -q "^tuist test" "$CALLS"; then
     pass "an example run removes Release products left in its derived data"
 else
     fail "an example run removes Release products left in its derived data (log: $(tail -3 "$WORK/1h.log"))"
 fi
-: >"$CALLS"
+: > "$CALLS"
 
 # 1f. The Build and Test Insights post-actions run the Tuist that mise pins, not one on
 # the PATH, and the test one skips runs `tuist test` already reports.
@@ -927,7 +926,7 @@ fi
 # `tuist test`'s status alone: a UI test that passed on its retry leaves the run green and is
 # listed at the end; a UI test that failed both tries fails the run even when `tuist test` passed.
 ui_tries_bundle() {
-    cat >"$WORK/bundle.json" <<JSON
+    cat > "$WORK/bundle.json" << JSON
 {"testNodes": [{"nodeType": "UI test bundle", "name": "WaypointExampleUITests", "children": [
   {"nodeType": "Test Suite", "name": "StackTests", "children": [
     {"nodeType": "Test Case", "name": "testPushAndBack()", "result": "$2", "children": [
@@ -937,8 +936,8 @@ ui_tries_bundle() {
 JSON
 }
 ui_tries_bundle Failed Passed
-: >"$CALLS"
-if run_script STUB_BUNDLE_JSON="$WORK/bundle.json" STUB_STATUS=65 >"$WORK/1j.log" 2>&1 &&
+: > "$CALLS"
+if run_script STUB_BUNDLE_JSON="$WORK/bundle.json" STUB_STATUS=65 > "$WORK/1j.log" 2>&1 &&
     grep -q "^Flaky: WaypointExampleUITests/StackTests/testPushAndBack failed 1 of 2 tries" \
         "$WORK/1j.log" &&
     grep -q "^  Flaky: WaypointExampleUITests/StackTests/testPushAndBack (example-only)" "$WORK/1j.log" &&
@@ -948,7 +947,7 @@ else
     fail "a UI test that passed on its retry leaves the run green (log: $(tail -8 "$WORK/1j.log"))"
 fi
 ui_tries_bundle Failed Failed
-if ! run_script STUB_BUNDLE_JSON="$WORK/bundle.json" STUB_STATUS=0 >"$WORK/1j2.log" 2>&1 &&
+if ! run_script STUB_BUNDLE_JSON="$WORK/bundle.json" STUB_STATUS=0 > "$WORK/1j2.log" 2>&1 &&
     grep -q "error: WaypointExampleUITests/StackTests/testPushAndBack failed every try" "$WORK/1j2.log" &&
     grep -q "^Mac tests failed (quick).$" "$WORK/1j2.log"; then
     pass "a UI test that failed both tries fails the run, whatever tuist test said"
@@ -957,34 +956,34 @@ else
 fi
 ui_tries_bundle Failed Passed
 if ! run_script STUB_BUNDLE_JSON="$WORK/bundle.json" STUB_BUILD_ERRORS=1 STUB_STATUS=65 \
-    >"$WORK/1j3.log" 2>&1 && grep -q "1 error(s) outside its tests" "$WORK/1j3.log"; then
+    > "$WORK/1j3.log" 2>&1 && grep -q "1 error(s) outside its tests" "$WORK/1j3.log"; then
     pass "a build error in the bundle fails the run, even when its only failed test was flaky"
 else
     fail "a build error in the bundle fails the run (log: $(tail -8 "$WORK/1j3.log"))"
 fi
 # `--only` is how a person looks at one test, so the quarantine never excuses it there.
-cat >"$WORK/quarantine.json" <<JSON
+cat > "$WORK/quarantine.json" << JSON
 { "tests": [ { "test": "WaypointExampleUITests/StackTests/testPushAndBack", "issue": 1, "since": "$(date +%F)" } ] }
 JSON
 ui_tries_bundle Failed Failed
 if ! run_script STUB_BUNDLE_JSON="$WORK/bundle.json" WAYPOINT_QUARANTINE_FILE="$WORK/quarantine.json" \
-    STUB_STATUS=65 >"$WORK/1j4.log" 2>&1 && grep -q "failed every try" "$WORK/1j4.log"; then
+    STUB_STATUS=65 > "$WORK/1j4.log" 2>&1 && grep -q "failed every try" "$WORK/1j4.log"; then
     pass "a quarantined test that fails under --only fails the run"
 else
     fail "a quarantined test that fails under --only fails the run (log: $(tail -8 "$WORK/1j4.log"))"
 fi
-: >"$CALLS"
+: > "$CALLS"
 
 # 2. A second run stops at once and runs nothing while the first holds the lock.
-: >"$CALLS"
-run_script STUB_SECONDS=4 >"$WORK/2a.log" 2>&1 &
+: > "$CALLS"
+run_script STUB_SECONDS=4 > "$WORK/2a.log" 2>&1 &
 first=$!
 for _ in $(seq 1 40); do
     [[ -L "$LOCK" ]] && break
     sleep 0.1
 done
 holder=$(readlink "$LOCK" || true)
-if run_script >"$WORK/2b.log" 2>&1; then
+if run_script > "$WORK/2b.log" 2>&1; then
     fail "a second run stops while the first holds the lock"
 elif ! grep -q "another Mac test run holds the run lock (pid $holder," "$WORK/2b.log"; then
     fail "the second run names the holder (log: $(tail -3 "$WORK/2b.log"))"
@@ -1002,14 +1001,14 @@ fi
 # lock put it, since that run may be in a package step; the holder puts it back when it
 # ends. Both runs go in the copy of the working tree, so the clone's own folders are never touched.
 ASIDE="$TREE/.build/tuist-package-project"
-(cd "$TREE" && run_script STUB_SECONDS=4) >"$WORK/2c.log" 2>&1 &
+(cd "$TREE" && run_script STUB_SECONDS=4) > "$WORK/2c.log" 2>&1 &
 first=$!
 for _ in $(seq 1 40); do
     [[ -L "$LOCK" ]] && break
     sleep 0.1
 done
 mkdir -p "$ASIDE/Derived"
-(cd "$TREE" && run_script) >"$WORK/2d.log" 2>&1 || true
+(cd "$TREE" && run_script) > "$WORK/2d.log" 2>&1 || true
 if [[ -d "$ASIDE/Derived" && ! -e "$TREE/Derived" ]]; then
     pass "a run turned away at the run lock leaves Tuist's package project aside"
 else
@@ -1028,8 +1027,8 @@ sleep 0 &
 dead=$!
 wait "$dead"
 ln -s "$dead" "$LOCK"
-echo "0" >"$LOCK.info"
-if run_script >"$WORK/3.log" 2>&1 && grep -q "cleared a run lock" "$WORK/3.log" && lock_gone; then
+echo "0" > "$LOCK.info"
+if run_script > "$WORK/3.log" 2>&1 && grep -q "cleared a run lock" "$WORK/3.log" && lock_gone; then
     pass "a lock left by an ended run is cleared"
 else
     fail "a lock left by an ended run is cleared (log: $(tail -3 "$WORK/3.log"))"
@@ -1039,16 +1038,16 @@ fi
 sleep 30 &
 other=$!
 ln -s "$other" "$LOCK"
-if run_script >"$WORK/4.log" 2>&1 && grep -q "cleared a run lock" "$WORK/4.log" && lock_gone; then
+if run_script > "$WORK/4.log" 2>&1 && grep -q "cleared a run lock" "$WORK/4.log" && lock_gone; then
     pass "a lock pointing at a process that isn't a test run is cleared"
 else
     fail "a lock pointing at a process that isn't a test run is cleared (log: $(tail -3 "$WORK/4.log"))"
 fi
-kill "$other" 2>/dev/null || true
-wait "$other" 2>/dev/null || true
+kill "$other" 2> /dev/null || true
+wait "$other" 2> /dev/null || true
 
 # 5. A failing run leaves no lock.
-if run_script STUB_STATUS=1 >"$WORK/5.log" 2>&1; then
+if run_script STUB_STATUS=1 > "$WORK/5.log" 2>&1; then
     fail "a failing test fails the run"
 elif lock_gone; then
     pass "a failing run releases the lock"
@@ -1059,12 +1058,12 @@ fi
 # 6. A run stopped with TERM, the way TESTING.md stops a hung run, leaves no lock. The calls log
 # is cleared first, so the wait below sees this run's own `tuist test` and not an earlier check's.
 for how in step script; do
-    : >"$CALLS"
-    run_script STUB_SECONDS=20 >"$WORK/6-$how.log" 2>&1 &
+    : > "$CALLS"
+    run_script STUB_SECONDS=20 > "$WORK/6-$how.log" 2>&1 &
     run=$!
     reached=false
     for _ in $(seq 1 100); do
-        if grep -q '^tuist test' "$CALLS" 2>/dev/null && [[ -L "$LOCK" ]]; then
+        if grep -q '^tuist test' "$CALLS" 2> /dev/null && [[ -L "$LOCK" ]]; then
             reached=true
             break
         fi
@@ -1076,7 +1075,7 @@ for how in step script; do
         # The run is a subshell whose child is test-mac.sh, so TERM goes to that child, which
         # takes its stop path; the subshell ends with it.
         pkill -TERM -P "$run" || true
-        wait "$run" 2>/dev/null || true
+        wait "$run" 2> /dev/null || true
         pkill -f "$STUBS/tuist|$STUBS/stub-grandchild" || true
         rm -f "$LOCK" "$LOCK.info"
         continue
@@ -1088,8 +1087,8 @@ for how in step script; do
     else
         kill -TERM "$script_pid" || true
     fi
-    wait "$run" 2>/dev/null || true
-    if pgrep -f "$STUBS/tuist|$STUBS/stub-grandchild" >/dev/null; then
+    wait "$run" 2> /dev/null || true
+    if pgrep -f "$STUBS/tuist|$STUBS/stub-grandchild" > /dev/null; then
         fail "a run stopped with TERM ($how) stops its step's tools, grandchildren included"
         pkill -f "$STUBS/tuist|$STUBS/stub-grandchild" || true
     fi
@@ -1107,7 +1106,7 @@ for how in step script; do
         fail "a run stopped with TERM ($how) releases the lock"
         rm -f "$LOCK" "$LOCK.info"
     fi
-    : >"$CALLS"
+    : > "$CALLS"
 done
 
 # 7. A run that finds a stale lock and stalls before clearing it, while another run clears it
@@ -1116,14 +1115,14 @@ sleep 0 &
 dead=$!
 wait "$dead"
 ln -s "$dead" "$LOCK"
-run_script WAYPOINT_RUN_LOCK_TEST_PAUSE=2 >"$WORK/7b.log" 2>&1 &
+run_script WAYPOINT_RUN_LOCK_TEST_PAUSE=2 > "$WORK/7b.log" 2>&1 &
 stalled=$!
 sleep 0.5
-run_script STUB_SECONDS=4 >"$WORK/7a.log" 2>&1 &
+run_script STUB_SECONDS=4 > "$WORK/7a.log" 2>&1 &
 first=$!
 stalled_status=0
 wait "$stalled" || stalled_status=$?
-holder=$(readlink "$LOCK" 2>/dev/null || true)
+holder=$(readlink "$LOCK" 2> /dev/null || true)
 first_status=0
 wait "$first" || first_status=$?
 if [[ $stalled_status -ne 0 && $first_status -eq 0 && -n "$holder" ]] &&
@@ -1135,8 +1134,8 @@ fi
 
 # 8. The report prints the phase timeline, each step with the clock time it started, and the
 # memory at the start and the end.
-: >"$CALLS"
-run_script >"$WORK/8.log" 2>&1 || true
+: > "$CALLS"
+run_script > "$WORK/8.log" 2>&1 || true
 if grep -Eq '^==> [0-9]{2}:[0-9]{2}:[0-9]{2} ' "$WORK/8.log" &&
     grep -Eq '^  [0-9]{2}:[0-9]{2}:[0-9]{2} +[0-9]+s  tuist test' "$WORK/8.log" &&
     grep -Eq '^  [0-9]{2}:[0-9]{2}:[0-9]{2} +[0-9]+s  total$' "$WORK/8.log"; then
@@ -1167,11 +1166,11 @@ clone() {
     echo "{\"name\":\"Clone $1 of waypoint-01\",\"udid\":\"CLONE-$1\",\"state\":\"$2\"}"
 }
 pool='{"name":"waypoint-01","udid":"POOL-UDID","state":"Booted"}'
-echo "{\"devices\":{\"iOS-27-2\":[$(clone 1 Booted),$(clone 2 Shutdown),$pool]}}" >"$WORK/clones"
-echo "{\"devices\":{\"iOS-27-2\":[$(clone 1 Booted),$(clone 2 Shutdown),$(clone 3 Booted),$(clone 4 Shutdown),$(clone 5 Shutdown),$pool]}}" >"$WORK/clones-during"
-: >"$CALLS"
+echo "{\"devices\":{\"iOS-27-2\":[$(clone 1 Booted),$(clone 2 Shutdown),$pool]}}" > "$WORK/clones"
+echo "{\"devices\":{\"iOS-27-2\":[$(clone 1 Booted),$(clone 2 Shutdown),$(clone 3 Booted),$(clone 4 Shutdown),$(clone 5 Shutdown),$pool]}}" > "$WORK/clones-during"
+: > "$CALLS"
 if run_script WAYPOINT_TEST_DEVICES="$DEVICES" STUB_CLONES="$WORK/clones" \
-    STUB_CLONES_DURING="$WORK/clones-during" >"$WORK/8c.log" 2>&1; then
+    STUB_CLONES_DURING="$WORK/clones-during" > "$WORK/8c.log" 2>&1; then
     touched=$(grep "^xcrun simctl --set $DEVICES \(shutdown\|delete\|erase\)" "$CALLS" | sort || true)
     expected=$(printf '%s\n' "delete CLONE-4" "delete CLONE-5" |
         sed "s|^|xcrun simctl --set $DEVICES |")
@@ -1191,9 +1190,9 @@ fi
 
 # 8d. When the copies can't be listed at the start, the run removes none of them.
 cp "$WORK/clones" "$WORK/clones-8d"
-: >"$CALLS"
+: > "$CALLS"
 if run_script WAYPOINT_TEST_DEVICES="$DEVICES" STUB_CLONES="$WORK/clones-8d" \
-    STUB_CLONES_DURING="$WORK/clones-during" STUB_CLONES_FAIL="$WORK/listing-failed" >"$WORK/8d.log" 2>&1 &&
+    STUB_CLONES_DURING="$WORK/clones-during" STUB_CLONES_FAIL="$WORK/listing-failed" > "$WORK/8d.log" 2>&1 &&
     ! grep -q "^xcrun simctl --set $DEVICES \(shutdown\|delete\)" "$CALLS" &&
     grep -q "this run removes none" "$WORK/8d.log"; then
     pass "a run that can't list the copies at the start removes none"
