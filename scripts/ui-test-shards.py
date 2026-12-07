@@ -7,12 +7,13 @@
 #  Copyright © 2026 Yousef Mohamed. MIT License.
 #
 
-"""
-Splits the example app's UI test classes into shards for CI, so each macOS runner tests a part
-with one simulator. Every class in Example/WaypointExampleUITests whose body has a `func test...`
-goes to exactly one shard: the classes are taken from the most tests to the fewest, each to the
-shard with the fewest tests so far (the lower shard on a tie), so the split is the same on every
-runner and a new class joins a shard without anyone listing it.
+"""Splits the example app's UI test classes into shards for CI.
+
+Each macOS runner then tests a part with one simulator. Every class in
+Example/WaypointExampleUITests whose body has a `func test...` goes to exactly one shard: the
+classes are taken from the most tests to the fewest, each to the shard with the fewest tests so far
+(the lower shard on a tie), so the split is the same on every runner and a new class joins a shard
+without anyone listing it.
 
 Prints one `-only-testing:WaypointExampleUITests/<Class>` argument per line for xcodebuild.
 `--list` prints every shard with its classes and test counts instead. `--self-check` checks the
@@ -26,6 +27,7 @@ Usage: scripts/ui-test-shards.py <total> <index from 1>
 
 import re
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 UI_BUNDLE = "WaypointExampleUITests"
@@ -44,7 +46,7 @@ TEST = re.compile(r"(?<!\w)func\s+(test\w*)\s*\(")
 TYPE_METHOD = re.compile(r"(?<!\w)(?:static|class)\s+(?:[A-Za-z_]+\s+)*$")
 
 
-def test_methods(code, start=0, end=None):
+def test_methods(code: str, start: int = 0, end: int | None = None) -> Iterator[re.Match[str]]:
     """The instance methods named test... in code[start:end]."""
     end = len(code) if end is None else end
     for test in TEST.finditer(code, start, end):
@@ -72,13 +74,16 @@ NOT_CODE = re.compile(
 )
 
 
-def code_only(source):
-    """The source with comments and string literals blanked out, so their braces and text don't
-    count. Each blanked character becomes a space and line breaks stay, so positions still match."""
+def code_only(source: str) -> str:
+    """The source with comments and string literals blanked out.
+
+    Their braces and text then don't count. Each blanked character becomes a space and line
+    breaks stay, so positions still match.
+    """
     return NOT_CODE.sub(lambda match: re.sub(r"[^\n]", " ", match.group(0)), source)
 
 
-def class_body(code, match):
+def class_body(code: str, match: re.Match[str]) -> tuple[int, int]:
     """Where the class's body starts and ends: its `{` and the `}` that closes it."""
     opening = code.find("{", match.end())
     if opening < 0:
@@ -94,9 +99,12 @@ def class_body(code, match):
     return opening, len(code)
 
 
-def count_tests(code, match):
-    """The test methods declared directly in the class's body. Tests in an extension, or in another
-    type declared after it, belong to no class here, and the check in main() refuses them."""
+def count_tests(code: str, match: re.Match[str]) -> int:
+    """The number of test methods declared directly in the class's body.
+
+    Tests in an extension, or in another type declared after it, belong to no class here, and the
+    check in main() refuses them.
+    """
     opening, closing = class_body(code, match)
     count = 0
     for test in test_methods(code, opening, closing):
@@ -106,14 +114,14 @@ def count_tests(code, match):
     return count
 
 
-def swift_sources(folder):
+def swift_sources(folder: Path) -> list[str]:
     """The text of every Swift file in the folder, in a stable order."""
     return [path.read_text(encoding="utf-8") for path in sorted(folder.rglob("*.swift"))]
 
 
-def test_classes(sources):
+def test_classes(sources: list[str]) -> dict[str, int]:
     """Each XCTestCase class with its number of tests, read from the Swift sources."""
-    classes = {}
+    classes: dict[str, int] = {}
     for source in sources:
         code = code_only(source)
         for match in CLASS.finditer(code):
@@ -123,25 +131,28 @@ def test_classes(sources):
     return classes
 
 
-def split(classes, total):
+def split(classes: dict[str, int], total: int) -> list[list[str]]:
     """The shards, each a list of class names, balanced by test count."""
-    shards = [[] for _ in range(total)]
+    shards: list[list[str]] = [[] for _ in range(total)]
     loads = [0] * total
     for name, count in sorted(classes.items(), key=lambda item: (-item[1], item[0])):
-        index = min(range(total), key=lambda i: (loads[i], i))
+        index = min(range(total), key=lambda shard: (loads[shard], shard))
         shards[index].append(name)
         loads[index] += count
     return shards
 
 
-def check(condition, message):
-    """Fails the self-check with the message when the condition is false. Not `assert`, which
-    `python3 -O` would skip."""
+def check(condition: bool, message: str) -> None:
+    """Fails the self-check with the message when the condition is false.
+
+    Not `assert`, which `python3 -O` would skip.
+    """
     if not condition:
         raise AssertionError(message)
 
 
-def self_check():
+def self_check() -> None:
+    """Checks the split and the class reading on made-up sources."""
     classes = {"A": 11, "B": 8, "C": 7, "D": 4, "E": 3, "F": 3, "G": 2, "H": 1, "I": 1, "J": 1}
     shards = split(classes, 3)
     names = sorted(name for shard in shards for name in shard)
@@ -199,26 +210,24 @@ def self_check():
     print("ok: UI test shards take every class once, balanced and the same every time")
 
 
-def shards_or_error(total):
-    """The shards of the UI test classes, or an error message when the split would leave a test
-    out."""
+def shards_or_error(total: int) -> tuple[dict[str, int], list[list[str]]] | str:
+    """The UI test classes and their shards, or an error message.
+
+    The error comes when the split would leave a test out.
+    """
     sources = swift_sources(FOLDER)
     classes = test_classes(sources)
     if not classes:
-        return None, None, f"no UI test classes in {FOLDER}"
+        return f"no UI test classes in {FOLDER}"
     # A test outside the body of an XCTestCase subclass, such as one in an extension or in a
     # class that subclasses a base test class, would run in no shard, so the split refuses it.
     every_test = sum(len(list(test_methods(code_only(source)))) for source in sources)
     if every_test != sum(classes.values()):
         return (
-            None,
-            None,
-            (
-                f"{every_test} UI tests in {FOLDER}, but only {sum(classes.values())} sit in the "
-                "body of a class that subclasses XCTestCase; the shards would leave the others out. "
-                "Move each into its class's body; if it is there, a nested block comment or an "
-                "unusual string may hide where the class ends"
-            ),
+            f"{every_test} UI tests in {FOLDER}, but only {sum(classes.values())} sit in the "
+            "body of a class that subclasses XCTestCase; the shards would leave the others out. "
+            "Move each into its class's body; if it is there, a nested block comment or an "
+            "unusual string may hide where the class ends"
         )
     # Blanking that swallowed a class declaration would hide its tests from both counts above, so
     # every class declared in the files must still be seen.
@@ -226,17 +235,18 @@ def shards_or_error(total):
     seen = sum(len(CLASS.findall(code_only(source))) for source in sources)
     if seen != declared:
         return (
-            None,
-            None,
-            (
-                f"{declared} XCTestCase classes in {FOLDER}, but only {seen} outside comments and "
-                "strings; a string or comment the script misreads may hide a class"
-            ),
+            f"{declared} XCTestCase classes in {FOLDER}, but only {seen} outside comments and "
+            "strings; a string or comment the script misreads may hide a class"
         )
-    return classes, split(classes, total), None
+    return classes, split(classes, total)
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Prints the shard the arguments name, or every shard with --list.
+
+    Returns:
+        The exit status: 0 on success, 1 when the split fails, 2 for wrong arguments.
+    """
     if argv == ["--self-check"]:
         self_check()
         return 0
@@ -244,10 +254,11 @@ def main(argv):
         print(__doc__ or "usage: scripts/ui-test-shards.py <total> <index>|--list", file=sys.stderr)
         return 2
     total = int(argv[0])
-    classes, shards, error = shards_or_error(total)
-    if error:
-        print(f"error: {error}", file=sys.stderr)
+    result = shards_or_error(total)
+    if isinstance(result, str):
+        print(f"error: {result}", file=sys.stderr)
         return 1
+    classes, shards = result
     if argv[1] == "--list":
         for number, shard in enumerate(shards, start=1):
             tests = sum(classes[name] for name in shard)

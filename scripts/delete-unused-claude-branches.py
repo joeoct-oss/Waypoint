@@ -49,6 +49,7 @@ import urllib.request
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 PREFIX = "claude/"
 MINIMUM_AGE_HOURS = 24
@@ -90,12 +91,17 @@ def still_unused(chosen: list[str], branches: dict[str, str], open_pulls: list[t
 
 
 def delete_if_unchanged(remote: str, name: str, commit: str, environment: dict[str, str] | None = None) -> None:
-    """Deletes the branch only while it still points at commit. GitHub checks the commit and
-    deletes in one step, as for any push, so a branch pushed to since is refused, not deleted.
-    Raises subprocess.CalledProcessError when git refuses or fails."""
+    """Deletes the branch only while it still points at commit.
+
+    GitHub checks the commit and deletes in one step, as for any push, so a branch pushed to since
+    is refused, not deleted.
+
+    Raises:
+        subprocess.CalledProcessError: git refused or failed.
+    """
     ref = f"refs/heads/{name}"
     # The arguments are this script's own, a branch name GitHub listed and its commit.
-    subprocess.run(  # noqa: S603
+    subprocess.run(
         [GIT, "push", "--porcelain", f"--force-with-lease={ref}:{commit}", remote, f":{ref}"],
         check=True,
         capture_output=True,
@@ -110,8 +116,13 @@ def delete_each(
     on_deleted: Callable[[str], None],
     report: Callable[[str], None],
 ) -> list[str]:
-    """Deletes each named branch, going on past one that fails. Calls on_deleted(name) right
-    after each delete and report(message) for each failure. Returns the names that failed."""
+    """Deletes each named branch, going on past one that fails.
+
+    Calls on_deleted(name) right after each delete and report(message) for each failure.
+
+    Returns:
+        The names that failed.
+    """
     failed = []
     for name in names:
         try:
@@ -126,8 +137,10 @@ def delete_each(
 
 
 class GitHub:
-    """The repository's branches and pull requests, read through GitHub's REST API and deleted
-    with git, both with the workflow's token."""
+    """The repository's branches and pull requests.
+
+    They are read through GitHub's REST API and deleted with git, both with the workflow's token.
+    """
 
     def __init__(self, token: str, repository: str) -> None:
         self.token = token
@@ -145,7 +158,7 @@ class GitHub:
             "GIT_CONFIG_VALUE_0": f"AUTHORIZATION: basic {credential}",
         }
 
-    def request(self, url: str) -> tuple[list | dict, str]:
+    def request(self, url: str) -> tuple[Any, str]:
         """Reads one API URL; returns the parsed JSON and the Link header."""
         if not url.startswith("https://"):
             raise ValueError(f"Refusing a URL that isn't HTTPS: {url}")
@@ -205,8 +218,10 @@ def report_error(message: str) -> None:
 
 
 class Summary:
-    """The run summary, written a line at a time, so what was done is there even if a run
-    stops part way."""
+    """The run summary, written a line at a time.
+
+    What was done is then there even if a run stops part way.
+    """
 
     def __init__(self) -> None:
         path = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -224,8 +239,10 @@ class Summary:
 
 
 def run() -> None:
-    """Deletes the unused claude/ branches, or lists them on a dry run; exits 1 when a delete
-    failed."""
+    """Deletes the unused claude/ branches, or lists them on a dry run.
+
+    Exits 1 when a delete failed.
+    """
     token = os.environ["GITHUB_TOKEN"]
     repository = os.environ["GITHUB_REPOSITORY"]
     dry_run = os.environ.get("DRY_RUN", "false") == "true"
@@ -322,7 +339,7 @@ def check_delete_each() -> int:
 def git_in(directory: str, *arguments: str) -> str:
     """Runs git in a directory and returns its output."""
     # The arguments are this self-check's own.
-    output = subprocess.run(  # noqa: S603
+    output = subprocess.run(
         [GIT, "-C", directory, *arguments],
         check=True,
         capture_output=True,
@@ -332,14 +349,16 @@ def git_in(directory: str, *arguments: str) -> str:
 
 
 def check_delete_if_unchanged() -> int:
-    """Against a local repository: a branch still at the checked commit is deleted, and one
-    pushed to after the check is kept."""
+    """Checks the guarded delete against a local repository.
+
+    A branch still at the checked commit is deleted, and one pushed to after the check is kept.
+    """
     failures = 0
     with tempfile.TemporaryDirectory() as directory:
         remote = str(Path(directory) / "remote.git")
         work = str(Path(directory) / "work")
-        subprocess.run([GIT, "init", "-q", "--bare", remote], check=True)  # noqa: S603
-        subprocess.run([GIT, "init", "-q", work], check=True)  # noqa: S603
+        subprocess.run([GIT, "init", "-q", "--bare", remote], check=True)
+        subprocess.run([GIT, "init", "-q", work], check=True)
         for setting in (
             ["user.name", "Self check"],
             ["user.email", "self-check@example.invalid"],
@@ -392,8 +411,10 @@ def self_check() -> None:
 
 
 def main() -> None:
-    """Runs the self-check with --self-check, the cleanup with no argument, and refuses anything
-    else before any branch is read."""
+    """Runs the self-check with --self-check, the cleanup with no argument.
+
+    It refuses anything else before any branch is read.
+    """
     arguments = sys.argv[1:]
     if arguments == ["--self-check"]:
         self_check()
