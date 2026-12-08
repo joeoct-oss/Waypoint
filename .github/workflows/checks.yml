@@ -110,8 +110,10 @@ jobs:
           # .mise.toml that can't be read stops the step.
           base_pins_mise=false
           if [[ -n "$BASE_SHA" ]]; then
-            git cat-file -e "$BASE_SHA^{commit}"
-            if git cat-file -e "$BASE_SHA:.mise.toml" 2>/dev/null; then
+            # ls-tree prints nothing for a missing file and fails on a tree it can't read, which
+            # stops the step here.
+            base_listing="$(git ls-tree --name-only "$BASE_SHA" -- .mise.toml)"
+            if [[ -n "$base_listing" ]]; then
               git show "$BASE_SHA:.mise.toml" >"$audit_dir/base.mise.toml"
               if grep -q '^PIN_MISE_VERSION *=' "$audit_dir/base.mise.toml"; then
                 base_pins_mise=true
