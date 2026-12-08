@@ -161,6 +161,16 @@ jobs:
         if: ${{ !cancelled() && steps.install-auditor.outcome == 'success' }}
         run: '"$ACTIONLINT_PATH" -color'
 
+      - name: Script checks
+        if: ${{ !cancelled() }}
+        env:
+          # A repository secret, not an environment's: the check runs on every pull request's
+          # branch, so an environment would have to allow every branch. It is a list of names,
+          # not a credential. It runs before the lint tools install, so no tool the pull
+          # request picks has touched the runner when the secret is in the environment.
+          PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }} # zizmor: ignore[secrets-outside-env]
+        run: scripts/test-linux.sh --checks-only
+
       # Fails a pull request that adds or bumps a dependency with a known vulnerability of moderate
       # severity or higher, from GitHub's advisory database. Only when a package manifest or its
       # pins changed, since nothing else adds a dependency: the package's and the example app's
@@ -241,15 +251,6 @@ jobs:
       # secret, so the list of names the public text check refuses is never in the repository or
       # the public run log; a fork's pull request gets it empty, and the check skips that part. This
       # step and the ones around it run even when one of them failed, so each failure is reported.
-      - name: Script checks
-        if: ${{ !cancelled() }}
-        env:
-          # A repository secret, not an environment's: the check runs on every pull request's
-          # branch, so an environment would have to allow every branch. It is a list of names,
-          # not a credential.
-          PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }} # zizmor: ignore[secrets-outside-env]
-        run: scripts/test-linux.sh --checks-only
-
       # The example app's coordinator files stay under 500 lines
       # (.coderabbit/instructions/example-app.md).
       - name: Size limits

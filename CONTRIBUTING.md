@@ -48,7 +48,7 @@ The findings already in the code when the shared rules were turned on are listed
 
 Public symbols are documented in DocC. A change to the public API updates its article in the same pull request.
 
-New source files start with this header:
+New source files that Waypoint owns start with this header:
 
 ```swift
 //
@@ -59,6 +59,8 @@ New source files start with this header:
 //  Copyright © <year> <your name>. MIT License.
 //
 ```
+
+A `.sh` or `.py` file has the same lines as `#` comments, after its `#!/usr/bin/env` line. A shared file, whose header or docstring says "This is a shared file", such as `scripts/lint.sh`, is an unchanged copy of one of the organization's shared files, so its header names that file's home and is not checked.
 
 ## Pull requests
 
@@ -74,7 +76,7 @@ New source files start with this header:
 - A pull request merges when its review is clean and every check is green.
 - **CodeRabbit** reviews every pull request that is ready for review, against the organization's shared rules, Waypoint's own rules in [`.coderabbit/instructions/`](.coderabbit/instructions/) and [TESTING.md](TESTING.md), with only blockers and should-fix items as inline comments; a broken style rule is a should-fix item. Fix or answer each one and resolve its thread. It approves the pull request once no finding of major severity is open and none of its error-mode checks fails (breaking change recorded, public symbols documented, tests pin promises, UI changes come with UI tests), and `main` needs that approval to merge; a pull request whose review was rate limited or skipped waits for a review. Its settings, and why each is set, are in [`.coderabbit.yaml`](.coderabbit.yaml), what it looks for in each kind of file in [`.coderabbit/instructions/`](.coderabbit/instructions/), and its checks in [`.coderabbit/pre-merge-checks/`](.coderabbit/pre-merge-checks/).
 - **Gitar** also reviews every pull request that is ready for review, on a trial, aimed at logic, behaviour and security rather than style, by the rules in [`.gitar/review/review.md`](.gitar/review/review.md) and its checks in [`.gitar/rules/`](.gitar/rules/) (file headers, Swift 6 concurrency, breaking changes, UI tests that drive the screen, the example app first). A finding of important severity or higher requests changes and holds the merge until a push fixes it; it never writes commits or edits the description. Its findings are inline review threads, and `main` needs every thread resolved, so fix or answer each one as you would CodeRabbit's; Gitar resolves its own thread once a push fixes it.
-- **SonarQube Cloud** analyzes a pull request when the checks workflow runs [`scripts/sonar-scan.sh`](scripts/sonar-scan.sh), as one of the checks' stages ([TESTING.md: On pull requests (CI)](TESTING.md#on-pull-requests-ci)), and its quality gate is a required check (bugs, security, code quality and duplication on new code). [`sonar-project.properties`](sonar-project.properties) names only the organization, the project and the source and test folders; the rules, the gate and the server-side settings come from the organization's shared settings in engineering-standards.
+- **SonarQube Cloud** analyzes a pull request when the checks workflow runs [`scripts/sonar-scan.sh`](scripts/sonar-scan.sh), as one of the checks' stages ([TESTING.md: On pull requests (CI)](TESTING.md#on-pull-requests-ci)), and its quality gate is a required check (bugs, security, code quality and duplication on new code). [`sonar-project.properties`](sonar-project.properties) names the organization, the project, the source and test folders and the source encoding; the rules, the gate and the server-side settings come from the organization's shared settings in engineering-standards.
 - **Codecov** reports `WaypointCore`'s coverage, once the checks workflow uploads it, as two statuses, the whole project and the changed lines, with no comment on the pull request. Its settings are in [`codecov.yml`](codecov.yml).
 - **A merge commit for every pull request**, titled with the pull request title followed by `(#<number>)`, so `main` keeps the branch's commits. Never a squash or a rebase merge. The organization's shared `scripts/auto-merge.sh`, which squashes, is a copy no workflow here runs.
 - Pull requests merge one at a time, once the [merge gate](TESTING.md#2-which-run-is-needed) passes. No Mac run gates a merge; what the Mac still runs is in [TESTING.md: Which run is needed](TESTING.md#2-which-run-is-needed).
