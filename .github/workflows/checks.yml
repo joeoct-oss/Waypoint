@@ -261,9 +261,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: git ls-files -z -- '*.sh' | xargs -0 shellcheck --external-sources --
 
-      # The shell scripts' layout, by shfmt and the shared .editorconfig (scripts/lint.sh).
+      # The shell scripts' layout, by shfmt and the shared .editorconfig (scripts/lint.sh), which
+      # downloads the release .mise.toml pins and checks its sha256 there, not through mise.lock.
+      # It waits for dependency review like the mise tools, so a pin review flags never runs.
       - name: Shell format
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.dependency-review.outcome != 'failure' }}
         run: scripts/lint.sh --shfmt-only
 
       # The checks before the Swift build in scripts/test-linux.sh: they need bash, git, perl,
@@ -284,15 +286,18 @@ jobs:
       # Linux SwiftLint needs libxml2.so.2, which the image doesn't ship, and reads the syntax
       # its custom rules need through the host toolchain's SourceKit. The image mounts the
       # checkout read-only, so nothing it runs can change what the host runs next. Both parts run,
-      # so one run reports both.
+      # so one run reports both. It waits for dependency review like the mise tools, and it
+      # empties .tools/ first, so SwiftLint is always a fresh download checked against its sha256,
+      # never an executable the checkout brought.
       - name: Lint
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.dependency-review.outcome != 'failure' }}
         env:
           IMAGE: swift:6.4.3@sha256:e0f67c4120502628d4ced5058df25d334332e21501ae1a0797fd0c0a96486e79
         run: |
           status=0
           docker run --rm --volume "$PWD:/package:ro" --workdir /package "$IMAGE" \
             scripts/lint.sh --swift-format-only || status=1
+          rm -rf .tools
           scripts/lint.sh --swiftlint-only || status=1
           exit "$status"
 
