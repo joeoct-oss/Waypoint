@@ -166,10 +166,30 @@ jobs:
         env:
           # A repository secret, not an environment's: the check runs on every pull request's
           # branch, so an environment would have to allow every branch. It is a list of names,
-          # not a credential. It runs before the lint tools install, so no tool the pull
-          # request picks has touched the runner when the secret is in the environment.
+          # not a credential. The scripts come from the pull request's checkout, so its own
+          # code runs with the list; fork pull requests get none. It runs before the lint tools
+          # install, so no tool the pull request installs has run on the runner before it.
           PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }} # zizmor: ignore[secrets-outside-env]
         run: scripts/test-linux.sh --checks-only
+
+      # Which legs the run needs, by the rules in .github/ci-legs.toml, their one home; the shared
+      # engine, scripts/ci-legs.py, says in its docstring how a leg is skipped. It
+      # reads earlier check runs and a merge group's pull request with the token, hence checks:
+      # read and pull-requests: read. On a push to main it names every leg. Both steps run
+      # before the lint tools install, so no tool the pull request installs can change the legs.
+      - name: Check the leg rules
+        if: ${{ !cancelled() }}
+        run: python3 -I scripts/ci-legs.py --self-check
+
+      - name: Which checks the change needs
+        id: changes
+        if: ${{ !cancelled() }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          MERGE_GROUP_REF: ${{ github.event.merge_group.head_ref }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/ci-legs.py
 
       # Fails a pull request that adds or bumps a dependency with a known vulnerability of moderate
       # severity or higher, from GitHub's advisory database. Only when a package manifest or its
@@ -275,24 +295,6 @@ jobs:
             scripts/lint.sh --swift-format-only || status=1
           scripts/lint.sh --swiftlint-only || status=1
           exit "$status"
-
-      # Which legs the run needs, by the rules in .github/ci-legs.toml, their one home; the shared
-      # engine, scripts/ci-legs.py, says in its docstring how a leg is skipped. It
-      # reads earlier check runs and a merge group's pull request with the token, hence checks:
-      # read and pull-requests: read. On a push to main it names every leg.
-      - name: Check the leg rules
-        if: ${{ !cancelled() }}
-        run: python3 -I scripts/ci-legs.py --self-check
-
-      - name: Which checks the change needs
-        id: changes
-        if: ${{ !cancelled() }}
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
-          MERGE_GROUP_REF: ${{ github.event.merge_group.head_ref }}
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python3 -I scripts/ci-legs.py
 
   # Every target of the package on Linux, test targets included, with warnings as errors. The
   # Linux checks build the same again for their tests, from the same build cache.

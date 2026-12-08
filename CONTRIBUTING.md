@@ -60,7 +60,7 @@ New source files that Waypoint owns start with this header:
 //
 ```
 
-A `.sh` or `.py` file has the same lines as `#` comments, after its `#!/usr/bin/env` line. A shared file, whose header or docstring says "This is a shared file", such as `scripts/lint.sh`, is an unchanged copy of one of the organization's shared files, so its header names that file's home and is not checked.
+[`.gitar/rules/file-headers.md`](.gitar/rules/file-headers.md) gives the same lines for `.sh` and `.py` files, and says why a shared file's header is not checked.
 
 ## Pull requests
 
