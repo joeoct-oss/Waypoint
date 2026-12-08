@@ -52,7 +52,10 @@ done < <(find "$root/Sources" "$root/Tests" "$root/Example" "$root/Package.swift
 
 while IFS= read -r -d '' file; do
     check "${file#"$root"/}" 1 || failed=1
-done < <(find "$root/Sources" -name '*.md' -print0; find "$root" -maxdepth 1 -name '*.md' -print0)
+done < <(
+    find "$root/Sources" -name '*.md' -print0
+    find "$root" -maxdepth 1 -name '*.md' -print0
+)
 
 if [ "$failed" -ne 0 ]; then
     echo "Wrap the comment lines above at $limit columns." >&2

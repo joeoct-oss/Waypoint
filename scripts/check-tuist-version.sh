@@ -21,16 +21,16 @@ set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
 
-pinned=$(sed -n 's/^tuist *= *"\([^"]*\)".*/\1/p' .mise.toml | head -1)
+pinned=$(sed -n 's/^PIN_TUIST_VERSION *= *"\([^"]*\)".*/\1/p' .mise.toml | head -1)
 if [[ -z "$pinned" ]]; then
     echo "Tuist version check: .mise.toml pins no Tuist"
     exit 0
 fi
 
 if [[ -n "${WAYPOINT_TUIST_TAGS_FILE:-}" ]]; then
-    tags=$(cat "$WAYPOINT_TUIST_TAGS_FILE" 2>/dev/null || true)
+    tags=$(cat "$WAYPOINT_TUIST_TAGS_FILE" 2> /dev/null || true)
 else
-    tags=$(git ls-remote --tags --refs https://github.com/tuist/tuist 2>/dev/null |
+    tags=$(git ls-remote --tags --refs https://github.com/tuist/tuist 2> /dev/null |
         sed 's#.*refs/tags/##' || true)
 fi
 latest=$(printf '%s\n' "$tags" | sed 's/^v//' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)

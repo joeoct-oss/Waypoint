@@ -68,6 +68,7 @@ struct NavigationLoopTests {
         #expect((first + second).allSatisfy { $0 == .queued })
         #expect(router.state.path.count == 2 * Self.limit)
     }
+
     @Test("The queue limit defaults to 32 and is shared by the tree")
     func queueLimitDefaultsTo32AndIsSharedByTheTree() throws {
         let configuration = NavigationConfiguration(maxQueuedChanges: Self.limit, registry: .permissive)

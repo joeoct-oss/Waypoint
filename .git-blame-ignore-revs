@@ -1,0 +1,8 @@
+# Commits that only reformat, which blame skips. GitHub reads this file; for local
+# `git blame`, run once: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Format Waypoint's own shell scripts with shfmt
+746ccb48731bf742cccc17bb5dd8145b0de680f3
+
+# Format the Swift with the organization's shared style fixer
+ee2add42a19e260b85202be5c279ca26a82f60ee

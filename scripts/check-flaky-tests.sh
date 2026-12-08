@@ -42,7 +42,7 @@ TODAY=2026-11-26
 # A result bundle with one UI test case and one unit test case, each with the given tries.
 # Arguments: the UI test's tries and the unit test's tries, as comma-separated results.
 bundle() {
-    /usr/bin/env python3 - "$1" "$2" <<'EOF'
+    /usr/bin/env python3 - "$1" "$2" << 'EOF'
 import json, sys
 
 def case(name, tries):
@@ -71,9 +71,9 @@ EOF
 }
 
 quarantine() {
-    cat >"$WORK/quarantine.json"
+    cat > "$WORK/quarantine.json"
 }
-quarantine <<'EOF'
+quarantine << 'EOF'
 { "tests": [] }
 EOF
 
@@ -83,7 +83,7 @@ judge() {
     VERDICT=0
     bundle "$tries_ui" "$tries_unit" |
         scripts/flaky-tests.py --step-status "$step_status" --quarantine "$WORK/quarantine.json" \
-            --today "$TODAY" --out "$WORK/out.json" >"$WORK/verdict.log" 2>&1 || VERDICT=$?
+            --today "$TODAY" --out "$WORK/out.json" > "$WORK/verdict.log" 2>&1 || VERDICT=$?
 }
 
 UI=WaypointExampleUITests/SheetTests/testFiltersSheet
@@ -150,7 +150,7 @@ case = data["testNodes"][0]["children"][1]["children"][0]["children"][0]
 case["name"] = "The total adds every line"
 case["nodeIdentifier"] = "CartTests/testTotal()"
 print(json.dumps(data))' |
-    scripts/flaky-tests.py --step-status 65 --today "$TODAY" >"$WORK/verdict.log" 2>&1 || VERDICT=$?
+    scripts/flaky-tests.py --step-status 65 --today "$TODAY" > "$WORK/verdict.log" 2>&1 || VERDICT=$?
 if [[ $VERDICT -eq 1 ]] && grep -q "error: WaypointExampleTests/CartTests/testTotal failed" "$WORK/verdict.log"; then
     pass "a test with a display name is named by its identifier"
 else
@@ -165,7 +165,7 @@ else
 fi
 
 VERDICT=0
-printf '' | scripts/flaky-tests.py --step-status 65 --today "$TODAY" >"$WORK/verdict.log" 2>&1 ||
+printf '' | scripts/flaky-tests.py --step-status 65 --today "$TODAY" > "$WORK/verdict.log" 2>&1 ||
     VERDICT=$?
 if [[ $VERDICT -eq 1 ]]; then
     pass "a failed step with no readable results keeps its failure"
@@ -181,7 +181,7 @@ data = json.load(sys.stdin)
 data["testNodes"][0]["children"][0]["children"].append(
     {"nodeType": "Failure Message", "name": "Test runner crashed between tests"})
 print(json.dumps(data))' |
-    scripts/flaky-tests.py --step-status 65 --today "$TODAY" >"$WORK/verdict.log" 2>&1 || VERDICT=$?
+    scripts/flaky-tests.py --step-status 65 --today "$TODAY" > "$WORK/verdict.log" 2>&1 || VERDICT=$?
 if [[ $VERDICT -eq 1 ]] && grep -q "failed outside its tests: Test runner crashed" "$WORK/verdict.log"; then
     pass "a failure outside the tests keeps a failed step failed, even beside a flaky test"
 else
@@ -189,7 +189,7 @@ else
 fi
 VERDICT=0
 bundle Failed,Passed Passed |
-    scripts/flaky-tests.py --step-status 65 --other-errors 1 --today "$TODAY" >"$WORK/verdict.log" 2>&1 ||
+    scripts/flaky-tests.py --step-status 65 --other-errors 1 --today "$TODAY" > "$WORK/verdict.log" 2>&1 ||
     VERDICT=$?
 if [[ $VERDICT -eq 1 ]] && grep -q "1 error(s) outside its tests" "$WORK/verdict.log"; then
     pass "a build error in the bundle keeps a failed step failed, even beside a flaky test"
@@ -197,7 +197,7 @@ else
     fail "a build error in the bundle keeps a failed step failed ($(cat "$WORK/verdict.log"))"
 fi
 
-quarantine <<EOF
+quarantine << EOF
 { "tests": [ { "test": "$UI", "issue": 12, "since": "2026-11-20" } ] }
 EOF
 judge Failed,Failed Passed 65
@@ -216,7 +216,7 @@ else
     fail "a quarantined test doesn't hide another test's failure"
 fi
 
-quarantine <<EOF
+quarantine << EOF
 { "tests": [ { "test": "$UI", "issue": 12, "since": "2026-11-19" } ] }
 EOF
 judge Failed,Failed Passed 65
@@ -230,14 +230,14 @@ fi
 refused() {
     local reason="$1" expected="$2" status=0
     scripts/flaky-tests.py --check-quarantine "$WORK/quarantine.json" --today "$TODAY" \
-        >"$WORK/check.log" 2>&1 || status=$?
+        > "$WORK/check.log" 2>&1 || status=$?
     if [[ $status -eq 2 ]] && grep -q "$expected" "$WORK/check.log"; then
         pass "a quarantine file with $reason is refused"
     else
         fail "a quarantine file with $reason is refused ($(cat "$WORK/check.log"))"
     fi
 }
-quarantine <<'EOF'
+quarantine << 'EOF'
 { "tests": [
   { "test": "WaypointExampleUITests/A/testA", "issue": 1, "since": "2026-11-25" },
   { "test": "WaypointExampleUITests/B/testB", "issue": 2, "since": "2026-11-25" },
@@ -246,35 +246,35 @@ quarantine <<'EOF'
 ] }
 EOF
 refused "4 tests" "at most 3 may be"
-quarantine <<'EOF'
+quarantine << 'EOF'
 { "tests": [ { "test": "WaypointExampleUITests/A/testA", "since": "2026-11-25" } ] }
 EOF
 refused "a test without an issue" "needs the number of its open flaky-test issue"
-quarantine <<'EOF'
+quarantine << 'EOF'
 { "tests": [ { "test": "WaypointExampleUITests/A/testA", "issue": 1, "since": "2026-12-01" } ] }
 EOF
 refused "a future date" "is in the future"
-quarantine <<'EOF'
+quarantine << 'EOF'
 { "tests": [ { "test": "WaypointExampleUITests/A/testA", "issue": 1, "since": "soon" } ] }
 EOF
 refused "a bad date" "since must be a date"
-quarantine <<'EOF'
+quarantine << 'EOF'
 { "tests": [
   { "test": "WaypointExampleUITests/A/testA", "issue": 1, "since": "2026-11-25" },
   { "test": "WaypointExampleUITests/A/testA", "issue": 2, "since": "2026-11-25" }
 ] }
 EOF
 refused "a test listed twice" "listed twice"
-quarantine <<'EOF'
+quarantine << 'EOF'
 { "tests": [ { "test": "WaypointExampleTests/CartTests/testTotal", "issue": 1, "since": "2026-11-25" } ] }
 EOF
 refused "a unit test" "the test must read WaypointExampleUITests"
 
-quarantine <<'EOF'
+quarantine << 'EOF'
 { "tests": [ { "test": "WaypointExampleUITests/A/testA", "issue": 1, "since": "2026-11-10" } ] }
 EOF
 if scripts/flaky-tests.py --check-quarantine "$WORK/quarantine.json" --today "$TODAY" \
-    >"$WORK/check.log" 2>&1 && grep -q "^warning: WaypointExampleUITests/A/testA was quarantined" \
+    > "$WORK/check.log" 2>&1 && grep -q "^warning: WaypointExampleUITests/A/testA was quarantined" \
     "$WORK/check.log"; then
     pass "an expired entry only warns, so an unrelated pull request stays green"
 else
@@ -282,7 +282,7 @@ else
 fi
 
 # A run that gets a wrong quarantine file fails rather than guessing.
-quarantine <<'EOF'
+quarantine << 'EOF'
 { "tests": "none" }
 EOF
 judge Failed,Failed Passed 65
@@ -299,7 +299,7 @@ stress_judge() {
     bundle "$tries" Passed |
         scripts/flaky-tests.py --stress "$UI" --repeats 5 --step-status "${2:-0}" \
             --results-dir "$WORK/results" --out "$WORK/results/stress-1-stress.json" \
-            >"$WORK/stress.log" 2>&1
+            > "$WORK/stress.log" 2>&1
 }
 mkdir -p "$WORK/results"
 if stress_judge Passed,Passed,Passed,Passed,Passed && grep -q "^Stress passed: $UI" "$WORK/stress.log"; then
@@ -323,14 +323,14 @@ if stress_judge Passed,Passed,Passed && grep -q "^Stress failed: $UI: it ran 3 o
 else
     fail "a quarantined test that ran fewer than 5 times fails ($(cat "$WORK/stress.log"))"
 fi
-echo "[{\"test\": \"$UI\", \"kind\": \"quarantined\"}]" >"$WORK/results/example-flaky.json"
+echo "[{\"test\": \"$UI\", \"kind\": \"quarantined\"}]" > "$WORK/results/example-flaky.json"
 if stress_judge Passed,Passed,Passed,Passed,Passed &&
     grep -q "^Stress failed: $UI: it failed in example" "$WORK/stress.log"; then
     pass "a quarantined test that failed in the full run fails the stress run, whatever its repeats did"
 else
     fail "a quarantined test that failed in the full run fails the stress run ($(cat "$WORK/stress.log"))"
 fi
-quarantine <<EOF
+quarantine << EOF
 { "tests": [
   { "test": "$UI", "issue": 12, "since": "2026-11-25" },
   { "test": "WaypointExampleUITests/A/testA", "issue": 1, "since": "2026-11-10" }

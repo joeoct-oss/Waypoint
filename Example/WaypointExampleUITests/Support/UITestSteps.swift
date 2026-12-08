@@ -40,6 +40,7 @@ enum UITestSteps {
     static let savePasswordOfferTimeout: TimeInterval = 10
     // The newest major iOS version that never offers to save a password.
     static let lastVersionWithoutSavePasswordOffer = 17
+
     static var offersToSavePassword: Bool {
         ProcessInfo.processInfo.operatingSystemVersion.majorVersion > lastVersionWithoutSavePasswordOffer
     }

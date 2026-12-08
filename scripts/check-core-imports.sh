@@ -26,8 +26,8 @@ failed=0
 while IFS= read -r -d '' file; do
     # Matches `import X`, `@testable import X`, `@_exported import X`, `import struct X.Y` and `import X.Y`.
     while IFS=: read -r line text; do
-        module="$(printf '%s\n' "$text" \
-            | sed -E 's/^[[:space:]]*(@[A-Za-z_]+[[:space:]]+)*import[[:space:]]+((typealias|struct|class|enum|protocol|let|var|func)[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*).*/\4/')"
+        module="$(printf '%s\n' "$text" |
+            sed -E 's/^[[:space:]]*(@[A-Za-z_]+[[:space:]]+)*import[[:space:]]+((typealias|struct|class|enum|protocol|let|var|func)[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*).*/\4/')"
         case " $allowed " in
             *" $module "*) ;;
             *)

@@ -4,7 +4,7 @@ Thank you for helping. This guide covers how changes are made: tests first, wher
 
 ## Setup
 
-Tool versions (Tuist, SwiftLint and Periphery) are pinned in [`.mise.toml`](.mise.toml). On a Mac, run `brew install mise`, then `scripts/bootstrap.sh`. On Linux, `scripts/bootstrap.sh` alone installs the pinned SwiftLint into `.tools/bin`, because Tuist and Periphery only run on macOS, and `scripts/lint.sh` runs it when it is missing. swift-format is the toolchain's `swift format`, so it needs no install.
+Tool versions are pinned in [`.mise.toml`](.mise.toml), and [`mise.lock`](mise.lock) holds each one's download and checksum. On a Mac with Apple silicon, run `brew install mise`, then `scripts/bootstrap.sh`; on Linux, run `scripts/bootstrap.sh` alone. [Its header](scripts/bootstrap.sh) says what it installs on each. The locks cover Apple silicon Macs and 64-bit Linux, so an Intel Mac can't run the setup. mise's locked install also asks for a lock entry for each tool in your own global mise config: lock those with `mise lock --global`, or set `locked_scopes = ["project"]` under `[settings]` in that global config, since mise reads the setting only there.
 
 ## Start with an issue
 
@@ -42,13 +42,13 @@ The deploy reads a Cloudflare API token (Account, Cloudflare Pages, Edit) and th
 
 ## Code style
 
-The code style comes from the organization's shared rules, which CodeRabbit and Gitar read at review time; each rule names the tool or review that checks it. Waypoint's own rules, such as coordinator names, the example app's isolation and the single import, are in [`.coderabbit/instructions/`](.coderabbit/instructions/), and [`.swiftlint.yml`](.swiftlint.yml) names, beside each setting, the rule it enforces. Run `scripts/lint.sh` (swift-format and SwiftLint) before you push, and `scripts/format.sh` to fix what the tools can fix; CI's fast checks run the lint again, so it must pass before a pull request is reviewed. `scripts/bootstrap.sh` installs the pinned SwiftLint.
+The code style comes from the organization's shared rules, which CodeRabbit and Gitar read at review time; each rule names the tool or review that checks it. Waypoint's own rules, such as coordinator names, the example app's isolation and the single import, are in [`.coderabbit/instructions/`](.coderabbit/instructions/). The lint and format settings are the organization's shared ones, unchanged copies such as [`.swift-format`](.swift-format) and [`.swiftlint-shared.yml`](.swiftlint-shared.yml), whose comments name the rule each setting enforces; Waypoint's own [`.swiftlint.yml`](.swiftlint.yml), [`ruff.toml`](ruff.toml) and [`pyrightconfig.json`](pyrightconfig.json) only point at them and name its folders. A shared file is changed where the organization keeps it, never here. Run `scripts/lint.sh` (swift-format, SwiftLint and shfmt) before you push, and `scripts/format.sh` to fix what the tools can fix; CI's fast checks run the lint again, so it must pass before a pull request is reviewed. `scripts/bootstrap.sh` installs the pinned SwiftLint and shfmt.
 
-The findings already in the code when the tools were turned on are listed in [`.swiftlint-baseline.json`](.swiftlint-baseline.json), so they don't fail the check while they are fixed. The list only shrinks: a change that fixes a finding first makes `scripts/lint.sh` pass, then regenerates the list with `swiftlint lint --write-baseline .swiftlint-baseline.json`, and its diff only removes entries.
+The findings already in the code when the shared rules were turned on are listed in [`.swiftlint-baseline.json`](.swiftlint-baseline.json), so they don't fail the check while they are fixed. The list only shrinks: a change that fixes a finding first makes `scripts/lint.sh` pass, then regenerates the list with `swiftlint lint --write-baseline .swiftlint-baseline.json`, and its diff only removes entries.
 
 Public symbols are documented in DocC. A change to the public API updates its article in the same pull request.
 
-New source files start with this header:
+New source files that Waypoint owns start with this header:
 
 ```swift
 //
@@ -59,6 +59,8 @@ New source files start with this header:
 //  Copyright © <year> <your name>. MIT License.
 //
 ```
+
+[`.gitar/rules/file-headers.md`](.gitar/rules/file-headers.md) gives the same lines for `.sh` and `.py` files, and says why a shared file's header is not checked.
 
 ## Pull requests
 
@@ -74,9 +76,9 @@ New source files start with this header:
 - A pull request merges when its review is clean and every check is green.
 - **CodeRabbit** reviews every pull request that is ready for review, against the organization's shared rules, Waypoint's own rules in [`.coderabbit/instructions/`](.coderabbit/instructions/) and [TESTING.md](TESTING.md), with only blockers and should-fix items as inline comments; a broken style rule is a should-fix item. Fix or answer each one and resolve its thread. It approves the pull request once no finding of major severity is open and none of its error-mode checks fails (breaking change recorded, public symbols documented, tests pin promises, UI changes come with UI tests), and `main` needs that approval to merge; a pull request whose review was rate limited or skipped waits for a review. Its settings, and why each is set, are in [`.coderabbit.yaml`](.coderabbit.yaml), what it looks for in each kind of file in [`.coderabbit/instructions/`](.coderabbit/instructions/), and its checks in [`.coderabbit/pre-merge-checks/`](.coderabbit/pre-merge-checks/).
 - **Gitar** also reviews every pull request that is ready for review, on a trial, aimed at logic, behaviour and security rather than style, by the rules in [`.gitar/review/review.md`](.gitar/review/review.md) and its checks in [`.gitar/rules/`](.gitar/rules/) (file headers, Swift 6 concurrency, breaking changes, UI tests that drive the screen, the example app first). A finding of important severity or higher requests changes and holds the merge until a push fixes it; it never writes commits or edits the description. Its findings are inline review threads, and `main` needs every thread resolved, so fix or answer each one as you would CodeRabbit's; Gitar resolves its own thread once a push fixes it.
-- **SonarQube Cloud** analyzes a pull request when the checks workflow runs [`scripts/sonar-scan.sh`](scripts/sonar-scan.sh), as one of the checks' stages ([TESTING.md: On pull requests (CI)](TESTING.md#on-pull-requests-ci)), and its quality gate is a required check (bugs, security, code quality and duplication on new code). Its settings are in [`sonar-project.properties`](sonar-project.properties).
+- **SonarQube Cloud** analyzes a pull request when the checks workflow runs [`scripts/sonar-scan.sh`](scripts/sonar-scan.sh), as one of the checks' stages ([TESTING.md: On pull requests (CI)](TESTING.md#on-pull-requests-ci)), and its quality gate is a required check (bugs, security, code quality and duplication on new code). [`sonar-project.properties`](sonar-project.properties) names the organization, the project, the source and test folders and the source encoding; the rules, the gate and the server-side settings come from the organization's shared settings in engineering-standards.
 - **Codecov** reports `WaypointCore`'s coverage, once the checks workflow uploads it, as two statuses, the whole project and the changed lines, with no comment on the pull request. Its settings are in [`codecov.yml`](codecov.yml).
-- **A merge commit for every pull request**, titled with the pull request title followed by `(#<number>)`, so `main` keeps the branch's commits. Never a squash or a rebase merge.
+- **A merge commit for every pull request**, titled with the pull request title followed by `(#<number>)`, so `main` keeps the branch's commits. Never a squash or a rebase merge. The organization's shared `scripts/auto-merge.sh`, which squashes, is a copy no workflow here runs.
 - Pull requests merge one at a time, once the [merge gate](TESTING.md#2-which-run-is-needed) passes. No Mac run gates a merge; what the Mac still runs is in [TESTING.md: Which run is needed](TESTING.md#2-which-run-is-needed).
 - The branch is deleted after the merge. Branches under `claude/`, which cloud work may push and no pull request merges, are deleted once a day when no open pull request uses them ([`delete-unused-claude-branches.yml`](.github/workflows/delete-unused-claude-branches.yml)).
 

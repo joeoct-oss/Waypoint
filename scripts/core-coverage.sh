@@ -53,7 +53,7 @@ llvm-cov export "$binary" -instr-profile="$profile" -format=lcov |
     awk -v sources="$sources" '
         /^SF:/ { keep = index(substr($0, 4), sources) == 1 }
         keep { print }
-    ' >"$output"
+    ' > "$output"
 
 files=$(grep -c '^SF:' "$output" || true)
 if [[ "$files" == 0 ]]; then

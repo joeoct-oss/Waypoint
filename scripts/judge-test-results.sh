@@ -33,14 +33,14 @@ if [[ ! -d "$bundle" ]]; then
 fi
 results=$(mktemp "${TMPDIR:-/tmp}/waypoint-test-results.XXXXXX")
 trap 'rm -f "$results"' EXIT
-if ! xcrun xcresulttool get test-results tests --path "$bundle" >"$results" 2>/dev/null; then
+if ! xcrun xcresulttool get test-results tests --path "$bundle" > "$results" 2> /dev/null; then
     echo "note: no test results in $bundle to judge; the step's own status ($status) stands"
     exit "$status"
 fi
 # A build error the bundle records is a failure outside the tests, so the tests can't excuse it.
-other_errors=$(xcrun xcresulttool get build-results --path "$bundle" 2>/dev/null |
+other_errors=$(xcrun xcresulttool get build-results --path "$bundle" 2> /dev/null |
     /usr/bin/python3 -c 'import json,sys; print(int(json.load(sys.stdin).get("errorCount", 0)))' \
-        2>/dev/null || true)
+        2> /dev/null || true)
 [[ "$other_errors" =~ ^[0-9]+$ ]] || other_errors=0
 scripts/flaky-tests.py --step-status "$status" --other-errors "$other_errors" \
-    --quarantine Example/quarantine.json --out "${bundle%.xcresult}-flaky.json" <"$results"
+    --quarantine Example/quarantine.json --out "${bundle%.xcresult}-flaky.json" < "$results"
