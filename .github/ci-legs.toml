@@ -85,7 +85,7 @@ pattern = 'scripts/check-compile-failures\.sh'
 legs = ["linux", "apple"]
 
 [[rules]]
-pattern = '\.github/workflows/(apple|apple-tests)\.yml|scripts/(judge-test-results|apple-tests-ready)\.sh'
+pattern = '\.github/workflows/apple\.yml|scripts/judge-test-results\.sh'
 legs = ["apple"]
 
 [[rules]]

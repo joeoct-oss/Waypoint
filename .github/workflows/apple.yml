@@ -2,17 +2,14 @@
 # runners, which are free for a public repo: every test layer the Mac's `full` tier ran
 # (TESTING.md, "On pull requests (CI)"). The builds come first and apart, in the checks
 # workflow's "Build all targets" stage, so a change that doesn't compile spends no test time.
-# - It starts once a pull request's code checks passed (SonarQube, the Linux gate, "Build all
-#   targets" and the Apple build checks) and its head commit is approved (by CodeRabbit or a person) or carries the
-#   run-apple-checks label, whichever comes last (scripts/apple-tests-ready.sh). The checks
-#   workflow calls it when those checks pass, and apple-tests.yml when the approval or the label
-#   arrives. Drafts are skipped. A change the Apple tests don't read, or one whose Apple pass on an
-#   earlier commit still holds (scripts/ci-legs.py, skip-tests input), skips every job, and the
-#   gate reports a pass, unless the checks workflow's Apple build checks failed (build-checks
-#   input), which fails the gate either way.
-# - Every caller names its job "Apple platform checks", so the gate always reports as
+# - The checks workflow calls it once a pull request's code checks passed (SonarQube, the Linux
+#   gate, "Build all targets" and the Apple build checks), drafts included. A change the Apple
+#   tests don't read, or one whose Apple pass on an earlier commit still holds (scripts/ci-legs.py,
+#   skip-tests input), skips every job, and the gate reports a pass, unless the checks workflow's
+#   Apple build checks failed (build-checks input), which fails the gate either way.
+# - The caller names its job "Apple platform checks", so the gate reports as
 #   "Apple platform checks / Apple builds and tests". A newer run for the same commit cancels
-#   this one, and a push cancels the runs of the commits before it.
+#   this one, and a push cancels the checks run of the commit before it, this one with it.
 # - Built products: waits for the "Build every target on macOS" check on the head commit and finds the run that
 #   holds its test products. When they can't be fetched (an expired artifact), the rebuild job
 #   builds them again in this run.
@@ -63,7 +60,7 @@ env:
 jobs:
   products:
     name: Built products
-    if: ${{ !github.event.pull_request.draft && !inputs.skip-tests }}
+    if: ${{ !inputs.skip-tests }}
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     permissions:
@@ -388,7 +385,7 @@ jobs:
   gate:
     name: Apple builds and tests
     needs: [products, rebuild, package, ui, example, release-reports]
-    if: ${{ !cancelled() && !github.event.pull_request.draft }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions: {}
