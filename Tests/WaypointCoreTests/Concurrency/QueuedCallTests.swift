@@ -98,12 +98,12 @@ struct QueuedCallTests {
 
     @Test("Queued calls keep their order across routers")
     func queuedCallsKeepOrderAcrossRouters() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration(handler: handler, minimumLevel: .debug, format: .structured)
         let router = StackRouter(configuration: NavigationConfiguration(logging: logging, registry: .permissive))
         router.present(CartRoute())
         let child = try #require(router.presented)
-        handler.removeAll()
+        handler.resetCalls()
         let first = ItemRoute(id: 1)
         let second = ItemRoute(id: 2)
         let third = ItemRoute(id: 3)
@@ -150,7 +150,7 @@ struct QueuedCallTests {
 
     @Test("A queued call is logged at debug with its call site")
     func queuedCallLogsReentrantChangeWithItsLine() throws {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration(handler: handler, minimumLevel: .debug, format: .structured)
         let router = StackRouter(configuration: NavigationConfiguration(logging: logging, registry: .permissive))
         let callLine: UInt = 70_001

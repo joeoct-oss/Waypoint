@@ -75,7 +75,7 @@ struct CrossActorValueTests {
 
     @Test("A configuration built on a background actor works on the main actor")
     func configurationBuiltOnBackgroundActorWorksOnMain() async {
-        let handler = RecordingLogHandler()
+        let handler = LogHandlerSpy(isEnabled: true)
         let service = BackgroundService()
 
         let configuration = await service.makeConfiguration(handler: handler)
