@@ -9,9 +9,8 @@
 import Observation
 import Testing
 import Understudy
+import WaypointCore
 import WaypointTestSupport
-
-@testable import WaypointCore
 
 /// `TabRouter(stacks: .shared)`: the tabs share one stack above the tab bar.
 @Suite("Shared tab stack")
