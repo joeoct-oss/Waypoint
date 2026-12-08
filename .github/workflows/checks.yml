@@ -88,30 +88,35 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # The lint tools at the versions .mise.toml pins: mise itself, checked against its sha256
-      # there, then actionlint, zizmor, Ruff, rumdl and pyright, which mise installs only as
-      # mise.lock and pyright's npm lock hold them, with their checksums and, where a tool
-      # publishes them, its GitHub release attestations. The token, read-only, lets mise read
-      # those releases without GitHub's anonymous rate limit.
-      # On a pull request, mise's version and sha256 come from the base commit's .mise.toml, and
-      # zizmor from the base commit's .mise.toml and mise.lock, installed into a mise data folder of
-      # its own, so a pull request can't choose the installer or the workflow auditor that checks
-      # it. Only a base that pins neither yet, as when these pins first land, reads the pull
-      # request's own.
-      - name: Install the lint tools
-        id: install-tools
+      # mise and zizmor come first, before anything the pull request chooses runs on the runner.
+      # On a pull request whose base pins them, mise's version and sha256 come from the base
+      # commit's .mise.toml and zizmor from the base commit's mise.lock, installed into a mise data
+      # folder of its own, so a pull request can't choose the installer or the workflow auditor
+      # that checks it. Only a base that pins neither yet, as when these pins first land, reads the
+      # pull request's own. mise installs zizmor only as the lock holds it, with its checksum and
+      # GitHub release attestations. The token, read-only, lets mise read releases without
+      # GitHub's anonymous rate limit.
+      - name: Install mise and zizmor
+        id: install-auditor
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          pins="$(cat .mise.toml)"
-          if [[ -n "$BASE_SHA" ]] && git show "$BASE_SHA:.mise.toml" 2>/dev/null | grep -q '^PIN_MISE_VERSION *='; then
-            pins="$(git show "$BASE_SHA:.mise.toml")"
-            echo "mise's pin comes from the base commit ${BASE_SHA:0:7}."
+          audit_dir="$RUNNER_TEMP/audit-tools"
+          mkdir -p "$audit_dir"
+          if [[ -n "$BASE_SHA" ]] &&
+            git show "$BASE_SHA:.mise.toml" 2>/dev/null | grep -q '^PIN_MISE_VERSION *=' &&
+            git show "$BASE_SHA:mise.lock" 2>/dev/null | grep -q '^\[\[tools\.zizmor\]\]'; then
+            git show "$BASE_SHA:.mise.toml" >"$audit_dir/.mise.toml"
+            git show "$BASE_SHA:mise.lock" >"$audit_dir/mise.lock"
+            echo "mise and zizmor come from the base commit ${BASE_SHA:0:7}."
+          else
+            cp .mise.toml mise.lock "$audit_dir/"
+            echo "The base pins no mise or zizmor yet, so they come from this commit."
           fi
           pinned() {
             local value
-            value="$(sed -n "s/^$1 *= *\"\(.*\)\"/\1/p" <<<"$pins" | head -n 1)"
+            value="$(sed -n "s/^$1 *= *\"\(.*\)\"/\1/p" "$audit_dir/.mise.toml" | head -n 1)"
             if [[ -z "$value" ]]; then
               echo "::error::.mise.toml pins no $1."
               exit 1
@@ -126,33 +131,12 @@ jobs:
           echo "$checksum  $RUNNER_TEMP/mise-bin/mise" | sha256sum --check --strict
           chmod 755 "$RUNNER_TEMP/mise-bin/mise"
           export PATH="$RUNNER_TEMP/mise-bin:$PATH"
-          if [[ -n "$BASE_SHA" ]] && git show "$BASE_SHA:mise.lock" 2>/dev/null | grep -q '^\[\[tools\.zizmor\]\]'; then
-            audit_dir="$RUNNER_TEMP/audit-tools"
-            mkdir -p "$audit_dir"
-            git show "$BASE_SHA:.mise.toml" >"$audit_dir/.mise.toml"
-            git show "$BASE_SHA:mise.lock" >"$audit_dir/mise.lock"
-            export MISE_DATA_DIR="$audit_dir/data"
-            (cd "$audit_dir" && mise trust --yes .mise.toml && mise install --locked zizmor)
-            zizmor_path="$(cd "$audit_dir" && mise which zizmor)"
-            unset MISE_DATA_DIR
-            echo "zizmor comes from the base commit ${BASE_SHA:0:7}."
-            mise trust --yes .mise.toml
-            mise install --locked actionlint ruff rumdl npm:pyright
-          else
-            mise trust --yes .mise.toml
-            mise install --locked actionlint zizmor ruff rumdl npm:pyright
-            zizmor_path="$(mise which zizmor)"
-          fi
-          echo "ZIZMOR_PATH=$zizmor_path" >>"$GITHUB_ENV"
-          {
-            echo "$RUNNER_TEMP/mise-bin"
-            echo "$HOME/.local/share/mise/shims"
-          } >> "$GITHUB_PATH"
-
-      # Checks workflow syntax, expressions and, through the runner's shellcheck, every run script.
-      - name: actionlint
-        if: ${{ !cancelled() && steps.install-tools.outcome == 'success' }}
-        run: actionlint -color
+          cd "$audit_dir"
+          export MISE_DATA_DIR="$audit_dir/data"
+          mise trust --yes .mise.toml
+          mise install --locked zizmor
+          echo "ZIZMOR_PATH=$(mise which zizmor)" >>"$GITHUB_ENV"
+          echo "$RUNNER_TEMP/mise-bin" >>"$GITHUB_PATH"
 
       # Checks the workflows and dependabot.yml for security mistakes: unpinned actions and images,
       # broad or unexplained permissions, script injection, kept credentials, cache poisoning,
@@ -160,13 +144,31 @@ jobs:
       # persona reports every finding zizmor has; each one that stays is ignored beside its line or
       # in .github/zizmor.yml, with why it is safe. The token, read-only, is for the online audits:
       # a pinned commit that isn't in its action's repository, an action with a known
-      # vulnerability, and a version comment that doesn't match its commit. It runs the zizmor the
-      # install step chose, from the base commit on a pull request.
+      # vulnerability, and a version comment that doesn't match its commit. It runs before any
+      # tool the pull request chooses is installed.
       - name: zizmor
-        if: ${{ !cancelled() && steps.install-tools.outcome == 'success' }}
+        if: ${{ steps.install-auditor.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: '"$ZIZMOR_PATH" --persona=auditor --format=github .github'
+
+      # The other lint tools at the versions .mise.toml pins: actionlint, Ruff, rumdl and pyright,
+      # which mise installs only as mise.lock and pyright's npm lock hold them, with their
+      # checksums and, where a tool publishes them, its GitHub release attestations.
+      - name: Install the lint tools
+        id: install-tools
+        if: ${{ !cancelled() && steps.install-auditor.outcome == 'success' }}
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mise trust --yes .mise.toml
+          mise install --locked actionlint ruff rumdl npm:pyright
+          echo "$HOME/.local/share/mise/shims" >>"$GITHUB_PATH"
+
+      # Checks workflow syntax, expressions and, through the runner's shellcheck, every run script.
+      - name: actionlint
+        if: ${{ !cancelled() && steps.install-tools.outcome == 'success' }}
+        run: actionlint -color
 
       # The Python in scripts/, by the organization's shared rules (ruff.toml extends
       # ruff-shared.toml): lint, then format. Both run, so one run reports both.
