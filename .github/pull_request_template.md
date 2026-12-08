@@ -30,7 +30,7 @@ into the branch: the pull request merges as it is. -->
 <!-- The promise each new or changed test pins, by its display name, or why no test is
 needed. -->
 
-- [ ] Each new or changed test names the promise it pins and reaches the code only the way its user does: no `@testable`, private state, internal counts or sleeps
+- [ ] Each new or changed test names the promise it pins and reaches the code only the way its user does: no new `@testable`, private state, internal counts or sleeps
 - [ ] The tests were written first and failed before the change, or no test is needed (say why above)
 - [ ] UI tests added or updated for visible behaviour, or not needed, because ...
 - [ ] The merge gate in [TESTING.md](https://github.com/joeoct-oss/Waypoint/blob/main/TESTING.md#2-which-run-is-needed) passed
