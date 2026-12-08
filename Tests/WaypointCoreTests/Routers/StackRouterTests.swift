@@ -9,9 +9,8 @@
 import Observation
 import Testing
 import Understudy
+import WaypointCore
 import WaypointTestSupport
-
-@testable import WaypointCore
 
 /// `StackRouter`: stack calls, their outcomes and the issues they report.
 @Suite("Stack router")
