@@ -233,8 +233,8 @@ jobs:
             query($id: ID!) { node(id: $id) { ... on PullRequest { mergeQueueEntry { id } } } }
           DEQUEUE: >-
             mutation($id: ID!) { dequeuePullRequest(input: {id: $id}) { clientMutationId } }
-        # A failed lookup or removal is tried again, up to 5 times, since nothing else takes the
-        # entry out; when every attempt fails, the job fails so the entry is seen.
+        # A failed lookup, approvals read or removal is tried again, up to 5 times, since nothing
+        # else takes the entry out; when every attempt fails, the job fails so the entry is seen.
         run: |
           for attempt in 1 2 3 4 5; do
             if queued=$(gh api graphql -f id="$PULL_REQUEST_ID" -f query="$QUEUE_ENTRY" \
@@ -243,11 +243,15 @@ jobs:
                 echo "The pull request isn't in the merge queue."
                 exit 0
               fi
-              if python3 -I scripts/check-reviewer-approvals.py; then
+              # Exit 3 is the script's verdict that an approval is missing; any other failure means
+              # it couldn't read the approvals, which is tried again rather than taken for one.
+              python3 -I scripts/check-reviewer-approvals.py && verdict=0 || verdict=$?
+              if [[ "$verdict" -eq 0 ]]; then
                 echo "Both bots approve the head commit now, so the pull request stays in the queue."
                 exit 0
               fi
-              if gh api graphql -f id="$PULL_REQUEST_ID" -f query="$DEQUEUE" --silent; then
+              if [[ "$verdict" -eq 3 ]] \
+                && gh api graphql -f id="$PULL_REQUEST_ID" -f query="$DEQUEUE" --silent; then
                 echo "::warning::An approval was withdrawn, so the pull request left the merge queue."
                 exit 0
               fi
@@ -255,7 +259,7 @@ jobs:
             echo "Attempt $attempt to take the pull request out of the merge queue failed."
             sleep $((attempt * 10))
           done
-          echo "::error::The pull request is still in the merge queue without both approvals. Remove it by hand."
+          echo "::error::The pull request may still be in the merge queue without both approvals. Check it by hand."
           exit 1
 
   proposed-script-cases:
