@@ -106,9 +106,20 @@ jobs:
           mkdir -p "$audit_dir"
           # A base that pins mise supplies both files, so a pull request never supplies the
           # installer; if that base's lock holds no zizmor or actionlint, the locked install fails.
-          if [[ -n "$BASE_SHA" ]] &&
-            git show "$BASE_SHA:.mise.toml" 2>/dev/null | grep -q '^PIN_MISE_VERSION *='; then
-            git show "$BASE_SHA:.mise.toml" >"$audit_dir/.mise.toml"
+          # Only a base that is read and holds no pin falls back to the checkout: a base commit or
+          # .mise.toml that can't be read stops the step.
+          base_pins_mise=false
+          if [[ -n "$BASE_SHA" ]]; then
+            git cat-file -e "$BASE_SHA^{commit}"
+            if git cat-file -e "$BASE_SHA:.mise.toml" 2>/dev/null; then
+              git show "$BASE_SHA:.mise.toml" >"$audit_dir/base.mise.toml"
+              if grep -q '^PIN_MISE_VERSION *=' "$audit_dir/base.mise.toml"; then
+                base_pins_mise=true
+              fi
+            fi
+          fi
+          if [[ "$base_pins_mise" == true ]]; then
+            mv "$audit_dir/base.mise.toml" "$audit_dir/.mise.toml"
             git show "$BASE_SHA:mise.lock" >"$audit_dir/mise.lock"
             echo "mise, zizmor and actionlint come from the base commit ${BASE_SHA:0:7}."
           else
@@ -234,9 +245,16 @@ jobs:
         run: |
           mise trust --yes .mise.toml
           mise install --locked ruff rumdl npm:pyright shfmt swiftlint
+          # Assigned first, so a failed lookup stops the step instead of writing an empty path.
+          shfmt_path="$(mise which shfmt)"
+          swiftlint_path="$(mise which swiftlint)"
+          if [[ ! -x "$shfmt_path" || ! -x "$swiftlint_path" ]]; then
+            echo "::error::mise installed no runnable shfmt or SwiftLint."
+            exit 1
+          fi
           {
-            echo "SHFMT=$(mise which shfmt)"
-            echo "SWIFTLINT=$(mise which swiftlint)"
+            echo "SHFMT=$shfmt_path"
+            echo "SWIFTLINT=$swiftlint_path"
           } >>"$GITHUB_ENV"
           echo "$HOME/.local/share/mise/shims" >>"$GITHUB_PATH"
 
@@ -291,7 +309,8 @@ jobs:
       # Linux SwiftLint needs libxml2.so.2, which the image doesn't ship, and reads the syntax
       # its custom rules need through the host toolchain's SourceKit. The image mounts the
       # checkout read-only, so nothing it runs can change what the host runs next. Both parts run,
-      # so one run reports both.
+      # so one run reports both. .tools/ is emptied first, so no SwiftLint the checkout brings can
+      # stand in for mise's.
       - name: Lint
         if: ${{ !cancelled() && steps.install-tools.outcome == 'success' }}
         env:
@@ -300,6 +319,7 @@ jobs:
           status=0
           docker run --rm --volume "$PWD:/package:ro" --workdir /package "$IMAGE" \
             scripts/lint.sh --swift-format-only || status=1
+          rm -rf .tools
           scripts/lint.sh --swiftlint-only || status=1
           exit "$status"
 
