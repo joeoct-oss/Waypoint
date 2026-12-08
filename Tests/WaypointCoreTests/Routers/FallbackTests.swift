@@ -67,21 +67,42 @@ struct FallbackTests {
 
     @Test("A fallback runs in the same transaction as its call")
     func fallbackRunsInSameTransaction() {
-        let router = StackRouter(configuration: .permissive)
+        let oneCall = StackRouter(configuration: .permissive)
+        let oneCallChanges = Spy<Void, Void>()
+        countStateChanges(of: oneCall, into: oneCallChanges)
+        oneCall.push(HomeRoute())
+        let handler = LogHandlerSpy(isEnabled: true)
+        let logging = LogConfiguration(handler: handler, format: .structured)
+        let configuration = NavigationConfiguration(
+            logging: logging.withMinimumLevel(.debug),
+            registry: .permissive
+        )
+        let router = StackRouter(configuration: configuration)
         router.push(HomeRoute())
         router.push(ProductRoute(id: 1))
-        let fired = Spy<Void, Void>()
-        withObservationTracking {
-            _ = router.state
-        } onChange: {
-            fired()
-        }
+        let changes = Spy<Void, Void>()
+        countStateChanges(of: router, into: changes)
+        handler.resetCalls()
 
         let outcome = router.popTo(SettingsRoute(), else: .popToRoot)
 
         #expect(outcome.description == "recovered routeNotInPath by=popToRoot")
         #expect(router.state.path.isEmpty)
-        #expect(fired.callCount == 1)
+        #expect(changes.callCount == oneCallChanges.callCount)
+        let fallbackLine = "popped [HomeRoute, ProductRoute(id: <private>)] flow=main origin=fallback"
+        #expect(handler.texts.contains(fallbackLine))
+    }
+
+    /// Counts every change of the router's state, the way a view that keeps observing it sees them.
+    private func countStateChanges(of router: StackRouter, into changes: Spy<Void, Void>) {
+        withObservationTracking {
+            _ = router.state
+        } onChange: {
+            changes()
+            MainActor.assumeIsolated {
+                countStateChanges(of: router, into: changes)
+            }
+        }
     }
 
     @Test("A fallback that fails rolls back and reports both issues")
