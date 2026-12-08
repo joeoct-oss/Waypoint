@@ -42,7 +42,9 @@ reviews:
     # instead of merging (Yousef, 2026-11-26). The author can approve with
     # "@coderabbitai approve" once every finding is fixed or answered, so a pull request held
     # only by a new minor finding each round can land (Yousef, 2026-12-08; refused from
-    # 2026-11-27). A skipped review doesn't approve.
+    # 2026-11-27). The required "Reviewer approvals" check still needs Gitar's own approval
+    # at the head, so one reviewer stays independent of the author. A skipped review doesn't
+    # approve.
     auto_approvals:
       enabled: true
       allow_author_approval: true
