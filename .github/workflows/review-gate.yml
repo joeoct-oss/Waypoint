@@ -1,6 +1,6 @@
 # Starts CodeRabbit's and Gitar's reviews only on a head whose checks passed (Yousef, 2026-12-04):
 # it keeps a pull request a draft, which CodeRabbit skips, until its fast checks, format and lint
-# among them, and the quick build pass on its head, then marks it ready. Gitar reviews pushes to a
+# among them, and Build all targets pass on its head, then marks it ready. Gitar reviews pushes to a
 # draft that was ready once, so the pull request also carries the gitar-skip label and the script
 # asks Gitar for each review with a "gitar review" comment once it marks it ready.
 # scripts/review-gate.sh is the one home for the rule, and .github/review-gate.toml for the checks
@@ -10,7 +10,7 @@
 #   ready. A push to a pull request that is ready turns it back into a draft until that push
 #   passes too.
 # - The Checks workflow's "Start the Review gate" job starts it (workflow_dispatch) once the fast
-#   checks and the quick build passed, so a pull request is marked ready while SonarQube and the
+#   checks and Build all targets passed, so a pull request is marked ready while SonarQube and the
 #   tests still run. GitHub starts no workflow for a check run GitHub Actions made, so a dispatch
 #   is the signal. A Checks run that completes starts it too, for a run whose dispatch failed,
 #   such as Dependabot's, whose token can only read.
@@ -64,7 +64,7 @@ jobs:
   gate:
     name: Review gate
     # This repository's own pull requests only: a push, an opening or the review-when-green
-    # label, a dispatch once the quick build passed, or a Checks run for a pull request
+    # label, a dispatch once Build all targets passed, or a Checks run for a pull request
     # completing. A fork's pull request is named by neither of the last two.
     if: >-
       github.event_name == 'pull_request_target'
