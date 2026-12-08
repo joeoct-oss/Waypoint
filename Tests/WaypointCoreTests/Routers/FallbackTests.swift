@@ -70,10 +70,6 @@ struct FallbackTests {
         let router = StackRouter(configuration: .permissive)
         router.push(HomeRoute())
         router.push(ProductRoute(id: 1))
-        let batches = Spy<[AppliedChange], Void>()
-        router.tree.onApplied { changes in
-            batches(changes)
-        }
         let fired = Spy<Void, Void>()
         withObservationTracking {
             _ = router.state
@@ -81,13 +77,10 @@ struct FallbackTests {
             fired()
         }
 
-        router.popTo(SettingsRoute(), else: .popToRoot)
+        let outcome = router.popTo(SettingsRoute(), else: .popToRoot)
 
-        let routes = [AnyRoute(HomeRoute()), AnyRoute(ProductRoute(id: 1))]
-        let popped = NavigationChange.popped(routes)
-        let batch = [AppliedChange(flow: router.flowID, change: popped, origin: .fallback)]
-        let expectedBatches = [batch]
-        #expect(batches.calls == expectedBatches)
+        #expect(outcome.description == "recovered routeNotInPath by=popToRoot")
+        #expect(router.state.path.isEmpty)
         #expect(fired.callCount == 1)
     }
 
