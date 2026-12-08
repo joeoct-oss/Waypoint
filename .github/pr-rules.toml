@@ -9,6 +9,5 @@ author_text_sections = ["What changed and why", "Tests"]
 merge_method = false
 # Off: titles here are plain sentences, with no purpose in brackets.
 title_purpose = false
-# On: every pull request lands as a merge commit, so its commits become main's history and each
-# must say why.
+# On: each of a pull request's commits must say why, though it lands as one squashed commit.
 commit_story = true
