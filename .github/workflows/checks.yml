@@ -219,9 +219,11 @@ jobs:
         with:
           fail-on-severity: moderate
 
-      # The other lint tools at the versions .mise.toml pins: Ruff, rumdl and pyright, which mise
-      # installs only as mise.lock and pyright's npm lock hold them, with their checksums and,
-      # where a tool publishes them, its GitHub release attestations.
+      # The other lint tools at the versions .mise.toml pins: Ruff, rumdl, pyright, shfmt and
+      # SwiftLint, which mise installs only as mise.lock and pyright's npm lock hold them, with
+      # their checksums and, where a tool publishes them, its GitHub release attestations. SHFMT
+      # and SWIFTLINT point scripts/lint.sh at mise's copies, so the lock decides every lint tool
+      # CI runs.
       - name: Install the lint tools
         id: install-tools
         if: >-
@@ -231,7 +233,11 @@ jobs:
           MISE_GITHUB_TOKEN: ${{ github.token }}
         run: |
           mise trust --yes .mise.toml
-          mise install --locked ruff rumdl npm:pyright
+          mise install --locked ruff rumdl npm:pyright shfmt swiftlint
+          {
+            echo "SHFMT=$(mise which shfmt)"
+            echo "SWIFTLINT=$(mise which swiftlint)"
+          } >>"$GITHUB_ENV"
           echo "$HOME/.local/share/mise/shims" >>"$GITHUB_PATH"
 
       # The Python in scripts/, by the organization's shared rules (ruff.toml extends
@@ -261,11 +267,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: git ls-files -z -- '*.sh' | xargs -0 shellcheck --external-sources --
 
-      # The shell scripts' layout, by shfmt and the shared .editorconfig (scripts/lint.sh), which
-      # downloads the release .mise.toml pins and checks its sha256 there, not through mise.lock.
-      # It waits for dependency review like the mise tools, so a pin review flags never runs.
+      # The shell scripts' layout, by shfmt and the shared .editorconfig (scripts/lint.sh), with
+      # the shfmt mise installed from mise.lock above.
       - name: Shell format
-        if: ${{ !cancelled() && steps.dependency-review.outcome != 'failure' }}
+        if: ${{ !cancelled() && steps.install-tools.outcome == 'success' }}
         run: scripts/lint.sh --shfmt-only
 
       # The checks before the Swift build in scripts/test-linux.sh: they need bash, git, perl,
@@ -282,22 +287,19 @@ jobs:
       # The shared Swift style rules, checked by swift-format and SwiftLint (scripts/lint.sh), as
       # in the cloud while working. swift-format runs in the Swift image the Linux checks pin, whose
       # `swift format` is the version .mise.toml expects. SwiftLint runs on the runner host, at
-      # the version .mise.toml pins, installed by scripts/lint-tools.sh with its sha256 checked: the
+      # the version .mise.toml pins, the copy mise installed from mise.lock above: the
       # Linux SwiftLint needs libxml2.so.2, which the image doesn't ship, and reads the syntax
       # its custom rules need through the host toolchain's SourceKit. The image mounts the
       # checkout read-only, so nothing it runs can change what the host runs next. Both parts run,
-      # so one run reports both. It waits for dependency review like the mise tools, and it
-      # empties .tools/ first, so SwiftLint is always a fresh download checked against its sha256,
-      # never an executable the checkout brought.
+      # so one run reports both.
       - name: Lint
-        if: ${{ !cancelled() && steps.dependency-review.outcome != 'failure' }}
+        if: ${{ !cancelled() && steps.install-tools.outcome == 'success' }}
         env:
           IMAGE: swift:6.4.3@sha256:e0f67c4120502628d4ced5058df25d334332e21501ae1a0797fd0c0a96486e79
         run: |
           status=0
           docker run --rm --volume "$PWD:/package:ro" --workdir /package "$IMAGE" \
             scripts/lint.sh --swift-format-only || status=1
-          rm -rf .tools
           scripts/lint.sh --swiftlint-only || status=1
           exit "$status"
 
