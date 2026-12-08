@@ -7,8 +7,8 @@
 #    (.editorconfig), the script checks of
 #    scripts/test-linux.sh (--checks-only; it gets PRIVATE_NAMES for the public text check), the
 #    coordinator size limit, lint (swift-format and SwiftLint, through scripts/lint.sh), dependency
-#    review when the package's dependencies changed, and which of the later legs the change needs
-#    (scripts/ci-legs.py).
+#    review when the Swift packages or the CI tool pins changed, and which of the later legs the
+#    change needs (scripts/ci-legs.py).
 # 2. "Build all targets", pull requests only: every target compiles, test targets included, with
 #    warnings as errors and no tests, on Linux and on macOS side by side, before anything slower
 #    starts.
@@ -94,8 +94,8 @@ jobs:
       # installed into a mise data folder of their own, so a pull request can't choose the
       # installer or the workflow checks that check it. Only a base that pins no mise yet, as when
       # these pins first land, reads the pull request's own. mise installs both only as the lock
-      # holds them, with their checksums and GitHub release attestations. The token, read-only, lets mise read releases without
-      # GitHub's anonymous rate limit.
+      # holds them, with their checksums and GitHub release attestations. The token, read-only, lets
+      # mise read releases without GitHub's anonymous rate limit.
       - name: Install mise, zizmor and actionlint
         id: install-auditor
         env:
@@ -265,15 +265,19 @@ jobs:
 
       # Fails a pull request that adds or bumps a dependency with a known vulnerability of moderate
       # severity or higher, from GitHub's advisory database. Only when a package manifest or its
-      # pins changed, since nothing else adds a dependency.
+      # pins changed, since nothing else adds a dependency: the package's and the example app's
+      # Swift packages, and the CI tools .mise.toml pins. GitHub's dependency graph reads the
+      # pyright package's npm manifest under .mise/locks; it has no advisories for the release
+      # binaries mise.lock pins, whose checksums and attestations mise checks instead.
       - name: Did the dependencies change
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         id: deps
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          if git diff --quiet "$BASE" HEAD -- Package.swift Package.resolved Example/Tuist/Package.swift \
-            Example/Tuist/Package.resolved; then
+          if git diff --quiet "$BASE" HEAD -- Package.swift Package.resolved \
+            Example/Tuist/Package.swift Example/Tuist/Package.resolved \
+            .mise.toml mise.lock .mise/locks; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
