@@ -136,6 +136,7 @@ All notable changes to Waypoint are listed here. The format follows [Keep a Chan
 
 ### Changed
 
+- For maintainers: the pull request's author can approve with `@coderabbitai approve` once every CodeRabbit finding is fixed or answered ([`.coderabbit.yaml`](.coderabbit.yaml)), so a pull request held only by a new minor finding each review round can land. Nothing in the package changes.
 - For contributors: `CODE_STYLE.md` is gone. The organization's shared rules are the one home of the code style, and Waypoint's own rules, such as coordinator names, the example app's isolation and size limit, the single import and guarded settings, are in [`.coderabbit/instructions/`](.coderabbit/instructions/) and [`.gitar/rules/`](.gitar/rules/). [CONTRIBUTING](CONTRIBUTING.md#code-style) says where the style comes from and how the SwiftLint baseline shrinks. Nothing in the package changes.
 - For contributors: Gitar's review instructions no longer paste in `TESTING.md`, which CodeRabbit owns, so Gitar no longer loads it with every review. CodeRabbit's "No attribution or private refs" check goes, since **Pull request rules** already fails on the same things. Nothing in the package changes.
 - For contributors: the fast checks' swift-format run mounts the checkout read-only, Dependabot waits before offering a new version ([`dependabot.yml`](.github/dependabot.yml) says how long), the Codecov uploader's version is pinned, and the Unreleased section of this changelog keeps one Added, Changed and Fixed list each.
