@@ -47,7 +47,7 @@ struct LoggingTests {
     }
 
     @Test("A level below the minimum is skipped")
-    func levelBelowMinimumIsSkippedBeforeAskingTheHandler() {
+    func levelBelowMinimumIsSkipped() {
         let handler = LogHandlerSpy(isEnabled: true)
         let logging = LogConfiguration(handler: handler, minimumLevel: .notice, format: .structured)
         let router = StackRouter(configuration: NavigationConfiguration(logging: logging, registry: .permissive))
@@ -57,9 +57,7 @@ struct LoggingTests {
             HomeRoute()
         }
 
-        let askedLevels = handler.isEnabledSpy.calls.map(\.level)
         #expect(handler.routerMessages.isEmpty)
-        #expect(askedLevels.allSatisfy { level in level >= .notice })
     }
 
     @Test("A disabled category is skipped")

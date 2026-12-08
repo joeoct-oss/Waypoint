@@ -7,9 +7,8 @@
 //
 
 import Testing
+import WaypointCore
 import WaypointTestSupport
-
-@testable import WaypointCore
 
 /// What the renderers add to logging: the default handler they may replace, the
 /// `push` interval and the held-change line. The unified log handler itself is tested on the Mac,

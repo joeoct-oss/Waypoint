@@ -10,10 +10,10 @@
 // on Linux too. The SwiftUI view, `WaypointLink`, is checked by the example app's UI tests.
 
 import Testing
+import WaypointCore
 import WaypointTestSupport
 
 @testable import Waypoint
-@testable import WaypointCore
 
 /// What a `WaypointLink` does when tapped, and how a system link is reported.
 @Suite("Link push")

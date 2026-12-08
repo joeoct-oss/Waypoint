@@ -8,9 +8,8 @@
 
 import Testing
 import Understudy
+import WaypointCore
 import WaypointTestSupport
-
-@testable import WaypointCore
 
 /// Settings for the whole tree are given once to the root router, and settings for one flow stay
 /// on each router (see the Stack navigation article).

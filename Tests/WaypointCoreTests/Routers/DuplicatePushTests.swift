@@ -7,9 +7,8 @@
 //
 
 import Testing
+import WaypointCore
 import WaypointTestSupport
-
-@testable import WaypointCore
 
 /// The duplicate push rule: a double tap pushes one screen.
 @Suite("Duplicate push rule")
