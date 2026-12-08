@@ -4,7 +4,7 @@ Thank you for helping. This guide covers how changes are made: tests first, wher
 
 ## Setup
 
-Tool versions are pinned in [`.mise.toml`](.mise.toml), and [`mise.lock`](mise.lock) holds each one's download and checksum. On a Mac, run `brew install mise`, then `scripts/bootstrap.sh`, which installs them all, Tuist and Periphery included. On Linux, `scripts/bootstrap.sh` alone installs the pinned SwiftLint and shfmt into `.tools/`, as its header says, because Tuist and Periphery only run on macOS. swift-format is the toolchain's `swift format`, so it needs no install.
+Tool versions are pinned in [`.mise.toml`](.mise.toml), and [`mise.lock`](mise.lock) holds each one's download and checksum. On a Mac with Apple silicon, run `brew install mise`, then `scripts/bootstrap.sh`; on Linux, run `scripts/bootstrap.sh` alone. [Its header](scripts/bootstrap.sh) says what it installs on each. The locks cover Apple silicon Macs and 64-bit Linux, so an Intel Mac can't run the setup. mise's locked install also asks for a lock entry for each tool in your own global mise config: lock those with `mise lock --global`, or set `locked_scopes = ["project"]` under `[settings]` in that global config, since mise reads the setting only there.
 
 ## Start with an issue
 

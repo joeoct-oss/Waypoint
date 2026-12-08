@@ -650,7 +650,11 @@ jobs:
                 | select(any(.pull_requests[]?; .number == $NUMBER)) | .id"
           done | sort -u | while read -r run; do
             echo "Cancelling run $run, which tests a commit before $HEAD_SHA."
-            gh api -X POST "repos/$REPO/actions/runs/$run/cancel" >/dev/null || true
+            # A run that finished after it was listed refuses the cancel, so a refusal warns and
+            # names the run instead of failing the job.
+            if ! gh api -X POST "repos/$REPO/actions/runs/$run/cancel" >/dev/null; then
+              echo "::warning::Run $run could not be cancelled; it may have finished already."
+            fi
           done
 
   # It waits for the Apple build checks and hands on their result, so their failure fails the
