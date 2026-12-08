@@ -8,8 +8,10 @@
 #   Auto-merge leaves forks alone; a maintainer labels one by hand.
 # - The job's own token adds and takes off the label. A label it sets starts no workflow, so
 #   Auto-merge doesn't run again for it.
-# It is not a required check: the required Pull request rules check fails a title without a known
-# purpose.
+# - It labels only while main's .github/pr-rules.toml turns title_purpose on. With it off, as now,
+#   titles here carry no purpose, so the job changes no label, whatever a title starts with.
+# It is not a required check: with title_purpose on, the required Pull request rules check fails a
+# title without a known purpose.
 name: Pull request type label
 
 on:
@@ -49,4 +51,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
-        run: scripts/set-pr-type-label.sh
+        run: |
+          if ! python3 -I -c 'import sys, tomllib
+          with open(".github/pr-rules.toml", "rb") as rules:
+              sys.exit(0 if tomllib.load(rules).get("title_purpose") else 1)'; then
+            echo "title_purpose is off in .github/pr-rules.toml, so the labels stay as they are."
+            exit 0
+          fi
+          scripts/set-pr-type-label.sh

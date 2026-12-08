@@ -52,12 +52,12 @@ pattern = '(Tests|Example/(WaypointExampleTests|WaypointExampleUITests|ModuleTes
 legs = []
 
 [[rules]]
-pattern = '\.github/(dependabot\.yml|actionlint\.yaml|allowed-actions\.txt|pull_request_template\.md|zizmor\.yml|pr-rules\.toml|ISSUE_TEMPLATE/.*|assets/.*)'
+pattern = '\.github/(dependabot\.yml|actionlint\.yaml|allowed-actions\.txt|pull_request_template\.md|zizmor\.yml|pr-rules\.toml|review-gate\.toml|ISSUE_TEMPLATE/.*|assets/.*)'
 legs = []
 
 # Workflows no leg calls on a pull request: the fast checks and SonarQube run on every one.
 [[rules]]
-pattern = '\.github/workflows/(branch-name|pr-rules|board-automation|delete-unused-claude-branches|publish-github-text|text-commit-pushed|codeql|codeql-swift|cache|reviewer-approvals)\.yml'
+pattern = '\.github/workflows/(branch-name|pr-rules|board-automation|delete-unused-claude-branches|publish-github-text|text-commit-pushed|codeql|codeql-swift|cache|reviewer-approvals|review-gate|auto-merge|pr-type-label)\.yml'
 legs = []
 
 # Scripts the fast checks, SonarQube, the text publisher or the Mac run, never a leg, and the
@@ -154,6 +154,10 @@ legs = []
 
 [[cases]]
 paths = [".github/workflows/reviewer-approvals.yml", "scripts/check-reviewer-approvals.py"]
+legs = []
+
+[[cases]]
+paths = [".github/workflows/review-gate.yml", ".github/workflows/auto-merge.yml", ".github/workflows/pr-type-label.yml", ".github/review-gate.toml"]
 legs = []
 
 [[cases]]
