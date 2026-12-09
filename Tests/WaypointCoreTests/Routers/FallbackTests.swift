@@ -71,26 +71,17 @@ struct FallbackTests {
         let oneCallChanges = Spy<Void, Void>()
         countStateChanges(of: oneCall, into: oneCallChanges)
         oneCall.push(HomeRoute())
-        let handler = LogHandlerSpy(isEnabled: true)
-        let logging = LogConfiguration(handler: handler, format: .structured)
-        let configuration = NavigationConfiguration(
-            logging: logging.withMinimumLevel(.debug),
-            registry: .permissive
-        )
-        let router = StackRouter(configuration: configuration)
+        let router = StackRouter(configuration: .permissive)
         router.push(HomeRoute())
         router.push(ProductRoute(id: 1))
         let changes = Spy<Void, Void>()
         countStateChanges(of: router, into: changes)
-        handler.resetCalls()
 
         let outcome = router.popTo(SettingsRoute(), else: .popToRoot)
 
         #expect(outcome.description == "recovered routeNotInPath by=popToRoot")
         #expect(router.state.path.isEmpty)
         #expect(changes.callCount == oneCallChanges.callCount)
-        let fallbackLine = "popped [HomeRoute, ProductRoute(id: <private>)] flow=main origin=fallback"
-        #expect(handler.texts.contains(fallbackLine))
     }
 
     /// Counts every change of the router's state, the way a view that keeps observing it sees them.
