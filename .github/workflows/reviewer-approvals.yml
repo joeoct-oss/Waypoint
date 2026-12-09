@@ -10,8 +10,8 @@
 #   would stay red beside the later runs once the bots approved.
 # - "Reviewer approvals so far" is one commit status on the pull request's head commit, set by
 #   the "Set the Reviewer approvals status" job on each push, after each review and when a bot's
-#   check run completes (Yousef, 2026-12-04), so the state is visible before the queue. It isn't
-#   required. It is pending while
+#   check run completes (Yousef, 2026-12-04), so the state is visible before the queue. Main
+#   requires it while the merge queue is off (Yousef, 2026-12-09). It is pending while
 #   either bot is still reviewing the head commit, success once both approved it, and failure
 #   only when both finished and one didn't approve. A bot has finished when its own check run on
 #   that commit has completed, or, with no check run there, once it has reviewed that commit.
