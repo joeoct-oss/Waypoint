@@ -140,7 +140,7 @@ jobs:
       contents: read
     container:
       image: swift:6.2.4@sha256:576698469fd3cf95b2abdeb91a7571d3afcd91806c87283dd01d564803554c0f
-    # No build cache: it runs only in the merge queue, which restores none.
+    # No build cache: it runs only in the merge queue and on a manual run, which restore none.
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

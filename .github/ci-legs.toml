@@ -126,8 +126,13 @@ pattern = 'scripts/(install-tuist|build-example-tests|check-selective-testing-ha
 legs = ["macos-build", "app"]
 
 # The xcodebuild wrappers: the macOS build, the package tests and the device build, and the app.
+# The package wrapper also runs the docs build (scripts/build-docs.sh).
 [[rules]]
-pattern = 'scripts/(package-xcodebuild|own-warnings-as-errors|find-ci-simulator)\.sh'
+pattern = 'scripts/package-xcodebuild\.sh'
+legs = ["macos-build", "package", "app", "docs"]
+
+[[rules]]
+pattern = 'scripts/(own-warnings-as-errors|find-ci-simulator)\.sh'
 legs = ["macos-build", "package", "app"]
 
 # Paths and the legs that read them, which --self-check checks. "*" is every leg.
@@ -281,7 +286,11 @@ paths = ["scripts/build-example-tests.sh", "scripts/install-tuist.sh"]
 legs = ["macos-build", "app"]
 
 [[cases]]
-paths = ["scripts/package-xcodebuild.sh", "scripts/find-ci-simulator.sh"]
+paths = ["scripts/package-xcodebuild.sh"]
+legs = ["macos-build", "package", "app", "docs"]
+
+[[cases]]
+paths = ["scripts/own-warnings-as-errors.sh", "scripts/find-ci-simulator.sh"]
 legs = ["macos-build", "package", "app"]
 
 [[cases]]

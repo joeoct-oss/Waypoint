@@ -16,7 +16,8 @@
 # - At most 4 macOS jobs at once, so one of the account's 5 is always left for the other
 #   repository or a scan: the test products and the package tests first (2 jobs), then the 3 UI
 #   test shards beside the package tests (4), then the example app's unit tests and the Release
-#   reports after the package tests, and the Apple build checks after the shards.
+#   reports after the package tests, and the Apple build checks and Tuist's test hashes after the
+#   shards.
 # - Test products: the example app with every module, the app and every test bundle, built once
 #   (scripts/build-example-tests.sh) and handed to the shards and the unit tests in this run.
 # - Package tests: the host tests and the compile fixtures with warnings as errors, the unified
@@ -29,8 +30,8 @@
 # - Release reports: the system link and missing destination UI tests again with the app built
 #   in Release, once the unit tests ended.
 # - Apple build checks, once the shards ended: the package for an iOS device with warnings as
-#   errors, the docs, and Tuist's selective testing hashes, each when its part runs. They build
-#   nothing the tests run.
+#   errors, and the docs, each when its part runs. Tuist test hashes, beside them, checks that
+#   Tuist's selective testing hashes see every part. Neither builds anything the tests run.
 # Hardening: standard GitHub-hosted runners only, never a larger runner (those are billed) and no
 # self-hosted Mac. Every action is pinned to a full commit SHA with the version in a comment, each
 # job reads the repo and nothing else, and no checkout keeps the token. The runner label and the
@@ -330,18 +331,18 @@ jobs:
           retention-days: 7
 
   # Apple checks that build nothing the tests run, after the UI shards, so the run never holds
-  # more than 4 macOS jobs; with no shards to wait for, they start at once.
+  # more than 4 macOS jobs; with no shards to wait for, they start at once. Neither build signs
+  # in to Tuist, so this job reads the repo and nothing else.
   build-checks:
     name: Apple build checks (Xcode 27.2)
     needs: [products, ui]
     if: >-
       ${{ !cancelled() && needs.products.result != 'failure' && needs.ui.result != 'failure'
-      && (inputs.run-package || inputs.run-app || inputs.run-docs) }}
+      && (inputs.run-package || inputs.run-docs) }}
     runs-on: xcode-27
     timeout-minutes: 45
     permissions:
       contents: read
-      id-token: write # signs in to Tuist with GitHub's OIDC token
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -362,18 +363,35 @@ jobs:
         if: ${{ inputs.run-docs }}
         run: scripts/build-docs.sh
 
+  # The example app's check that builds nothing the tests run, after the UI shards like the build
+  # checks beside it. Its own job, since only it signs in to Tuist.
+  test-hashes:
+    name: Tuist test hashes (Xcode 27.2)
+    needs: [products, ui]
+    if: >-
+      ${{ !cancelled() && inputs.run-app && needs.products.result == 'success'
+      && needs.ui.result == 'success' }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write # signs in to Tuist with GitHub's OIDC token
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Install Tuist
-        if: ${{ inputs.run-app }}
         run: scripts/install-tuist.sh "$RUNNER_TEMP/tuist"
 
       - name: Check that Tuist's test hashes see every part
-        if: ${{ inputs.run-app }}
         run: scripts/check-selective-testing-hashes.sh
 
   # Skipped, not failed, when a newer run cancels this one, since that run replaces it.
   gate:
     name: Apple builds and tests
-    needs: [products, package, ui, example, release-reports, build-checks]
+    needs: [products, package, ui, example, release-reports, build-checks, test-hashes]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
@@ -388,7 +406,7 @@ jobs:
           PACKAGE_RESULT: ${{ needs.package.result }}
           APP_RESULTS: >-
             ${{ needs.products.result }} ${{ needs.ui.result }} ${{ needs.example.result }}
-            ${{ needs.release-reports.result }}
+            ${{ needs.release-reports.result }} ${{ needs.test-hashes.result }}
           BUILD_CHECKS_RESULT: ${{ needs.build-checks.result }}
         run: |
           results=""
@@ -398,7 +416,7 @@ jobs:
           if [[ "$RUN_APP" == "true" ]]; then
             results+=" $APP_RESULTS"
           fi
-          if [[ "$RUN_PACKAGE" == "true" || "$RUN_APP" == "true" || "$RUN_DOCS" == "true" ]]; then
+          if [[ "$RUN_PACKAGE" == "true" || "$RUN_DOCS" == "true" ]]; then
             results+=" $BUILD_CHECKS_RESULT"
           fi
           if [[ -z "$results" ]]; then
