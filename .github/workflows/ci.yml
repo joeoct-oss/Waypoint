@@ -1,9 +1,8 @@
 # Builds and tests the package on Linux, where WaypointCore builds and tests and the renderer
 # targets compile empty (TESTING.md, "Where each test runs").
 # - The checks workflow (checks.yml) calls it on pull requests to main and on pushes to main, once
-#   SonarQube Cloud's quality gate passed, which waits for "Build all targets"; drafts are skipped
-#   until they are ready for review. A change the Linux checks don't read, or one whose Linux pass on an earlier
-#   commit still holds (scripts/ci-legs.py, skip-tests input), skips every job, and the gate
+#   SonarQube Cloud's quality gate passed, which waits for "Build all targets", drafts included. A
+#   change the Linux checks don't read, or one whose Linux pass on an earlier commit still holds (scripts/ci-legs.py, skip-tests input), skips every job, and the gate
 #   reports a pass.
 # - "Linux build and tests" is the one required check: it passes only when every job below passed.
 # - Swift 6.4: one build with warnings as errors, which the compile fixtures and the tests reuse.
@@ -39,7 +38,7 @@ permissions: {}
 jobs:
   tests:
     name: Build and tests (Swift 6.4)
-    if: ${{ !github.event.pull_request.draft && !inputs.skip-tests }}
+    if: ${{ !inputs.skip-tests }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
@@ -96,7 +95,7 @@ jobs:
 
   tsan:
     name: Thread sanitizer (Swift 6.4)
-    if: ${{ !github.event.pull_request.draft && !inputs.skip-tests }}
+    if: ${{ !inputs.skip-tests }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
@@ -125,7 +124,7 @@ jobs:
 
   lowest:
     name: Tests on Swift 6.2
-    if: ${{ !github.event.pull_request.draft && !inputs.skip-tests }}
+    if: ${{ !inputs.skip-tests }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
@@ -152,7 +151,7 @@ jobs:
   gate:
     name: Linux build and tests
     needs: [tests, tsan, lowest]
-    if: ${{ !cancelled() && !github.event.pull_request.draft }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions: {}

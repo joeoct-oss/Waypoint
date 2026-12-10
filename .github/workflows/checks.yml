@@ -19,7 +19,8 @@
 #      test bundle, unit and UI (scripts/build-example-tests.sh), whose products it keeps for the
 #      Apple tests, so they test what this job built.
 #    "Build all targets" is the gate: it passes when both jobs passed, or when the change needs no
-#    build (scripts/ci-legs.py), and on a push to main, which isn't built here.
+#    build (scripts/ci-legs.py), and on a push to main, which isn't built here. Once it passed,
+#    "Start the Review gate" starts the Review gate (review-gate.yml).
 # 3. "SonarQube Cloud quality gate": scripts/sonar-scan.sh analyzes the code and waits for the gate.
 #    Beside it, "Apple build checks" (macOS, pull requests only): the package for an iOS device
 #    with warnings as errors, the docs, and Tuist's selective testing hashes. The Apple gate
@@ -28,11 +29,9 @@
 #    fixtures, the thread sanitizer, the lowest Swift, and the coverage of WaypointCore, which the
 #    Codecov job below uploads. On pull requests and on main.
 # 5. The Apple tests (apple.yml), pull requests only, once SonarQube, the Linux gate, the build and
-#    the Apple build checks passed and the head commit is approved (by CodeRabbit or a person) or
-#    carries the run-apple-checks label, whichever comes last (scripts/apple-tests-ready.sh). When
-#    the approval comes after those checks, apple-tests.yml starts them instead. Both report as
-#    "Apple platform checks / Apple builds and tests". A push cancels the Apple tests still going
-#    for the pull request.
+#    the Apple build checks passed. They report as "Apple platform checks / Apple builds and
+#    tests". A push cancels them with the rest of the run. An approval no longer starts them: until
+#    the merge queue is back, every pull request head whose change needs them runs them here.
 # - Each leg (the build, the Linux checks, the Apple tests) runs only when the change needs it, by
 #   the rules in .github/ci-legs.toml, their one home. A change to files no leg reads (Markdown
 #   outside the DocC catalogs, review tool config and the like) runs stages 1 and 3 and skips the
@@ -42,8 +41,12 @@
 # - CodeRabbit and Gitar review beside this workflow as apps. Each holds a merge with a finding
 #   that requests changes.
 #   The branch name check and the board automation stay in workflows of their own.
-# - Drafts are skipped until they are ready for review. A newer push cancels the run still going
-#   for the same PR. Runs on main are never cancelled.
+# - Drafts run every check too (Yousef, 2026-12-04): the Review gate (review-gate.yml) keeps a pull
+#   request a draft until its fast checks and "Build all targets" pass on its head, so the review
+#   bots never spend a review on a head that doesn't lint or build: CodeRabbit skips drafts, and
+#   Gitar reviews only when the gate asks (scripts/review-gate.sh). Marking a pull request ready
+#   starts no run, since its head's checks have already run. A newer push cancels the run still
+#   going for the same PR. Runs on main are never cancelled.
 # Hardening: free GitHub-hosted runners only (standard Linux, and standard macOS for the Apple
 # checks), never a larger or self-hosted runner. Actions are pinned to a full commit SHA with the
 # version in a comment, images to a digest. No checkout keeps the token, and each job gets only
@@ -54,7 +57,7 @@ name: Checks
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened]
   push:
     branches: [main]
 
@@ -67,7 +70,6 @@ concurrency:
 jobs:
   fast:
     name: Fast checks
-    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -412,7 +414,7 @@ jobs:
   build:
     name: Build all targets
     needs: [fast, build-linux, build-macos]
-    if: ${{ !cancelled() && !github.event.pull_request.draft }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions: {}
@@ -443,6 +445,33 @@ jobs:
               exit 1
             fi
           done
+
+  # Starts the Review gate (review-gate.yml) for this pull request once the fast checks and the
+  # builds passed. GitHub starts no workflow for a check run or a workflow run that GitHub Actions
+  # made, so nothing else tells the gate at this point; a workflow_dispatch made with the job's own
+  # token is the one such event that starts a workflow. The gate runs main's script, which reads
+  # the pull request and its checks itself, so it decides the same whoever starts it. A job of its
+  # own, so the token that may start workflows never shares a runner with the pull request's code.
+  # A Dependabot run's token can only read: the gate then runs when the Checks run completes.
+  ask-for-review:
+    name: Start the Review gate
+    needs: [fast, build]
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      actions: write # starts the Review gate workflow on the default branch
+    steps:
+      - name: Start the Review gate for this pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if ! gh workflow run review-gate.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH" \
+            -f pull-request="$PULL_REQUEST_NUMBER"; then
+            echo "::warning::The Review gate couldn't be started; it runs when the Checks run completes."
+          fi
 
   sonar:
     name: SonarQube Cloud quality gate
@@ -548,7 +577,7 @@ jobs:
       skip-tests: ${{ needs.fast.outputs.linux == 'false' }}
 
   # Uploads the coverage of WaypointCore the Linux checks measured, once SonarQube passed, so a
-  # draft or a run stopped early starts no upload. Codecov only reports the numbers, so this never
+  # run stopped early starts no upload. Codecov only reports the numbers, so this never
   # fails a run.
   codecov:
     name: Coverage to Codecov
@@ -589,83 +618,17 @@ jobs:
           override_branch: ${{ github.event_name == 'merge_group' && 'main' || '' }}
           fail_ci_if_error: false
 
-  # Are the Apple tests due: SonarQube, the Linux checks, the build and the Apple build checks
-  # passed, so only the approval or the label is left.
-  ready:
-    name: Are the Apple tests due
-    needs: [fast, sonar, linux, build, apple-build-checks]
-    if: ${{ github.event_name == 'pull_request' && needs.fast.outputs.apple != 'false' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      checks: read # the code checks the Apple tests wait for
-      pull-requests: read # the pull request's head commit and its reviews
-    outputs:
-      ready: ${{ steps.ready.outputs.ready }}
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Is the head commit approved or labelled
-        id: ready
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: scripts/apple-tests-ready.sh "$REPO" "$NUMBER" "$HEAD_SHA"
-
-  # A push makes the Apple tests of the commits before it pointless, including runs apple-tests.yml
-  # started, so this cancels them. Their concurrency groups are per commit, so a late decision for an
-  # older commit can never cancel the current commit's tests. It runs no code from the pull request.
-  stop-old-apple-tests:
-    name: Stop the Apple tests of an older commit
-    if: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      actions: write # cancels the older commit's Apple test runs
-      contents: read
-    steps:
-      - name: Stop them
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          # A late run for a push that is no longer the head stops nothing, so it can't cancel the
-          # tests of the commit after it.
-          current=$(gh api "repos/$REPO/commits/refs/pull/$NUMBER/head" --jq '.sha')
-          if [[ "$current" != "$HEAD_SHA" ]]; then
-            echo "$HEAD_SHA is no longer the head ($current is), so this stops nothing."
-            exit 0
-          fi
-          for status in queued in_progress waiting pending; do
-            gh api --paginate -X GET "repos/$REPO/actions/workflows/apple-tests.yml/runs" -f status="$status" \
-              --jq ".workflow_runs[] | select(.head_sha != \"$HEAD_SHA\")
-                | select(any(.pull_requests[]?; .number == $NUMBER)) | .id"
-          done | sort -u | while read -r run; do
-            echo "Cancelling run $run, which tests a commit before $HEAD_SHA."
-            # A run that finished after it was listed refuses the cancel, so a refusal warns and
-            # names the run instead of failing the job.
-            if ! gh api -X POST "repos/$REPO/actions/runs/$run/cancel" >/dev/null; then
-              echo "::warning::Run $run could not be cancelled; it may have finished already."
-            fi
-          done
-
-  # It waits for the Apple build checks and hands on their result, so their failure fails the
-  # required Apple gate even when the tests are skipped or never become due.
+  # The Apple tests start once SonarQube, the Linux gate, the build and the Apple build checks
+  # passed. It hands on the Apple build checks' result, so their failure fails the required Apple
+  # gate even when the tests are skipped.
   apple:
     name: Apple platform checks
-    needs: [fast, ready, apple-build-checks]
+    needs: [fast, sonar, linux, build, apple-build-checks]
     if: >-
       ${{ !cancelled() && github.event_name == 'pull_request' && needs.fast.result == 'success'
-      && (needs.fast.outputs.apple == 'false' || needs.ready.outputs.ready == 'true'
-      || needs.apple-build-checks.result == 'failure') }}
+      && (needs.fast.outputs.apple == 'false' || needs.apple-build-checks.result == 'failure'
+      || needs.sonar.result == 'success' && needs.linux.result == 'success'
+      && needs.build.result == 'success' && needs.apple-build-checks.result == 'success') }}
     concurrency:
       group: apple-tests-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
       cancel-in-progress: true

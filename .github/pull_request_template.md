@@ -18,10 +18,8 @@ change, and say whether it is breaking. -->
 
 ## Commits
 
-<!-- Every pull request lands as a merge commit, so its commits become main's history. Each
-commit says what it changes and why. A review fix is a new commit that says what it fixes and
-why, never a "fixup!", "squash!" or "amend!" commit, "WIP" or "Address review". Never merge main
-into the branch: the pull request merges as it is. -->
+<!-- The commit rules are in CONTRIBUTING's "Pull requests" section, and the Pull request rules
+check (scripts/check-pr-rules.py, .github/pr-rules.toml) holds them. -->
 
 - [ ] Each commit says what it changes and why, and the branch holds no merge commit
 
