@@ -1,16 +1,21 @@
 # Builds and tests the package on Linux, where WaypointCore builds and tests and the renderer
 # targets compile empty (TESTING.md, "Where each test runs").
-# - The checks workflow (checks.yml) calls it on pull requests to main and on pushes to main, once
-#   SonarQube Cloud's quality gate passed, which waits for "Build all targets", drafts included. A
-#   change the Linux checks don't read, or one whose Linux pass on an earlier commit still holds (scripts/ci-legs.py, skip-tests input), skips every job, and the gate
-#   reports a pass.
+# - The checks workflow (checks.yml) calls it on pull requests to main, drafts included, and on
+#   their merge groups in main's merge queue, once SonarQube Cloud's quality gate passed, which
+#   waits for "Build all targets". A push to main doesn't call it: the queue tested that commit. A
+#   change the Linux checks don't read, or one whose Linux pass still holds (scripts/ci-legs.py,
+#   skip-tests input: an earlier commit of the pull request, or in the merge queue the pull
+#   request's head), skips the Swift 6.4 jobs, and the gate reports a pass.
 # - "Linux build and tests" is the one required check: it passes only when every job below passed.
 # - Swift 6.4: one build with warnings as errors, which the compile fixtures and the tests reuse.
 #   Then, in steps that never fail the job, the tests run again with coverage on, and the lines of
 #   Sources/WaypointCore they ran are kept as the "coverage" artifact (coverage.lcov), which the
 #   checks workflow uploads to Codecov. A coverage problem never blocks a pull request.
 # - The thread sanitizer runs in its own job beside it, since it rebuilds everything.
-# - Swift 6.2, the tools version in Package.swift: every test, warnings as errors.
+# - Swift 6.2, the tools version in Package.swift: every test, warnings as errors. Only in the
+#   merge queue, when the Linux checks read a file the change touches (older-swift input), even
+#   when the Swift 6.4 jobs reuse the pull request's pass, and on a manual run: never on a pull
+#   request, since the queue runs it once on the code that merges.
 # - The script checks run in the checks workflow's fast checks, before this one. A run by hand of
 #   scripts/test-linux.sh runs the build, fixtures, tests and thread sanitizer with the Swift
 #   installed, without coverage; to reproduce the Swift 6.2 job, run `swift test
@@ -28,7 +33,11 @@ on:
   workflow_call:
     inputs:
       skip-tests:
-        description: The change touches nothing the Linux checks read, or they passed on it already (scripts/ci-legs.py), so every job is skipped
+        description: The change touches nothing the Linux checks read, or they passed on it already (scripts/ci-legs.py), so the Swift 6.4 jobs are skipped
+        type: boolean
+        default: false
+      older-swift:
+        description: Run the tests on Swift 6.2, the lowest Swift, even when skip-tests is set
         type: boolean
         default: false
   workflow_dispatch:
@@ -124,25 +133,19 @@ jobs:
 
   lowest:
     name: Tests on Swift 6.2
-    if: ${{ !inputs.skip-tests }}
+    if: ${{ github.event_name == 'workflow_dispatch' || inputs.older-swift }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
       contents: read
     container:
       image: swift:6.2.4@sha256:576698469fd3cf95b2abdeb91a7571d3afcd91806c87283dd01d564803554c0f
+    # No build cache: it runs only in the merge queue and on a manual run, which restore none.
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Restore the build cache
-        if: github.event_name == 'pull_request'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .build
-          key: swift-6.2.4-${{ hashFiles('Package.swift', 'Package.resolved') }}
 
       - name: Test, with warnings as errors
         run: swift test --force-resolved-versions -Xswiftc -warnings-as-errors
@@ -156,14 +159,26 @@ jobs:
     timeout-minutes: 2
     permissions: {}
     steps:
-      # A change that needs no Linux checks skips every job on purpose, so it passes.
+      # A change that needs no Linux checks skips the Swift 6.4 jobs on purpose, and a run that
+      # doesn't ask for Swift 6.2 skips it, so a skipped job counts only where it should have run.
       - name: Check that every job passed
         env:
           SKIP_TESTS: ${{ inputs.skip-tests }}
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          OLDER_SWIFT: ${{ github.event_name == 'workflow_dispatch' || inputs.older-swift }}
+          TEST_RESULTS: ${{ needs.tests.result }} ${{ needs.tsan.result }}
+          LOWEST_RESULT: ${{ needs.lowest.result }}
         run: |
+          RESULTS=""
           if [[ "$SKIP_TESTS" == "true" ]]; then
-            echo "The change needs no Linux checks (scripts/ci-legs.py), so they were skipped."
+            echo "The Swift 6.4 jobs aren't needed (scripts/ci-legs.py), so they were skipped."
+          else
+            RESULTS="$TEST_RESULTS"
+          fi
+          if [[ "$OLDER_SWIFT" == "true" ]]; then
+            RESULTS="$RESULTS $LOWEST_RESULT"
+          fi
+          if [[ -z "${RESULTS// /}" ]]; then
+            echo "No Linux job runs for this change here, so every job was skipped."
             exit 0
           fi
           echo "Job results: $RESULTS"

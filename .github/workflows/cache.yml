@@ -6,8 +6,9 @@
 #   build runs about once per dependency change.
 # - Each job builds every target, test targets included, in the image and with the flags of the
 #   jobs that restore its key: "Build every target on Linux" (checks.yml) and the Linux checks'
-#   Swift 6.4 tests, thread sanitizer and Swift 6.2 jobs (ci.yml). The tests themselves run in
-#   those jobs, not here.
+#   Swift 6.4 tests and thread sanitizer jobs (ci.yml). The tests themselves run in those jobs, not
+#   here. The Swift 6.2 job runs only in the merge queue and on a manual run, which restore no
+#   cache, so it has none.
 # - Tuist's caches for the macOS jobs need the runners signed in to Tuist, so they aren't warmed
 #   here yet.
 # - It gates nothing, and nothing waits on it. The checks restore a cache on pull requests only,
@@ -51,11 +52,6 @@ jobs:
             # profile blocks, as in ci.yml.
             options: --security-opt seccomp=unconfined
             flags: --sanitize=thread
-          - name: Swift 6.2
-            image: swift:6.2.4@sha256:576698469fd3cf95b2abdeb91a7571d3afcd91806c87283dd01d564803554c0f
-            key-prefix: swift-6.2.4-
-            options: ""
-            flags: -Xswiftc -warnings-as-errors
     container:
       image: ${{ matrix.image }}
       options: ${{ matrix.options }}

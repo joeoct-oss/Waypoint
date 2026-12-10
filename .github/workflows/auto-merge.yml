@@ -1,9 +1,8 @@
 # Lets pull requests into main merge on their own once every required check and review passes
 # (Yousef, 2026-11-28): it sets GitHub auto-merge, so a pull request joins main's merge queue
-# once it can. While main has no merge queue, auto-merge squashes the pull request into main
-# itself once the required checks pass. scripts/auto-merge.sh is the one home for which pull requests get it; this file
-# only starts it with the pull request's number, and the script reads the rest from the pull
-# request as it is when it runs.
+# once it can, and the queue squashes it into main. scripts/auto-merge.sh is the one home for
+# which pull requests get it; this file only starts it with the pull request's number, and the
+# script reads the rest from the pull request as it is when it runs.
 # - One workflow and one rule (Yousef, 2026-12-04): auto-merge is on only once both review bots
 #   approved the head commit, and off otherwise. Before, this workflow turned it on as soon as a
 #   pull request was ready, the merge queue dropped an entry that joined before both approvals,

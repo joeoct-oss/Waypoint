@@ -10,26 +10,42 @@
 older_swift_leg = "linux"
 older_swift_versions = "Swift 6.2"
 
-# The build of every target. Never reused: the Apple tests run on the products this run's build
-# keeps, so whenever the Apple tests run, the build runs too.
-[legs.build]
-check = "Build all targets"
-never_reused = true
-runs_with = ["apple"]
+# The pull request's two builds of every target ("Build all targets"), each decided on its own,
+# so a change to the example app alone builds only on macOS. They run on pull requests only.
+[legs.linux-build]
+check = "Build every target on Linux"
+
+[legs.macos-build]
+check = "Build every target on macOS"
 
 # A merge group may reuse the pass on its pull request's head.
 [legs.linux]
 check = "Linux checks / Linux build and tests"
 merge_group_reuse = true
 
-# The Apple tests run in full in the merge queue, so a pull request's pass is never reused there.
-[legs.apple]
-check = "Apple platform checks / Apple builds and tests"
+# The Apple stage's three parts (apple.yml), which run in the merge queue, or on a pull request
+# with the run-apple-checks label. A pass is never reused: the queue tests each part once on the
+# commit that becomes main, and a part's job can pass with another part's steps skipped.
+# - package: the package tests and the iOS device build.
+[legs.package]
+check = "Apple platform checks / Package tests (Xcode 27.2)"
+never_reused = true
 
-# The DocC catalogs, the docs theme and the docs build: the macOS build builds the docs.
+# - app: the test products, the UI test shards, the example app's unit tests, the Release
+#   reports and Tuist's test hashes.
+[legs.app]
+check = "Apple platform checks / Example app unit tests (Xcode 27.2)"
+never_reused = true
+
+# - docs: the docs build.
+[legs.docs]
+check = "Apple platform checks / Apple build checks (Xcode 27.2)"
+never_reused = true
+
+# The DocC catalogs, the docs theme and the docs build: only the docs build reads them.
 [[rules]]
 pattern = 'Sources/[^/]+/[^/]+\.docc/.*|docs-theme/.*|scripts/(build-docs\.sh|shorten-sidebar-titles\.py)'
-legs = ["build"]
+legs = ["docs"]
 
 # Read by no leg: Markdown outside a DocC catalog, licence, review tool and service config, and
 # the quarantine list, which only relaxes the Apple tests' verdict and whose rules the fast checks
@@ -74,6 +90,12 @@ legs = []
 pattern = 'scripts/(check-pr-rules|check-reviewer-approvals|publish-github-text|delete-unused-claude-branches|slowest-tests|fix-swift-style)\.py'
 legs = []
 
+# The package's tests: both builds compile them, and the Linux checks and the Apple package tests
+# run them. The example app doesn't read them.
+[[rules]]
+pattern = 'Tests/.*'
+legs = ["linux-build", "macos-build", "linux", "package"]
+
 # One leg each.
 [[rules]]
 pattern = '\.github/workflows/ci\.yml|scripts/(core-coverage|test-linux)\.sh'
@@ -82,25 +104,36 @@ legs = ["linux"]
 # The compile fixtures run in the Linux checks and in the Apple package tests.
 [[rules]]
 pattern = 'scripts/check-compile-failures\.sh'
-legs = ["linux", "apple"]
+legs = ["linux", "package"]
+
+# The Apple stage's workflow runs all three parts.
+[[rules]]
+pattern = '\.github/workflows/apple\.yml'
+legs = ["package", "app", "docs"]
 
 [[rules]]
-pattern = '\.github/workflows/apple\.yml|scripts/judge-test-results\.sh'
-legs = ["apple"]
-
-[[rules]]
-pattern = 'scripts/(ui-test-shards|flaky-tests)\.py'
-legs = ["apple"]
+pattern = 'scripts/(judge-test-results\.sh|ui-test-shards\.py|flaky-tests\.py)'
+legs = ["app"]
 
 # The example app, Tuist and the Apple build scripts: built by the macOS build, tested by the
-# Apple tests. Linux never builds the example app. .mise.toml pins Tuist.
+# Apple stage's app part. Linux never builds the example app. .mise.toml pins Tuist.
 [[rules]]
 pattern = 'Example/.*|\.mise\.toml'
-legs = ["build", "apple"]
+legs = ["macos-build", "app"]
 
 [[rules]]
-pattern = 'scripts/(install-tuist|build-example-tests|check-selective-testing-hashes|package-xcodebuild|own-warnings-as-errors|find-ci-simulator)\.sh'
-legs = ["build", "apple"]
+pattern = 'scripts/(install-tuist|build-example-tests|check-selective-testing-hashes)\.sh'
+legs = ["macos-build", "app"]
+
+# The xcodebuild wrappers: the macOS build, the package tests and the device build, and the app.
+# The package wrapper also runs the docs build (scripts/build-docs.sh).
+[[rules]]
+pattern = 'scripts/package-xcodebuild\.sh'
+legs = ["macos-build", "package", "app", "docs"]
+
+[[rules]]
+pattern = 'scripts/(own-warnings-as-errors|find-ci-simulator)\.sh'
+legs = ["macos-build", "package", "app"]
 
 # Paths and the legs that read them, which --self-check checks. "*" is every leg.
 
@@ -178,11 +211,11 @@ legs = ["*"]
 
 [[cases]]
 paths = ["Tests/WaypointCoreTests/RouterTests.swift"]
-legs = ["*"]
+legs = ["linux-build", "macos-build", "linux", "package"]
 
 [[cases]]
 paths = ["Tests/CompileFailures/missing.swift"]
-legs = ["*"]
+legs = ["linux-build", "macos-build", "linux", "package"]
 
 [[cases]]
 paths = ["Package.swift"]
@@ -210,15 +243,15 @@ legs = ["*"]
 
 [[cases]]
 paths = ["Sources/Waypoint/Waypoint.docc/Articles/Guide.md"]
-legs = ["build"]
+legs = ["docs"]
 
 [[cases]]
 paths = ["Sources/WaypointCore/WaypointCore.docc/Resources/step.swift"]
-legs = ["build"]
+legs = ["docs"]
 
 [[cases]]
 paths = ["docs-theme/waypoint.css", "scripts/build-docs.sh"]
-legs = ["build"]
+legs = ["docs"]
 
 [[cases]]
 paths = [".github/workflows/ci.yml", "scripts/core-coverage.sh"]
@@ -226,31 +259,43 @@ legs = ["linux"]
 
 [[cases]]
 paths = ["scripts/check-compile-failures.sh"]
-legs = ["linux", "apple"]
+legs = ["linux", "package"]
 
 [[cases]]
-paths = [".github/workflows/apple.yml", "scripts/judge-test-results.sh"]
-legs = ["apple"]
+paths = [".github/workflows/apple.yml"]
+legs = ["package", "app", "docs"]
 
 [[cases]]
-paths = ["scripts/ui-test-shards.py"]
-legs = ["apple"]
+paths = ["scripts/judge-test-results.sh", "scripts/ui-test-shards.py", "scripts/flaky-tests.py"]
+legs = ["app"]
 
 [[cases]]
 paths = ["Example/WaypointExample/App.swift"]
-legs = ["build", "apple"]
+legs = ["macos-build", "app"]
 
 [[cases]]
 paths = ["Example/WaypointExampleUITests/StackTests.swift"]
-legs = ["build", "apple"]
+legs = ["macos-build", "app"]
 
 [[cases]]
 paths = ["Example/Project.swift", ".mise.toml"]
-legs = ["build", "apple"]
+legs = ["macos-build", "app"]
 
 [[cases]]
 paths = ["scripts/build-example-tests.sh", "scripts/install-tuist.sh"]
-legs = ["build", "apple"]
+legs = ["macos-build", "app"]
+
+[[cases]]
+paths = ["scripts/package-xcodebuild.sh"]
+legs = ["macos-build", "package", "app", "docs"]
+
+[[cases]]
+paths = ["scripts/own-warnings-as-errors.sh", "scripts/find-ci-simulator.sh"]
+legs = ["macos-build", "package", "app"]
+
+[[cases]]
+paths = ["Tests/WaypointTests/StackViewTests.swift", "Example/WaypointExample/App.swift"]
+legs = ["linux-build", "macos-build", "linux", "package", "app"]
 
 [[cases]]
 paths = ["Sources/a.md/x.swift"]
