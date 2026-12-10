@@ -11,6 +11,8 @@
 // UI frameworks.
 @_exported import WaypointCore
 
+// A probe of the review flow adds this line; its pull request is closed, not merged.
+
 #if canImport(os)
     // Apps that import Waypoint get `OSLogHandler` and `LogConfiguration.osLog()` with no extra
     // import, because the unified log target is not a product of its own.
