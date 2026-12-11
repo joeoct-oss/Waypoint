@@ -23,3 +23,4 @@ codecov/codecov-action@*
 dependabot/fetch-metadata@*
 github/codeql-action/analyze@*
 github/codeql-action/init@*
+github/codeql-action/upload-sarif@*

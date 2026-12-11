@@ -68,7 +68,7 @@ pattern = '(Tests|Example/(WaypointExampleTests|WaypointExampleUITests|ModuleTes
 legs = []
 
 [[rules]]
-pattern = '\.github/(dependabot\.yml|actionlint\.yaml|allowed-actions\.txt|pull_request_template\.md|zizmor\.yml|pr-rules\.toml|review-gate\.toml|ISSUE_TEMPLATE/.*|assets/.*)'
+pattern = '\.github/(dependabot\.yml|actionlint\.yaml|allowed-actions\.txt|pull_request_template\.md|zizmor\.yml|pr-rules\.toml|review-gate\.toml|codeql-swift\.toml|ISSUE_TEMPLATE/.*|assets/.*)'
 legs = []
 
 # Workflows no leg calls on a pull request: the fast checks and SonarQube run on every one.
@@ -182,7 +182,7 @@ paths = ["mise.lock", ".mise/locks/npm-pyright/1.1.414/aube-lock.yaml"]
 legs = []
 
 [[cases]]
-paths = [".github/workflows/codeql.yml", ".github/workflows/codeql-swift.yml", ".github/workflows/cache.yml"]
+paths = [".github/workflows/codeql.yml", ".github/workflows/codeql-swift.yml", ".github/codeql-swift.toml", ".github/workflows/cache.yml"]
 legs = []
 
 [[cases]]
