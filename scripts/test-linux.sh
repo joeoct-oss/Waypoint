@@ -77,9 +77,6 @@ if [ "$part" != swift ]; then
     echo "==> Checking the pull request rules"
     python3 -I scripts/check-pr-rules.py --self-check
 
-    echo "==> Checking the claude branch cleanup"
-    python3 -I scripts/delete-unused-claude-branches.py --self-check
-
     echo "==> Checking the reviewer approval rules"
     python3 -I scripts/check-reviewer-approvals.py --self-check
 

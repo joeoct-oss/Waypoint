@@ -82,7 +82,7 @@ New source files that Waypoint owns start with this header:
 - **Codecov** reports `WaypointCore`'s coverage, once the checks workflow uploads it, as two statuses, the whole project and the changed lines, with no comment on the pull request. Its settings are in [`codecov.yml`](codecov.yml).
 - **A squash merge for every pull request** (Yousef, 2026-12-07), titled with the pull request title followed by `(#<number>)`, as Auto-merge makes it. Never a rebase merge.
 - Pull requests merge one at a time, once the [merge gate](TESTING.md#2-which-run-is-needed) passes. No Mac run gates a merge; what the Mac still runs is in [TESTING.md: Which run is needed](TESTING.md#2-which-run-is-needed).
-- The branch is deleted after the merge. Branches under `claude/`, which cloud work may push and no pull request merges, are deleted once a day when no open pull request uses them ([`delete-unused-claude-branches.yml`](.github/workflows/delete-unused-claude-branches.yml)).
+- The branch is deleted after the merge. A branch under a tool's prefix (`claude/`, `codex/` or `copilot/`) can't be created: the repository's "Block tool branch names" ruleset refuses it, so no such branch is left to clean up.
 
 ## License
 

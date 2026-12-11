@@ -73,7 +73,7 @@ legs = []
 
 # Workflows no leg calls on a pull request: the fast checks and SonarQube run on every one.
 [[rules]]
-pattern = '\.github/workflows/(branch-name|pr-rules|board-automation|delete-unused-claude-branches|publish-github-text|text-commit-pushed|codeql|codeql-swift|cache|reviewer-approvals|review-gate|auto-merge|pr-type-label)\.yml'
+pattern = '\.github/workflows/(branch-name|pr-rules|board-automation|publish-github-text|text-commit-pushed|codeql|codeql-swift|cache|reviewer-approvals|review-gate|auto-merge|pr-type-label)\.yml'
 legs = []
 
 # Scripts the fast checks, SonarQube, the text publisher or the Mac run, never a leg, and the
@@ -87,7 +87,7 @@ pattern = 'scripts/(auto-merge|review-gate|set-pr-type-label|codeql-gate|codeql-
 legs = []
 
 [[rules]]
-pattern = 'scripts/(check-pr-rules|check-reviewer-approvals|publish-github-text|delete-unused-claude-branches|slowest-tests|fix-swift-style)\.py'
+pattern = 'scripts/(check-pr-rules|check-reviewer-approvals|publish-github-text|slowest-tests|fix-swift-style)\.py'
 legs = []
 
 # The package's tests: both builds compile them, and the Linux checks and the Apple package tests
