@@ -87,3 +87,5 @@ New source files that Waypoint owns start with this header:
 ## License
 
 By contributing, you agree that your contributions are licensed under the [MIT license](LICENSE).
+
+<!-- A probe line for a pull request with no Swift change; never merged. -->
