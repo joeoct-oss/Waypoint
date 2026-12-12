@@ -100,9 +100,12 @@ jobs:
     # own pushed commit: whichever run is last publishes the newest push and clears the branch, an
     # older text never overwrites a newer one, and a run that finds the branch already cleared does
     # nothing. A tip another push made is taken only when that was a plain push by JoeOCT91. Manual
-    # runs on main share one group too: start the next only after the last has begun.
+    # runs on main share one group too: start the next only after the last has begun. The group
+    # names the account that started the attempt, so a re-run of this job by another account,
+    # which the first step fails, waits in a group of its own and can't replace JoeOCT91's
+    # pending run.
     concurrency:
-      group: publish-github-text-${{ github.event.workflow_run.head_branch || github.ref }}
+      group: publish-github-text-${{ github.triggering_actor }}-${{ github.event.workflow_run.head_branch || github.ref }}
       cancel-in-progress: false
     environment:
       name: github-text-publisher
