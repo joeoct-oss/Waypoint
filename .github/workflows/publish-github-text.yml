@@ -60,10 +60,15 @@ jobs:
   # script then checks that the text commit is Verified and authored and committed by JoeOCT91.
   started-by:
     name: Check who started the run
+    # A failed "Text commit pushed" run starts this one too: the pushed script's own check failing
+    # says nothing about main's copy, which is the one that runs here, and the publish branch must
+    # still be cleared. A skipped run (a forced push, a branch delete, another account) or a
+    # cancelled one starts nothing.
     if: >-
       (github.event_name == 'workflow_run'
         && github.event.workflow_run.event == 'push'
-        && github.event.workflow_run.conclusion == 'success'
+        && (github.event.workflow_run.conclusion == 'success'
+          || github.event.workflow_run.conclusion == 'failure')
         && github.event.workflow_run.head_repository.full_name == github.repository)
       || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-24.04
@@ -71,13 +76,18 @@ jobs:
     permissions: {}
     steps:
       - name: Check who started the run
+        # Two accounts are checked. The event records who pushed, and keeps saying so when
+        # someone else re-runs this run; github.triggering_actor is who started this attempt.
         env:
-          STARTED_BY: ${{ github.event.workflow_run.triggering_actor.login || github.triggering_actor }}
+          PUSHED_BY: ${{ github.event.workflow_run.triggering_actor.login || github.triggering_actor }}
+          STARTED_BY: ${{ github.triggering_actor }}
         run: |
-          if [ "$STARTED_BY" != "JoeOCT91" ]; then
-            echo "::error::This run was started by $STARTED_BY; only JoeOCT91's runs publish."
-            exit 1
-          fi
+          for account in "$PUSHED_BY" "$STARTED_BY"; do
+            if [ "$account" != "JoeOCT91" ]; then
+              echo "::error::This run was pushed by $PUSHED_BY and started by $STARTED_BY; only JoeOCT91's runs publish."
+              exit 1
+            fi
+          done
 
   post:
     name: Publish GitHub text
@@ -102,6 +112,20 @@ jobs:
     permissions:
       contents: read
     steps:
+      # Checked here as well as in the job above: a re-run of this job alone keeps that job's
+      # earlier pass, and this step runs again on every attempt, so an attempt another account
+      # starts fails here, before any step is given the token. A step and not a job condition:
+      # a condition would skip the job and leave the run green, and Sonar (githubactions:S8232)
+      # reads an account compared in a condition as trusting the event.
+      - name: Check who started this attempt
+        env:
+          STARTED_BY: ${{ github.triggering_actor }}
+        run: |
+          if [ "$STARTED_BY" != "JoeOCT91" ]; then
+            echo "::error::This attempt was started by $STARTED_BY; only JoeOCT91's runs publish."
+            exit 1
+          fi
+
       # main, where this run started. The pushed commit is checked out below only as data: the
       # script reads its text files with git and gh reads its --input files from the working tree.
       - name: Check out
