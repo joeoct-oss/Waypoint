@@ -282,19 +282,27 @@ def plan(wanted: list[Label], existing: list[Existing], used: Callable[[str], bo
     return steps, blocked
 
 
-def gh_api(method: str, path: str, fields: dict[str, str] | None = None) -> str:
+def gh_api(
+    method: str,
+    path: str,
+    fields: dict[str, str] | None = None,
+    *,
+    run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
+    pause: Callable[[float], None] = time.sleep,
+) -> str:
     """Calls the GitHub API through `gh api` with the fields and returns what it printed.
 
-    It pauses after a write.
+    It pauses after a write that went through. `run` and `pause` stand in for the command and the
+    wait in the self-check.
     """
     command = [GH_EXECUTABLE, "api", "-X", method, path]
     for key, value in (fields or {}).items():
         command += ["-f", f"{key}={value}"]
-    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    result = run(command, capture_output=True, text=True, check=False)
     if result.returncode != 0:
         raise RuntimeError(f"gh api {method} {path} failed: {result.stderr.strip()}")
     if method != "GET":
-        time.sleep(WRITE_PAUSE_SECONDS)
+        pause(WRITE_PAUSE_SECONDS)
     return result.stdout
 
 
@@ -493,6 +501,20 @@ def missing_type_labels(wanted: list[Label]) -> list[str]:
     ]
 
 
+def write_pauses(method: str, code: int) -> object:
+    """Calls the API with a command that ends with `code`: the waits it made, or that it failed."""
+    waits: list[float] = []
+
+    def run(command: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(command, code, "", "refused")
+
+    try:
+        gh_api(method, "repos/owner/repo/labels", run=run, pause=waits.append)
+    except RuntimeError:
+        return "failed", waits
+    return waits
+
+
 def self_check() -> int:
     """Runs the script's own cases and returns 1 when one fails."""
     old_name = "type:fix"
@@ -619,6 +641,9 @@ def self_check() -> int:
             synced([new, Existing("wontfix", "ffffff", "")], {"wontfix": [{}, {5: ["wontfix"]}]}),
             (1, []),
         ),
+        ("a write that went through is followed by a pause", write_pauses("POST", 0), [WRITE_PAUSE_SECONDS]),
+        ("a read is followed by no pause", write_pauses("GET", 0), []),
+        ("a refused write fails with no pause", write_pauses("POST", 1), ("failed", [])),
         ("a label's path is escaped", label_path("owner/repo", "flaky test"), "repos/owner/repo/labels/flaky%20test"),
     ]
     failed = [f"{name}: expected {expected}, found {found}" for name, found, expected in cases if found != expected]
