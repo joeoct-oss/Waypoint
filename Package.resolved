@@ -1,5 +1,5 @@
 {
-  "originHash" : "6cd9f5c7783bb9a81de039f9fe6998f794ac33f3ec1094513931767017dc20eb",
+  "originHash" : "6c02c10b1ad28110e410259223b8c8dcf0b5e04cb8f76b6d6ce8a0aae6500e34",
   "pins" : [
     {
       "identity" : "swift-syntax",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/joeoct-oss/Understudy",
       "state" : {
-        "revision" : "22ec0a08c9ee7097a277ae225f2ddd39d2646d4b",
-        "version" : "1.0.1"
+        "revision" : "2af62972d8abba5953769ab885f9a5474309841b",
+        "version" : "1.4.0"
       }
     }
   ],
