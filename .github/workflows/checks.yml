@@ -57,11 +57,10 @@
 #   branch name check and the board automation stay in workflows of their own.
 # - Drafts run every check too (Yousef, 2026-12-04): the Review gate (review-gate.yml) keeps a pull
 #   request a draft until its fast checks and "Build all targets" pass on its head, so the review
-#   bots never spend a review on a head that doesn't lint or build: CodeRabbit skips drafts, and
-#   Gitar reviews only when the gate asks (scripts/review-gate.sh). Marking a pull request ready
-#   starts no run, since its head's checks have already run. A newer push cancels the run still
-#   going for the same PR. Runs on main and in the merge queue are never cancelled: each merge
-#   group has its own group, by commit.
+#   bots never spend a review on a head that doesn't lint or build: CodeRabbit and Gitar both skip
+#   drafts (scripts/review-gate.sh). Marking a pull request ready starts no run, since its head's
+#   checks have already run. A newer push cancels the run still going for the same PR. Runs on main
+#   and in the merge queue are never cancelled: each merge group has its own group, by commit.
 # Hardening: free GitHub-hosted runners only (standard Linux, and standard macOS for the Apple
 # checks), never a larger or self-hosted runner. Actions are pinned to a full commit SHA with the
 # version in a comment, images to a digest. No checkout keeps the token, and each job gets only
