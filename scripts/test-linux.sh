@@ -83,6 +83,9 @@ if [ "$part" != swift ]; then
     echo "==> Checking the CI leg rules"
     python3 -I scripts/ci-legs.py --self-check
 
+    echo "==> Checking the label rules"
+    python3 -I scripts/sync-labels.py --self-check
+
     echo "==> Checking the Swift style fixer"
     python3 -I scripts/fix-swift-style.py --self-check
 
