@@ -332,7 +332,7 @@ A UI test that sometimes fails and sometimes passes on the same code is **flaky*
    | The step failed with a failure outside its tests (a runner that crashed between tests, a build error the bundle records), whatever its tests did | fails | `error: the step failed outside its tests: <line>`, or `with <n> error(s) outside its tests` |
 
    The log ends with a `Flaky tests:` list of every flaky and quarantined test of the run, after the slowest tests.
-3. **An issue for every flaky test.** After every Mac run, whoever reports it opens or updates one issue in the package repo for each test in the `Flaky tests:` list, with the GitHub tools from the cloud (the Mac never writes to GitHub). Its title is `Flaky UI test: <Class>/<test>`, its label `flaky test`, and its body keeps a dated list of the test's flakes: date, commit, run (gate, stress or coverage) and first failure line. A test that flaked before gets a new line in its open issue.
+3. **An issue for every flaky test.** After every Mac run, whoever reports it opens or updates one issue in the package repo for each test in the `Flaky tests:` list, with the GitHub tools from the cloud (the Mac never writes to GitHub). Its title is `Flaky UI test: <Class>/<test>`, its label `flaky-test`, and its body keeps a dated list of the test's flakes: date, commit, run (gate, stress or coverage) and first failure line. A test that flaked before gets a new line in its open issue.
 4. **Quarantine after two flakes in 7 days.** When a test's issue lists two flakes within 7 days, the reporter opens a pull request that adds it to `Example/quarantine.json`:
 
    ```json

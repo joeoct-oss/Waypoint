@@ -1,6 +1,6 @@
 name: Bug
 description: Something does not work as designed.
-labels: ["type:fix"]
+labels: ["fix"]
 body:
   - type: markdown
     attributes:
