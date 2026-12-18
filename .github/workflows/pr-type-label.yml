@@ -2,7 +2,7 @@
 # roadmap board and the label lists filter by type: "[Fix] Stop the clock hop" gets `fix`, and a
 # retitled pull request moves to its new type. A title that names no purpose, as every title here
 # while title_purpose is off, takes the type its branch names: `fix/31-sheet-dismiss-crash` gets
-# `fix` (Yousef, 2026-12-18, planning #602). scripts/set-pr-type-label.sh does the work, and
+# `fix` (Yousef, 2026-12-18). scripts/set-pr-type-label.sh does the work, and
 # scripts/check-pr-rules.py holds the purposes and their labels.
 # - It runs on pull_request_target, so the file and scripts come from main, never from the pull
 #   request, and nothing from the pull request is checked out or run: the title reaches the
