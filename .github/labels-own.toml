@@ -18,8 +18,9 @@ color = "e99695"
 description = "A UI test that passed only on its retry, or is quarantined"
 was = ["flaky test"]
 
-# The four families an issue carries in the planning repository, which a pull request copies from
-# its issue. The planning repository's own list holds the same entries: change both together.
+# The families an issue carries in the planning repository. An issue keeps them; a pull request
+# takes only its type label. The planning repository's own list holds the same entries: change both
+# together.
 
 # Which part of Waypoint an issue touches: one or more.
 
