@@ -111,15 +111,3 @@ description = "Needs UI tests in the example app"
 name = "test:none"
 color = "e4e669"
 description = "No tests needed (docs, setup or release work)"
-
-# Where the issue's tests run, for an issue that has tests.
-
-[[label]]
-name = "runs:linux"
-color = "0e8a16"
-description = "Tests run with swift test on Linux (cloud), no Mac needed"
-
-[[label]]
-name = "runs:mac"
-color = "555555"
-description = "Tests need a Mac (Xcode, simulator, SwiftUI or UIKit)"
