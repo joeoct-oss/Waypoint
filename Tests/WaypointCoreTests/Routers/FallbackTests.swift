@@ -81,6 +81,7 @@ struct FallbackTests {
 
         #expect(outcome.description == "recovered routeNotInPath by=popToRoot")
         #expect(router.state.path.isEmpty)
+        #expect(oneCallChanges.wasCalled)
         #expect(changes.callCount == oneCallChanges.callCount)
     }
 
