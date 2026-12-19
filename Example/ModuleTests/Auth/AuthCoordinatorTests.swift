@@ -11,6 +11,7 @@ import ExampleServices
 import ExampleStore
 import ExampleTestSupport
 import Testing
+import Understudy
 import Waypoint
 
 // The accounts flow, built by `AuthFactory`: Create account keeps what the reader
@@ -67,9 +68,9 @@ struct AuthCoordinatorTests {
         )
         let auth = factory.makeAuth(reason: .account)
         let parent = StackRouter()
-        let results = ResultLog<Account>()
+        let results = Spy<FlowResult<Account>, Void>()
         parent.present(auth) { result in
-            results.record(result)
+            results(result)
         }
 
         auth.showCreateAccount()
@@ -82,7 +83,7 @@ struct AuthCoordinatorTests {
         let expected: [FlowResult<Account>] = [
             .finished(account)
         ]
-        #expect(results.values == expected)
+        #expect(results.calls == expected)
         #expect(session.account == account)
         #expect(parent.presented == nil)
     }

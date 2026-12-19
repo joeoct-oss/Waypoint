@@ -118,9 +118,7 @@ func exampleModule(
     )
 }
 
-let moduleSettings: SettingsDictionary = [
-    "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor"
-]
+let moduleSettings: SettingsDictionary = ["SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor"]
 
 // Every unit test target is main actor by default, as the app and the modules are. The UI tests
 // keep Swift's own default: XCUITest code isn't app code, and the catalog they share with the app
@@ -221,7 +219,7 @@ let exampleModules: [Target] = [
     ),
 ]
 
-// What tests share: a store of their own, an account gate they control and a log of flow results.
+// What tests share: a store of their own and an account gate they control.
 // A static framework like the modules, which only the test targets link.
 let testSupport = Target.target(
     name: "ExampleTestSupport",
@@ -261,8 +259,8 @@ func moduleTests(
     )
 }
 
-// Understudy gives the products tests their spies. Only test targets take it, so the app never
-// links it.
+// Understudy gives the auth, products and lab tests their spies. Only test targets take it, so the
+// app never links it.
 let exampleModuleTests: [Target] = [
     moduleTests(
         "ExampleServices",
@@ -279,6 +277,7 @@ let exampleModuleTests: [Target] = [
             .target(name: "ExampleStore"),
             .target(name: "ExampleTestSupport"),
             .external(name: "Waypoint"),
+            .external(name: "Understudy"),
         ]
     ),
     moduleTests(
@@ -304,6 +303,7 @@ let exampleModuleTests: [Target] = [
             .target(name: "ExampleTestSupport"),
             .external(name: "WaypointCore"),
             .external(name: "Waypoint"),
+            .external(name: "Understudy"),
         ]
     ),
     moduleTests(
