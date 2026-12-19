@@ -11,6 +11,7 @@ import ExampleProducts
 import ExampleStore
 import ExampleTestSupport
 import Testing
+import Understudy
 import Waypoint
 
 // The wish list, the child flow Shop presents: a suggestion's Save asks a guest to
@@ -67,9 +68,9 @@ struct WishlistCoordinatorTests {
         let gate = FakeAccountGate(isSignedIn: false)
         let wishlist = TestProducts.makeFactory(store: store, gate: gate).makeWishlistFlow(onCloseAll: { })
         let shop = StackRouter()
-        let results = ResultLog<Void>()
+        let results = Spy<FlowResult<Void>, Void>()
         shop.present(wishlist) { result in
-            results.record(result)
+            results(result)
         }
 
         let presentedBeforeDone = shop.presented === wishlist.router
@@ -77,6 +78,6 @@ struct WishlistCoordinatorTests {
 
         #expect(presentedBeforeDone)
         #expect(shop.presented == nil)
-        #expect(results.values.count == 1)
+        #expect(results.callCount == 1)
     }
 }
