@@ -24,7 +24,7 @@ struct ProductsFactoryTests {
         defer {
             store.clearAll()
         }
-        let factory = TestProducts.makeFactory(store: store, gate: FakeAccountGate(isSignedIn: true))
+        let factory = TestProducts.makeFactory(store: store, gate: AccountGateSpy(isSignedIn: true))
 
         let detail = makeDetail(with: factory, for: ProductRoute(id: Self.mugID))
 
@@ -37,7 +37,7 @@ struct ProductsFactoryTests {
         defer {
             store.clearAll()
         }
-        let factory = TestProducts.makeFactory(store: store, gate: FakeAccountGate(isSignedIn: true))
+        let factory = TestProducts.makeFactory(store: store, gate: AccountGateSpy(isSignedIn: true))
 
         let detail = makeDetail(with: factory, for: ProductRoute(id: Self.missingID))
 
