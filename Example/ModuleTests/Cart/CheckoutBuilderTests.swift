@@ -80,7 +80,7 @@ struct CheckoutBuilderTests {
             catalog: SampleCatalog(),
             store: store,
             addresses: AddressBook(store: store),
-            gate: FakeAccountGate(isSignedIn: true)
+            gate: AccountGateSpy(isSignedIn: true)
         )
         return CartFactory(dependencies: dependencies).makeCheckoutBuilder()
     }

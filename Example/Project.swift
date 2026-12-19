@@ -118,14 +118,14 @@ func exampleModule(
     )
 }
 
-let moduleSettings: SettingsDictionary = ["SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor"]
-
-// Every unit test target is main actor by default, as the app and the modules are. The UI tests
+// The modules and every unit test target are main actor by default, as the app is. The UI tests
 // keep Swift's own default: XCUITest code isn't app code, and the catalog they share with the app
 // is `nonisolated`.
-let unitTestSettings: SettingsDictionary = [
-    "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor"
-]
+let moduleSettings: SettingsDictionary = ["SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor"]
+
+// The test support module imports Testing through Understudy, so it needs a test target's paths.
+let testingSearchPaths: SettingsDictionary = ["ENABLE_TESTING_SEARCH_PATHS": "YES"]
+let testSupportSettings = moduleSettings.merging(testingSearchPaths) { _, testing in testing }
 
 // What every feature may use: the shared modules and the package.
 let featureBase: [TargetDependency] = [
@@ -234,8 +234,9 @@ let testSupport = Target.target(
         .target(name: "ExampleDesignSystem"),
         .target(name: "ExampleNavigation"),
         .external(name: "Waypoint"),
+        .external(name: "Understudy"),
     ],
-    settings: .settings(base: moduleSettings)
+    settings: .settings(base: testSupportSettings)
 )
 
 // A unit test target per module that has tests, from `ModuleTests/<folder>`. They
@@ -255,7 +256,7 @@ func moduleTests(
         infoPlist: .default,
         sources: ["ModuleTests/\(folder)/**"],
         dependencies: [.target(name: module)] + dependencies,
-        settings: .settings(base: unitTestSettings)
+        settings: .settings(base: moduleSettings)
     )
 }
 
@@ -382,7 +383,7 @@ let unitTests = Target.target(
     infoPlist: .default,
     sources: unitTestSources,
     dependencies: unitTestDependencies,
-    settings: .settings(base: unitTestSettings)
+    settings: .settings(base: moduleSettings)
 )
 
 let schemeBuildTargets: [TargetReference] = [
