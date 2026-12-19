@@ -13,7 +13,7 @@ import WaypointTestSupport
 
 /// P10 to P12, P18 and P24: a late reply after its screen or flow closed changes nothing.
 ///
-/// Each reply waits on a gate the test opens after closing, so the order is forced.
+/// Each reply waits on a network call the test holds until after closing, so the order is forced.
 @Suite("Late replies and stale navigators")
 @MainActor
 struct StaleNavigatorTests {
@@ -45,14 +45,16 @@ struct StaleNavigatorTests {
     }
 
     @Test("A late reply after its flow closed changes nothing", arguments: FlowClose.allCases)
-    func lateReplyAfterFlowClosedChangesNothing(_ way: FlowClose) async {
+    func lateReplyAfterFlowClosedChangesNothing(_ way: FlowClose) async throws {
         let flow = makeClosingFlow(way)
-        let gate = Gate()
-        let reply = lateReply(from: flow.navigation, after: gate)
+        let network = Spy<Void, Void>()
+        let held = network.holdNextCall()
+        let reply = lateReply(from: flow.navigation, after: network)
+        _ = try #require(await held.arrived(within: 5))
 
         flow.close()
         let afterClose = flow.remaining?.state
-        await gate.open()
+        held.resume(returning: ())
         let outcome = await reply.value
 
         #expect(outcome == .ignored)
@@ -65,12 +67,14 @@ struct StaleNavigatorTests {
         let router = StackRouter(configuration: .permissive)
         router.present(CartRoute())
         let navigation = try #require(router.presented).navigator
-        let gate = Gate()
-        let reply = lateReply(from: navigation, after: gate)
+        let network = Spy<Void, Void>()
+        let held = network.holdNextCall()
+        let reply = lateReply(from: navigation, after: network)
+        _ = try #require(await held.arrived(within: 5))
 
         router.dismiss()
         router.present(CartRoute())
-        await gate.open()
+        held.resume(returning: ())
         let outcome = await reply.value
 
         let replacement = try #require(router.presented)
@@ -79,17 +83,19 @@ struct StaleNavigatorTests {
     }
 
     @Test("A late reply after its screen was popped changes nothing")
-    func lateReplyAfterScreenPoppedChangesNothing() async {
+    func lateReplyAfterScreenPoppedChangesNothing() async throws {
         let router = StackRouter(configuration: .permissive)
         let product = ItemRoute(id: 1)
         router.push(product)
         let navigation = router.navigator
-        let gate = Gate()
-        let reply = lateReply(from: navigation, after: gate)
+        let network = Spy<Void, Void>()
+        let held = network.holdNextCall()
+        let reply = lateReply(from: navigation, after: network)
+        _ = try #require(await held.arrived(within: 5))
 
         router.pop()
         router.push(product)
-        await gate.open()
+        held.resume(returning: ())
         let outcome = await reply.value
 
         let expected = [AnyRoute(product)]
@@ -250,11 +256,14 @@ struct StaleNavigatorTests {
         #expect(router.state.path == expected)
     }
 
-    /// A reply that waits for `gate`, then pushes from a background task, as a network reply
-    /// would.
-    private func lateReply(from navigation: StackNavigator, after gate: Gate) -> Task<NavigationOutcome, Never> {
+    /// A reply that waits for its network call, which the test holds, then pushes from a
+    /// background task, as a network reply would.
+    private func lateReply(
+        from navigation: StackNavigator,
+        after network: Spy<Void, Void>
+    ) -> Task<NavigationOutcome, Never> {
         Task.detached {
-            await gate.wait()
+            await network.respond(to: ())
             return await navigation.push(ItemRoute(id: 99))
         }
     }
