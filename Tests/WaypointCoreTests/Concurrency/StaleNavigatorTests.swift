@@ -49,6 +49,9 @@ struct StaleNavigatorTests {
         let flow = makeClosingFlow(way)
         let network = Spy<Void, Void>()
         let held = network.holdNextCall()
+        defer {
+            held.resume(returning: ())
+        }
         let reply = lateReply(from: flow.navigation, after: network)
         _ = try #require(await held.arrived(within: 5))
 
@@ -69,6 +72,9 @@ struct StaleNavigatorTests {
         let navigation = try #require(router.presented).navigator
         let network = Spy<Void, Void>()
         let held = network.holdNextCall()
+        defer {
+            held.resume(returning: ())
+        }
         let reply = lateReply(from: navigation, after: network)
         _ = try #require(await held.arrived(within: 5))
 
@@ -90,6 +96,9 @@ struct StaleNavigatorTests {
         let navigation = router.navigator
         let network = Spy<Void, Void>()
         let held = network.holdNextCall()
+        defer {
+            held.resume(returning: ())
+        }
         let reply = lateReply(from: navigation, after: network)
         _ = try #require(await held.arrived(within: 5))
 
