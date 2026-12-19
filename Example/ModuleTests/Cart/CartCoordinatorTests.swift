@@ -26,7 +26,7 @@ struct CartCoordinatorTests {
         defer {
             store.clearAll()
         }
-        let gate = FakeAccountGate(isSignedIn: false)
+        let gate = AccountGateSpy(isSignedIn: false)
         let cart = makeCart(store: store, gate: gate)
 
         cart.checkOut()
@@ -45,7 +45,7 @@ struct CartCoordinatorTests {
         defer {
             store.clearAll()
         }
-        let cart = makeCart(store: store, gate: FakeAccountGate(isSignedIn: true))
+        let cart = makeCart(store: store, gate: AccountGateSpy(isSignedIn: true))
 
         cart.checkOut()
 
@@ -61,7 +61,7 @@ struct CartCoordinatorTests {
         defer {
             store.clearAll()
         }
-        let cart = makeCart(store: store, gate: FakeAccountGate(isSignedIn: true))
+        let cart = makeCart(store: store, gate: AccountGateSpy(isSignedIn: true))
         cart.checkOut()
         let oneOff = Address.new(
             label: "Studio",
@@ -81,7 +81,7 @@ struct CartCoordinatorTests {
 
     private func makeCart(
         store: LocalStore,
-        gate: FakeAccountGate
+        gate: AccountGateSpy
     ) -> CartCoordinator {
         store.cartProductIDs = [Self.lampID]
         let dependencies = CartDependencies(
