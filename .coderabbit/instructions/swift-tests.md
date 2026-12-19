@@ -24,6 +24,17 @@ Waypoint's own rules:
   `until(_:)`, never a sleep.
 - Test doubles come from Understudy, picked by each test for itself. A test collects calls with a
   `Spy` (read back with `calls`) and acts once with `Once`, instead of a captured `var`.
+- These test helpers stay hand-written, because none of them stands in for a dependency whose calls
+  a test records. Don't ask to move them to Understudy:
+  - `until(_:)` waits for the router's observable state, and Understudy waits only for calls to a
+    spy.
+  - `Once` makes an observer act on its first call only.
+  - `ManualClock` and `ManualTransitionClock` move time by hand behind the package's internal
+    clocks, and the second also runs the work that falls due.
+  - `TestStore` gives a test the real store, or real launch options, on a defaults domain of its
+    own.
+  - The route, flow and compile fixtures are values and source files, not doubles.
+  - The UI tests run outside the app's process, so they take no doubles.
 - The compile fixtures in `Tests/CompileFailures/` and `Tests/CompileSuccesses/` pin what compiles
   and what doesn't: flag a changed public API whose compile promise no fixture pins.
 - Not flagged: a test that checks a spy's calls when the call is an effect the user relies on.
