@@ -67,28 +67,33 @@ struct FallbackTests {
 
     @Test("A fallback runs in the same transaction as its call")
     func fallbackRunsInSameTransaction() {
+        let oneCall = StackRouter(configuration: .permissive)
+        let oneCallChanges = Spy<Void, Void>()
+        countStateChanges(of: oneCall, into: oneCallChanges)
+        oneCall.push(HomeRoute())
         let router = StackRouter(configuration: .permissive)
         router.push(HomeRoute())
         router.push(ProductRoute(id: 1))
-        let batches = Spy<[AppliedChange], Void>()
-        router.tree.onApplied { changes in
-            batches(changes)
-        }
-        let fired = Spy<Void, Void>()
+        let changes = Spy<Void, Void>()
+        countStateChanges(of: router, into: changes)
+
+        let outcome = router.popTo(SettingsRoute(), else: .popToRoot)
+
+        #expect(outcome.description == "recovered routeNotInPath by=popToRoot")
+        #expect(router.state.path.isEmpty)
+        #expect(changes.callCount == oneCallChanges.callCount)
+    }
+
+    /// Counts every change of the router's state, the way a view that keeps observing it sees them.
+    private func countStateChanges(of router: StackRouter, into changes: Spy<Void, Void>) {
         withObservationTracking {
             _ = router.state
         } onChange: {
-            fired()
+            changes()
+            MainActor.assumeIsolated {
+                countStateChanges(of: router, into: changes)
+            }
         }
-
-        router.popTo(SettingsRoute(), else: .popToRoot)
-
-        let routes = [AnyRoute(HomeRoute()), AnyRoute(ProductRoute(id: 1))]
-        let popped = NavigationChange.popped(routes)
-        let batch = [AppliedChange(flow: router.flowID, change: popped, origin: .fallback)]
-        let expectedBatches = [batch]
-        #expect(batches.calls == expectedBatches)
-        #expect(fired.callCount == 1)
     }
 
     @Test("A fallback that fails rolls back and reports both issues")
