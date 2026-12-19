@@ -26,7 +26,7 @@ struct WishlistCoordinatorTests {
         defer {
             store.clearAll()
         }
-        let gate = FakeAccountGate(isSignedIn: false)
+        let gate = AccountGateSpy(isSignedIn: false)
         let wishlist = TestProducts.makeFactory(store: store, gate: gate).makeWishlistFlow(onCloseAll: { })
         let lamp = try #require(Product.find(id: Self.lampID))
 
@@ -46,7 +46,7 @@ struct WishlistCoordinatorTests {
         defer {
             store.clearAll()
         }
-        let gate = FakeAccountGate(isSignedIn: true)
+        let gate = AccountGateSpy(isSignedIn: true)
         let wishlist = TestProducts.makeFactory(store: store, gate: gate).makeWishlistFlow(onCloseAll: { })
         let lamp = try #require(Product.find(id: Self.lampID))
 
@@ -65,7 +65,7 @@ struct WishlistCoordinatorTests {
         defer {
             store.clearAll()
         }
-        let gate = FakeAccountGate(isSignedIn: false)
+        let gate = AccountGateSpy(isSignedIn: false)
         let wishlist = TestProducts.makeFactory(store: store, gate: gate).makeWishlistFlow(onCloseAll: { })
         let shop = StackRouter()
         let results = Spy<FlowResult<Void>, Void>()
