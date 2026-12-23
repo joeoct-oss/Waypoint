@@ -303,7 +303,7 @@ class DocsWriter:
             title: The heading over them.
             anchor: The heading's id.
         """
-        sections = [section for section in self.data.get(key, []) if not section.get("generated")]
+        sections = self.data.get(key, [])
         if not sections:
             return ""
         pieces = [self.heading(PAGE_HEADING, title, anchor)]
