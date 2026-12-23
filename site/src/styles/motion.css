@@ -1,0 +1,43 @@
+/*
+ *  motion.css
+ *  Waypoint website
+ *
+ *  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+ *  Copyright © 2026 Yousef Mohamed. MIT License.
+ *
+ *  Motion many components share. `reveal` shows a section once: it rises a little and fades
+ *  in when it comes into view (scripts/reveal.ts marks it). With no script, or for a reader
+ *  who asked for less motion, it is simply there.
+ */
+
+@utility reveal {
+  @media (prefers-reduced-motion: no-preference) {
+    &:where(.has-script *) {
+      opacity: 0;
+      transform: translateY(--spacing(4));
+      transition:
+        opacity var(--speed-enter) var(--ease-enter),
+        transform var(--speed-enter) var(--ease-enter);
+    }
+
+    &:where(.has-script *).is-shown {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* `rise` brings the hero's lines in as the page opens, one after the other: each line sets
+   its own wait. scripts/journey.ts plays them again with the mark. */
+@utility rise {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: rise 0.6s var(--ease-enter) both;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(--spacing(4));
+  }
+}

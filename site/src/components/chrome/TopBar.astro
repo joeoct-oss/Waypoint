@@ -1,0 +1,64 @@
+---
+//
+//  TopBar.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Button from "@/components/base/Button.astro";
+import Icon from "@/components/base/Icon.astro";
+import RoundButton from "@/components/base/RoundButton.astro";
+import Brand from "@/components/brand/Brand.astro";
+import { routes } from "@/config/site";
+import { L10n } from "@/l10n";
+
+import AppearanceSwitch from "./AppearanceSwitch.astro";
+import Menu, { type Section } from "./Menu.astro";
+
+/**
+ * The bar on top of every page. Its glass is a layer of its own (the `before` element): a
+ * filter on the bar itself would hold the menu, which covers the page, inside the bar.
+ */
+interface Props {
+  current?: Section;
+}
+
+const { current } = Astro.props;
+const { openMenu, closeMenu } = L10n.topBar;
+const glass = [
+  "before:bg-bar-glass before:absolute before:inset-0 before:-z-1",
+  "before:speed-quick data-scrolled:before:backdrop-blur-glass before:transition-[backdrop-filter]",
+];
+---
+
+<header
+  class:list={["layer-bar border-hairline text-heading sticky top-0 border-b", glass]}
+  data-top-bar
+>
+  <div class="min-h-bar px-gutter flex flex-wrap items-center gap-x-2">
+    <Brand id="bar" class="mr-auto" aria-label={L10n.topBar.home} />
+    <Button href={routes.getStarted} size="small" class="max-sm:hidden md:order-3">
+      {L10n.topBar.getStarted}
+    </Button>
+    <AppearanceSwitch class="md:order-2" />
+    <RoundButton
+      class="group unscripted:hidden md:hidden"
+      aria-expanded="false"
+      aria-controls="site-menu"
+      aria-label={openMenu}
+      data-menu-button
+      data-label-open={openMenu}
+      data-label-close={closeMenu}
+    >
+      <Icon name="menu" class="group-aria-expanded:hidden" />
+      <Icon name="close" class="hidden group-aria-expanded:block" />
+    </RoundButton>
+    <Menu current={current} />
+  </div>
+</header>
+
+<script>
+  import "@/scripts/menu";
+</script>

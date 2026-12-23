@@ -1,0 +1,36 @@
+---
+//
+//  Label.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import type { HTMLAttributes } from "astro/types";
+
+/** Words in the small capitals of a label: faint over a list, accent over a title. */
+type Props = HTMLAttributes<"p"> & {
+  as?: "p" | "span" | "h2" | "b";
+  tone?: keyof typeof tones;
+  /** A short line before the words, for the label over a section's title. */
+  hasRule?: boolean;
+};
+
+const tones = { faint: "text-ink-faint", accent: "text-accent", inherit: "" };
+const rule = "flex items-center gap-3 before:h-px before:w-6 before:flex-none before:bg-current";
+
+const { as: Tag = "p", tone = "faint", hasRule = false, class: className, ...rest } = Astro.props;
+---
+
+<Tag
+  class:list={[
+    "text-label font-mono font-medium uppercase",
+    tones[tone],
+    hasRule && rule,
+    className,
+  ]}
+  {...rest}
+>
+  <slot />
+</Tag>

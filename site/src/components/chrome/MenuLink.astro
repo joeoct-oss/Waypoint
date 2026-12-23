@@ -1,0 +1,56 @@
+---
+//
+//  MenuLink.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Icon from "@/components/base/Icon.astro";
+import type { IconName } from "@/components/base/icons";
+
+/**
+ * One link of the menu: a row with an icon at its end on a small screen, and in the bar on a
+ * wide one a pill, or for a link that leaves the site an outlined one.
+ */
+interface Props {
+  href: string;
+  isCurrent?: boolean;
+  /** The icon before the words. */
+  icon?: IconName;
+  /** True for a link that leaves the site. */
+  isExternal?: boolean;
+}
+
+const row = [
+  "flex min-h-16 items-center gap-2 px-2",
+  "border-hairline border-b",
+  "font-display text-subheading text-heading font-semibold",
+  "aria-[current=page]:text-accent",
+];
+const inBar = [
+  "md:min-h-tap md:rounded-full md:px-4 md:font-body md:font-medium",
+  "md:speed-instant md:transition-colors",
+];
+const pill = [
+  "md:text-ui md:text-ink-muted md:hover:text-heading md:border-0",
+  "md:aria-[current=page]:bg-link-wash md:aria-[current=page]:text-heading",
+];
+const outlined = [
+  "md:border-line md:text-compact md:ml-5 md:border",
+  "md:hover:border-link-edge md:hover:bg-link-wash",
+];
+
+const { href, isCurrent = false, icon, isExternal = false } = Astro.props;
+---
+
+<a
+  href={href}
+  class:list={[row, inBar, isExternal ? outlined : pill]}
+  aria-current={isCurrent ? "page" : undefined}
+>
+  {icon && <Icon name={icon} />}
+  <slot />
+  <Icon name={isExternal ? "external" : "chevron-right"} class="text-ink-faint ml-auto md:hidden" />
+</a>

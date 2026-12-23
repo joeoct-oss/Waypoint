@@ -1,0 +1,42 @@
+---
+//
+//  ExamplesNavigator.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Sign from "@/components/docs/Sign.astro";
+import NavigatorFrame from "@/components/docs/navigator/NavigatorFrame.astro";
+import NavigatorLink from "@/components/docs/navigator/NavigatorLink.astro";
+import NavigatorSection from "@/components/docs/navigator/NavigatorSection.astro";
+import { exampleFlows, type ExampleFlow } from "@/config/examples";
+import { routes } from "@/config/site";
+import { L10n } from "@/l10n";
+
+/** The side list of an example's page: every example, with the current one marked. */
+interface Props {
+  current: ExampleFlow;
+}
+
+const { current } = Astro.props;
+const { examples, topBar } = L10n;
+---
+
+<NavigatorFrame title={topBar.examples}>
+  <ul class="flex flex-col gap-px">
+    <NavigatorSection title={examples.allExamples} href={routes.examples} isOpen>
+      <ul class="flex flex-col gap-px">
+        {exampleFlows.map((flow) => (
+          <li>
+            <NavigatorLink href={flow.href} isCurrent={flow === current}>
+              <Sign letter={String(flow.number)} family="article" />
+              <span>{examples.flows[flow.slug].title}</span>
+            </NavigatorLink>
+          </li>
+        ))}
+      </ul>
+    </NavigatorSection>
+  </ul>
+</NavigatorFrame>

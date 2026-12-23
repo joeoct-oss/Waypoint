@@ -1,0 +1,9 @@
+# Cloudflare Pages' redirects for the website: the short addresses of a section, and the
+# addresses the site had before it was rebuilt.
+
+/tutorials /tutorials/waypoint/ 301
+/tutorials/ /tutorials/waypoint/ 301
+/docs /documentation/ 301
+/docs/ /documentation/ 301
+/images/waypoint/social-card.png /images/social-card.png 301
+/sitemap.xml /sitemap-index.xml 301

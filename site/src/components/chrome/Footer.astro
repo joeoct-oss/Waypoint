@@ -1,0 +1,52 @@
+---
+//
+//  Footer.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Brand from "@/components/brand/Brand.astro";
+import { routes, site } from "@/config/site";
+import { L10n } from "@/l10n";
+
+import FooterColumn from "./FooterColumn.astro";
+import Legal from "./Legal.astro";
+
+const { footer, topBar, meta } = L10n;
+const { guides } = routes;
+
+const learn = [
+  { title: topBar.documentation, href: routes.documentation },
+  { title: topBar.tutorials, href: routes.tutorials },
+  { title: topBar.examples, href: routes.examples },
+];
+const firstGuides = [
+  { title: footer.routes, href: guides.routes },
+  { title: footer.stackNavigation, href: guides.stack },
+  { title: footer.coordinators, href: guides.flows },
+  { title: footer.deepLinks, href: guides.links },
+];
+const more = [
+  { title: footer.testing, href: guides.testing },
+  { title: footer.events, href: guides.events },
+  { title: topBar.github, href: site.repository },
+];
+---
+
+<footer class="border-hairline bg-footer-glass mt-24 border-t pt-14 pb-8">
+  <div class="max-w-content px-gutter mx-auto flex flex-wrap gap-10">
+    <div class="text-ink-muted text-ui flex grow-2 basis-card-min flex-col gap-3">
+      <Brand id="footer" />
+      <p class="font-display text-compact text-heading font-medium">
+        {meta.sloganFirst} <span class="text-accent">{meta.sloganSecond}</span>
+      </p>
+      <p>{meta.tagline}</p>
+    </div>
+    <FooterColumn id="footer-learn" title={footer.learn} links={learn} />
+    <FooterColumn id="footer-guides" title={footer.guides} links={firstGuides} />
+    <FooterColumn id="footer-more" title={footer.more} links={more} />
+  </div>
+  <Legal class="max-w-content px-gutter mx-auto mt-10" />
+</footer>

@@ -1,0 +1,31 @@
+---
+//
+//  LearnCard.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Card from "@/components/base/Card.astro";
+import CardMore from "@/components/base/CardMore.astro";
+import Label from "@/components/base/Label.astro";
+
+/** One way to learn the package: what it is, a line about it, and where it leads. */
+interface Props {
+  href: string;
+  words: { label: string; title: string; text: string; more: string; note: string };
+  class?: string;
+}
+
+const { href, words, class: className } = Astro.props;
+---
+
+<Card href={href} padding="roomy" class:list={["reveal grow basis-card-min", className]}>
+  <Label as="span" tone="accent">
+    {words.label}
+  </Label>
+  <h3 class="title-card">{words.title}</h3>
+  <p class="text-ink-muted text-ui leading-small">{words.text}</p>
+  <CardMore note={words.note}>{words.more}</CardMore>
+</Card>

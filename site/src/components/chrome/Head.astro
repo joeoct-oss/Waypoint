@@ -1,0 +1,81 @@
+---
+//
+//  Head.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import { Font } from "astro:assets";
+
+import { routes, site } from "@/config/site";
+import { themeColour } from "@/config/theme-colour";
+import { L10n } from "@/l10n";
+import "@/styles/global.css";
+
+import AppearanceStart from "./AppearanceStart.astro";
+
+/** What a page tells a browser, a search engine and an answer engine about itself. */
+export interface Props {
+  /** The page's name; the site's name is put after it. Leave it out on the start page. */
+  title?: string;
+  description: string;
+  /** The page that says the same, when it isn't this one. */
+  canonical?: string;
+  kind?: "website" | "article";
+  /** What the page is, in schema.org's words. */
+  structuredData?: object[];
+  /** False for a page search engines should leave out, such as the one a wrong address gets. */
+  isIndexed?: boolean;
+}
+
+const {
+  title,
+  description,
+  canonical = Astro.url.pathname,
+  kind = "website",
+  structuredData = [],
+  isIndexed = true,
+} = Astro.props;
+
+const fullTitle = title ? L10n.meta.pageTitle(title) : L10n.meta.title;
+const address = (path: string) => new URL(path, site.address).href;
+// "</" would end the script the data is written in.
+const graph = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": structuredData,
+}).replaceAll("</", "<\\/");
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{fullTitle}</title>
+<meta name="description" content={description} />
+<meta name="author" content={site.author} />
+<meta
+  name="theme-color"
+  content={themeColour.night}
+  data-night={themeColour.night}
+  data-day={themeColour.day}
+/>
+{!isIndexed && <meta name="robots" content="noindex" />}
+<AppearanceStart />
+<link rel="canonical" href={address(canonical)} />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/favicon.ico" sizes="32x32" />
+<link rel="sitemap" href={routes.sitemap} type="application/xml" />
+<meta property="og:site_name" content={site.name} />
+<meta property="og:type" content={kind} />
+<meta property="og:title" content={fullTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={address(canonical)} />
+<meta property="og:image" content={address(site.socialCard.path)} />
+<meta property="og:image:width" content={String(site.socialCard.width)} />
+<meta property="og:image:height" content={String(site.socialCard.height)} />
+<meta property="og:image:alt" content={L10n.meta.socialCard} />
+<meta name="twitter:card" content="summary_large_image" />
+<Font cssVariable="--font-inter" preload />
+<Font cssVariable="--font-unbounded" preload />
+<Font cssVariable="--font-jetbrains-mono" />
+{structuredData.length > 0 && <script type="application/ld+json" set:html={graph} />}

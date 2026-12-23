@@ -1,0 +1,32 @@
+---
+//
+//  WayCard.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Card from "@/components/base/Card.astro";
+import Icon from "@/components/base/Icon.astro";
+import Label from "@/components/base/Label.astro";
+
+/** A way on from an example: back to the list, or to the next one, which points forward. */
+interface Props {
+  href: string;
+  label: string;
+  title: string;
+  isNext?: boolean;
+}
+
+const { href, label, title, isNext = false } = Astro.props;
+---
+
+<Card
+  href={href}
+  class:list={["grow basis-column gap-1 bg-transparent p-5", isNext && "text-right"]}
+>
+  <Label as="span">{label}</Label>
+  <b class="font-display text-body-small text-heading font-semibold">{title}</b>
+  {isNext && <Icon name="arrow-right" class="text-link self-end" />}
+</Card>

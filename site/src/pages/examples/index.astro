@@ -1,0 +1,64 @@
+---
+//
+//  index.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Aside from "@/components/base/Aside.astro";
+import Button from "@/components/base/Button.astro";
+import Label from "@/components/base/Label.astro";
+import Sky from "@/components/brand/Sky.astro";
+import ExampleCard from "@/components/examples/ExampleCard.astro";
+import ExampleFilters from "@/components/examples/ExampleFilters.astro";
+import { exampleFlows } from "@/config/examples";
+import Page from "@/layouts/Page.astro";
+import { L10n } from "@/l10n";
+import { listData } from "@/seo/structured-data";
+
+/** The list of the example flows, which the chips filter by subject. */
+const { examples, topBar } = L10n;
+const pages = exampleFlows.map((flow) => ({
+  title: examples.flows[flow.slug].title,
+  href: flow.href,
+}));
+---
+
+<Page
+  section="examples"
+  title={topBar.examples}
+  description={examples.description}
+  structuredData={listData(examples.title, pages)}
+>
+  <Sky slot="sky" />
+  <div class="page-width flex flex-col gap-8 pt-page-top">
+    <header class="flex flex-col gap-4">
+      <Label tone="accent" hasRule>
+        {examples.eyebrow}
+      </Label>
+      <h1 class="title-page">{examples.title}</h1>
+      <p class="text-ink-muted text-lead max-w-lead">{examples.lead}</p>
+    </header>
+    <ExampleFilters />
+    <div class="grid grid-cols-cards-kept gap-5">
+      {exampleFlows.map((flow) => (
+        <ExampleCard flow={flow} />
+      ))}
+    </div>
+    <div
+      class="border-line text-ink-muted flex flex-col items-start gap-4 rounded-lg border border-dashed p-8"
+      hidden
+      data-example-empty
+    >
+      <p>{examples.empty}</p>
+      <Button variant="secondary" size="small" data-filter="all">
+        {examples.showAll}
+      </Button>
+    </div>
+    <Aside label={examples.noteLabel}>
+      <p>{examples.note}</p>
+    </Aside>
+  </div>
+</Page>

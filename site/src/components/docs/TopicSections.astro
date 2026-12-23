@@ -1,0 +1,42 @@
+---
+//
+//  TopicSections.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import type { TopicSection } from "@/docc";
+import { L10n } from "@/l10n";
+
+import Heading from "./Heading.astro";
+import TopicRow from "./TopicRow.astro";
+
+/** A page's lists of pages: its topics, relationships and the rest, each group under its heading. */
+interface Props {
+  sections: TopicSection[];
+}
+---
+
+{Astro.props.sections.map((section) => (
+  <>
+    <Heading level={2} id={section.anchor}>
+      {L10n.docs[section.kind]}
+    </Heading>
+    {section.groups.map((group) => (
+      <>
+        {group.title && (
+          <Heading level={3} id={group.anchor ?? ""}>
+            {group.title}
+          </Heading>
+        )}
+        <ul class="-mt-3">
+          {group.topics.map((topic) => (
+            <TopicRow topic={topic} />
+          ))}
+        </ul>
+      </>
+    ))}
+  </>
+))}

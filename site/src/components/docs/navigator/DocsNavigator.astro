@@ -1,0 +1,50 @@
+---
+//
+//  DocsNavigator.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import { ancestors, loadArchive, moduleOf, pageHref, type Entry } from "@/docc";
+import { L10n } from "@/l10n";
+
+import FilterResults from "./FilterResults.astro";
+import NavigatorFilter from "./NavigatorFilter.astro";
+import NavigatorFrame from "./NavigatorFrame.astro";
+import NavigatorRows from "./NavigatorRows.astro";
+import NavigatorSection from "./NavigatorSection.astro";
+
+/** The documentation's side list: each module, and the pages of the module the current page is in. */
+interface Props {
+  /** The current page's row; none on the documentation's first page. */
+  current?: Entry;
+}
+
+const { current } = Astro.props;
+const { modules } = loadArchive();
+const open = current ? [...ancestors(current), current] : [];
+const currentModule = current && moduleOf(current);
+---
+
+<NavigatorFrame title={L10n.docs.navigator}>
+  <NavigatorFilter slot="filter" />
+  <ul class="flex flex-col gap-px" data-navigator-tree>
+    {modules.map((module) => (
+      <NavigatorSection
+        title={module.title}
+        href={pageHref(module.path)}
+        isOpen={module === currentModule}
+        isCurrent={module === current}
+      >
+        <NavigatorRows entries={module.children} open={open} current={current} />
+      </NavigatorSection>
+    ))}
+  </ul>
+  <FilterResults />
+</NavigatorFrame>
+
+<script>
+  import "@/scripts/docs/filter";
+</script>

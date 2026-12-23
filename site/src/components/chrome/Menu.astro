@@ -1,0 +1,90 @@
+---
+//
+//  Menu.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Button from "@/components/base/Button.astro";
+import { routes, site } from "@/config/site";
+import { L10n } from "@/l10n";
+
+import AppearanceChoice from "./AppearanceChoice.astro";
+import MenuLink from "./MenuLink.astro";
+
+/**
+ * The site's main links. On a wide screen they sit in the bar. On a small one they are a
+ * panel over the page that the menu button opens (scripts/menu.ts); with no script the panel
+ * is simply the bar's second row.
+ */
+export type Section = "documentation" | "tutorials" | "examples";
+
+interface Props {
+  current?: Section;
+}
+
+const { current } = Astro.props;
+const sections: Section[] = ["documentation", "tutorials", "examples"];
+---
+
+<div
+  id="site-menu"
+  class="menu flex basis-full flex-col md:order-1 md:basis-auto md:flex-row md:items-center"
+  data-menu
+>
+  <nav
+    class="px-gutter flex flex-col pt-3 md:flex-row md:items-center md:gap-0.5 md:p-0"
+    aria-label={L10n.topBar.main}
+  >
+    {sections.map((section) => (
+      <MenuLink href={routes[section]} isCurrent={section === current}>
+        {L10n.topBar[section]}
+      </MenuLink>
+    ))}
+    <MenuLink href={site.repository} icon="github" isExternal>
+      {L10n.topBar.github}
+    </MenuLink>
+  </nav>
+  <AppearanceChoice />
+  <div class="px-gutter text-ink-faint text-note mt-auto flex flex-col gap-4 py-6 text-center md:hidden">
+    <Button href={routes.getStarted} icon="arrow-right">
+      {L10n.topBar.getStarted}
+    </Button>
+    <p>{L10n.meta.tagline}</p>
+  </div>
+</div>
+
+<style>
+  /* With its script, the small screen's menu is a panel over the page, shut until opened. */
+  @media (width < 900px) {
+    :global(.has-script) .menu {
+      position: fixed;
+      inset: var(--spacing-bar) 0 0;
+      z-index: var(--layer-menu);
+      overflow-y: auto;
+      background: var(--color-page);
+      visibility: hidden;
+      opacity: 0;
+      translate: 0 calc(-1 * var(--spacing) * 2);
+      transition:
+        opacity var(--speed-quick) var(--ease-enter),
+        translate var(--speed-quick) var(--ease-enter),
+        visibility 0s var(--speed-quick);
+    }
+
+    :global(.has-script [data-menu-open]) .menu {
+      visibility: visible;
+      opacity: 1;
+      translate: none;
+      transition-delay: 0s;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .menu {
+      transition: none;
+    }
+  }
+</style>

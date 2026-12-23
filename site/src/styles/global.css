@@ -1,0 +1,20 @@
+/*
+ *  global.css
+ *  Waypoint website
+ *
+ *  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+ *  Copyright © 2026 Yousef Mohamed. MIT License.
+ *
+ *  What every page loads: Tailwind, the tokens, and the few rules no component owns.
+ */
+
+@import "tailwindcss";
+@import "./theme.css";
+@import "./day.css";
+@import "./base.css";
+@import "./motion.css";
+
+/* scripted: applies once the page's script runs. day: applies in the day appearance. */
+@custom-variant scripted (&:where(.has-script *));
+@custom-variant unscripted (&:where(html:not(.has-script) *));
+@custom-variant day (&:where([data-theme="day"] *));

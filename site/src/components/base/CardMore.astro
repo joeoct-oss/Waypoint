@@ -1,0 +1,30 @@
+---
+//
+//  CardMore.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Icon from "./Icon.astro";
+
+/** The last line of a link card: where it leads, an arrow, and a short note at the end. */
+interface Props {
+  note?: string;
+}
+
+const { note } = Astro.props;
+---
+
+<span class="text-link text-ui mt-auto flex items-center gap-2 pt-2 font-semibold">
+  <span class="whitespace-nowrap">
+    <slot />
+  </span>
+  <Icon name="arrow-right" class="speed-quick ease-enter transition group-hover:translate-x-1" />
+  {note && (
+    <span class="text-ink-faint text-label ml-auto text-right font-mono font-normal tracking-normal">
+      {note}
+    </span>
+  )}
+</span>

@@ -1,0 +1,31 @@
+---
+//
+//  NavigatorSection.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Icon from "@/components/base/Icon.astro";
+
+import NavigatorLink from "./NavigatorLink.astro";
+
+/** A top row of the navigator, such as a module, with its rows under it when it is open. */
+interface Props {
+  title: string;
+  href: string;
+  isOpen?: boolean;
+  isCurrent?: boolean;
+}
+
+const { title, href, isOpen = false, isCurrent = false } = Astro.props;
+---
+
+<li>
+  <NavigatorLink href={href} isCurrent={isCurrent} depth="module">
+    <Icon name="chevron-right" class:list={["text-ink-faint", isOpen && "rotate-90"]} />
+    <span>{title}</span>
+  </NavigatorLink>
+  {isOpen && <slot />}
+</li>
