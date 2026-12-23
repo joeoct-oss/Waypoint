@@ -13,7 +13,7 @@ import XCTest
 // second on every launch, unless a test holds it up to see it. `systemLinks` draws the product
 // page's related link as a system `NavigationLink`, and `missingDestination` makes it push a route
 // with no destination in its stack. `productFails` makes each product fail to load until the reader
-// tries again.
+// tries again, and `link` opens the app from that link.
 enum ExampleApp {
     private static let yes = "YES"
 
@@ -28,7 +28,8 @@ enum ExampleApp {
         systemLinks: Bool = false,
         missingDestination: Bool = false,
         labReviewsSeconds: Int? = nil,
-        productFails: Bool = false
+        productFails: Bool = false,
+        link: LinkSample? = nil
     ) -> XCUIApplication {
         // A fresh launch has no offer from an earlier test's sign in.
         UITestSteps.savePasswordOfferMayCome = false
@@ -46,6 +47,7 @@ enum ExampleApp {
             (LaunchArgument.missingDestination, missingDestination ? yes : nil),
             (LaunchArgument.labReviewsSeconds, labReviewsSeconds.map(String.init)),
             (LaunchArgument.productFails, productFails ? yes : nil),
+            (LaunchArgument.link, link.map { sample in "\"\(sample.link)\"" }),
         ]
         app.launchArguments = values.flatMap { argument, value in argumentPair(argument, value) }
         app.launch()

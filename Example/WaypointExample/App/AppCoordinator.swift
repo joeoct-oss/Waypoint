@@ -26,21 +26,11 @@ import SwiftUI
 // - `Observable` (from `@Observable`), so the window redraws when the root switches.
 @Observable
 final class AppCoordinator {
-    static func makeWindow(
-        services: AppServices,
-        launch: LaunchOptions
-    ) -> some View {
-        AppWindow {
-            AppCoordinator(
-                factory: AppFactory(services: services),
-                launch: launch
-            )
-        }
-    }
-
     private let factory: AppFactory
     // `var` because Clear all data starts the window over without the launch's own destination.
     private var launch: LaunchOptions
+    // `var` because a link can come while the splash is up, and `showMainFlow()` hands it over.
+    private var pendingLink: URL?
     // `var` because `showMainFlow()` and `startOver()` switch it.
     private(set) var root: AppRoot
 
@@ -51,7 +41,20 @@ final class AppCoordinator {
     ) {
         self.factory = factory
         self.launch = launch
+        pendingLink = launch.link
         root = .splash
+    }
+
+    static func makeWindow(
+        services: AppServices,
+        launch: LaunchOptions
+    ) -> some View {
+        AppWindow {
+            AppCoordinator(
+                factory: AppFactory(services: services),
+                launch: launch
+            )
+        }
     }
 
     @ViewBuilder
@@ -70,6 +73,17 @@ final class AppCoordinator {
             onClearAllData: { [weak self] in self?.startOver() }
         )
         root = .main(main)
+        main.links.start(with: pendingLink)
+        pendingLink = nil
+    }
+
+    // Takes a link from outside the app. One that comes during the splash opens once the tabs show.
+    func open(_ url: URL) {
+        guard case .main(let main) = root else {
+            pendingLink = url
+            return
+        }
+        main.links.receive(url)
     }
 
     func startOver() {

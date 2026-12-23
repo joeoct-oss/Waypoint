@@ -20,13 +20,16 @@ import SwiftUI
 struct AppWindow: View {
     @State private var app: AppCoordinator
 
-    init(makeCoordinator: () -> AppCoordinator) {
-        _app = State(initialValue: makeCoordinator())
-    }
-
     var body: some View {
         app.makeFlow(for: app.root)
             .tint(Palette.brand.color)
             .trailStepTypes(TrailSteps.all)
+            .onOpenURL { url in
+                app.open(url)
+            }
+    }
+
+    init(makeCoordinator: () -> AppCoordinator) {
+        _app = State(initialValue: makeCoordinator())
     }
 }

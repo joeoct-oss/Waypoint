@@ -13,7 +13,7 @@ import Foundation
 // Navigation Lab, open one of its demos, skip the splash or keep it up longer, push products onto
 // the shop with a change mid-push, draw the product page's related link as a system link, make it
 // push a route with no destination in its stack, or make the Lab's demo reviews load slower,
-// or make a product fail to load until the reader tries again. UI
+// make a product fail to load until the reader tries again, or open the app from a link. UI
 // tests use them to start a journey or open any Lab demo directly. `startingOver()` gives the
 // options for starting a window over after Clear all data: the same splash, and no screen opened
 // directly. Plain values read once, so `nonisolated`: a route, which is nonisolated, reads them
@@ -32,6 +32,8 @@ package nonisolated struct LaunchOptions {
     // `nil` keeps the Lab's usual reviews delay.
     package let labReviewsDelay: Duration?
     package let failsFirstProductLoad: Bool
+    // The link the app was opened from.
+    package let link: URL?
 
     package init(defaults: UserDefaults) {
         let labExample = Self.value(LabExample.self, for: .labExample, in: defaults)
@@ -48,6 +50,7 @@ package nonisolated struct LaunchOptions {
         linksToMissingDestination = defaults.bool(forKey: LaunchArgument.missingDestination.rawValue)
         labReviewsDelay = Self.makeLabReviewsDelay(in: defaults)
         failsFirstProductLoad = defaults.bool(forKey: LaunchArgument.productFails.rawValue)
+        link = Self.makeLink(in: defaults)
     }
 
     private init(splashDuration: Duration) {
@@ -61,6 +64,7 @@ package nonisolated struct LaunchOptions {
         linksToMissingDestination = false
         labReviewsDelay = nil
         failsFirstProductLoad = false
+        link = nil
     }
 
     // Conformances:
@@ -95,6 +99,13 @@ package nonisolated struct LaunchOptions {
     private static func makeProductIDs(in defaults: UserDefaults) -> [Int] {
         let text = defaults.string(forKey: LaunchArgument.shopPath.rawValue) ?? ""
         return text.split(separator: ",").compactMap { Int($0) }
+    }
+
+    // The link comes in quotes, because `UserDefaults` reads an argument as a property list, where
+    // `//` starts a comment.
+    private static func makeLink(in defaults: UserDefaults) -> URL? {
+        let text = defaults.string(forKey: LaunchArgument.link.rawValue) ?? ""
+        return URL(string: text.trimmingCharacters(in: CharacterSet(charactersIn: "\"")))
     }
 
     package func startingOver() -> LaunchOptions {

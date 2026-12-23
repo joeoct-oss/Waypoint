@@ -65,6 +65,11 @@ struct MainFactory {
         )
     }
 
+    // The window's link inbox. The main tabs connect to it once they exist.
+    func makeLinks() -> LinkInbox {
+        services.makeLinkInbox(toaster: toaster)
+    }
+
     func makeRules(tabs: TabRouter<MainTab>) -> NavigationRules {
         NavigationRules(tabs: tabs)
     }
@@ -105,6 +110,7 @@ struct MainFactory {
     func makeAccount(
         gate: AccountGate,
         rules: NavigationRules,
+        links: any LinkReceiving,
         describeTree: @escaping () -> String,
         onClearAllData: @escaping () -> Void
     ) -> AccountCoordinator {
@@ -112,6 +118,7 @@ struct MainFactory {
             gate: gate,
             rules: rules,
             toaster: toaster,
+            links: links,
             describeTree: describeTree
         )
         return AccountFactory(dependencies: dependencies).makeCoordinator(

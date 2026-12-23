@@ -138,11 +138,13 @@ final class AppServices {
     }
 
     // What the Account tab uses, the Navigation Lab's included. `describeTree` gives the window's
-    // navigation tree as text, for the Lab's tree tool.
+    // navigation tree as text, for the Lab's tree tool, and `links` is the window's inbox, for its
+    // link tester.
     func accountDependencies(
         gate: AccountGate,
         rules: NavigationRules,
         toaster: Toaster = Toaster(),
+        links: (any LinkReceiving)? = nil,
         describeTree: @escaping () -> String
     ) -> AccountDependencies {
         let lab = labDependencies()
@@ -157,9 +159,25 @@ final class AppServices {
             rules: rules,
             issues: issues,
             events: events,
+            links: links ?? makeLinkInbox(toaster: toaster),
             lab: lab,
             describeTree: describeTree,
             wishlistScreen: { FeatureScreens.wishlist($0) }
+        )
+    }
+
+    // A window's link inbox, which shows what each link did on that window's `toaster`.
+    func makeLinkInbox(toaster: Toaster) -> LinkInbox {
+        let linkServices = LinkInboxServices(
+            session: session,
+            store: store,
+            orders: orders,
+            catalog: catalog,
+            events: events
+        )
+        return LinkInbox(
+            services: linkServices,
+            toaster: toaster
         )
     }
 

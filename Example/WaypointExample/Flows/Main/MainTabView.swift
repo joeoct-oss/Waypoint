@@ -70,11 +70,26 @@ struct MainTabView: View {
         }
     }
 
-    // The window's toast over the newest navigation issue.
+    // The link that waits, then the window's toast over the newest navigation issue.
     private var messages: some View {
         VStack(spacing: 0) {
+            waitingLink
             ToastView(toaster: main.toaster)
             IssueBanner(issues: main.issues)
+        }
+    }
+
+    @ViewBuilder
+    private var waitingLink: some View {
+        if let link = main.links.waiting {
+            MessageBanner(
+                tone: .info,
+                title: "Link waiting: \(link.name)",
+                detail: "A screen the router did not present is up. The link opens once it closes."
+            )
+            .padding(Spacing.large)
+            .allowsHitTesting(false)
+            .accessibilityIdentifier(Identifiers.linkWaiting)
         }
     }
 

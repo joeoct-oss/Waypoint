@@ -53,7 +53,23 @@ package nonisolated enum LabExample: String, CaseIterable, Codable {
         .signIn: [.swiftUI],
         .signOut: [.swiftUI],
         .expiredSession: [.swiftUI],
+        .productLink: [.swiftUI],
+        .waitingLink: [.swiftUI],
+        .badLink: [.swiftUI],
+        .signInFirst: [.swiftUI],
+        .featureOff: [.swiftUI],
     ]
+
+    // Whether the demo runs in the shop itself, which leaves the Lab, rather than full screen over
+    // it. Links and guards belong to the window, so only the shop can show them.
+    package var runsInTheShop: Bool {
+        switch self {
+        case .productLink, .waitingLink, .badLink, .signInFirst, .featureOff:
+            return true
+        default:
+            return false
+        }
+    }
 
     package var capability: LabCapability {
         switch self {
@@ -183,7 +199,7 @@ package nonisolated enum LabExample: String, CaseIterable, Codable {
         case .popover:
             return "Shop, Filter on iPad"
         case .productLink:
-            return "A shared product"
+            return "Product, Share"
         case .waitingLink:
             return "An order link as a guest"
         case .badLink:
@@ -193,7 +209,7 @@ package nonisolated enum LabExample: String, CaseIterable, Codable {
         case .unsavedChanges:
             return "Addresses, Edit"
         case .featureOff:
-            return "Wish list"
+            return "A link to a product's reviews"
         case .comeBack:
             return "Any product"
         case .partlyRestored:

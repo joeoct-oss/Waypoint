@@ -66,6 +66,20 @@ package struct OutcomeToast: View {
         )
     }
 
+    // A call that was refused and changed nothing, such as a link with no route.
+    package static func refused(
+        title: String,
+        outcome: String
+    ) -> OutcomeToast {
+        OutcomeToast(
+            symbolName: MessageTone.warning.symbolName,
+            tint: Palette.toastAmber,
+            title: title,
+            outcome: outcome,
+            outcomeTint: Palette.toastDetail
+        )
+    }
+
     // A call a fallback recovered: amber, never red, because the call worked.
     package static func recovered(
         title: String,

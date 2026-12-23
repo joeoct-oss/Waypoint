@@ -34,6 +34,10 @@ package final class OrderBook {
         placed = store.placedOrders
     }
 
+    package func order(id: Int) -> Order? {
+        orders.first { order in order.id == id }
+    }
+
     // Places an order for `products`, and returns it with its number.
     @discardableResult
     package func place(_ products: [Product]) -> Order {

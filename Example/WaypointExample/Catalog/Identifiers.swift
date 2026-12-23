@@ -128,6 +128,16 @@ package nonisolated enum Identifiers {
     package static let rootExpire = "lab.root.expire"
     package static let whatsNewContinue = "lab.root.whatsNew.continue"
     package static let queuedOutcome = "lab.root.queuedOutcome"
+    package static let linkField = "lab.link.field"
+    package static let linkOpen = "lab.link.open"
+    package static let linkRefused = "lab.link.refused"
+    package static let linkNotification = "lab.link.notification"
+    package static let linkBrokenNotification = "lab.link.brokenNotification"
+    package static let linkPolicy = "lab.link.policy"
+    package static let linkExport = "lab.link.export"
+    package static let linkWaiting = "link.waiting"
+    package static let sessionEnded = "orders.sessionEnded"
+    package static let expireSession = "settings.expireSession"
     package static let labStylePicker = "lab.style.picker"
     package static let labStyleSample = "lab.style.sample"
     package static let labTryStyle = "lab.style.try"
@@ -200,6 +210,14 @@ package nonisolated enum Identifiers {
 
     package static func order(id: Int) -> String {
         "order.\(id)"
+    }
+
+    package static func linkSample(_ sample: LinkSample) -> String {
+        "lab.link.sample.\(sample.rawValue)"
+    }
+
+    package static func linkStep(_ number: Int) -> String {
+        "lab.link.step.\(number)"
     }
 
     package static func labCapability(_ capability: LabCapability) -> String {

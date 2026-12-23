@@ -16,9 +16,9 @@ import SwiftUI
 // What the Account tab uses, from `AppServices.accountDependencies(gate:rules:describeTree:)`: the
 // catalog the wish list's products come from, the session and store for the profile, orders and
 // wish list, the orders, the saved addresses, the window's account gate and navigation rules, the
-// issue and event logs Settings and the Lab show, what the Navigation Lab's demos use, the window's
-// navigation tree as text, and the Products feature's wish list screen. The app hands in the wish
-// list screen, so this feature never names Products' types.
+// issue and event logs Settings and the Lab show, the window's link inbox, what the Navigation
+// Lab's demos use, the window's navigation tree as text, and the Products feature's wish list
+// screen. The app hands in the wish list screen, so this feature never names Products' types.
 package struct AccountDependencies {
     package let catalog: any ProductCatalog
     package let session: Session
@@ -30,6 +30,7 @@ package struct AccountDependencies {
     package let rules: NavigationRules
     package let issues: IssueLog
     package let events: EventLog
+    package let links: any LinkReceiving
     package let lab: LabDependencies
     package let describeTree: () -> String
     package let wishlistScreen: ([Product]) -> AnyView
@@ -45,6 +46,7 @@ package struct AccountDependencies {
         rules: NavigationRules,
         issues: IssueLog,
         events: EventLog,
+        links: any LinkReceiving,
         lab: LabDependencies,
         describeTree: @escaping () -> String,
         wishlistScreen: @escaping ([Product]) -> AnyView
@@ -59,6 +61,7 @@ package struct AccountDependencies {
         self.rules = rules
         self.issues = issues
         self.events = events
+        self.links = links
         self.lab = lab
         self.describeTree = describeTree
         self.wishlistScreen = wishlistScreen

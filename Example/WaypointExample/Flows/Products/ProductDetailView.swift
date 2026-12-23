@@ -8,6 +8,7 @@
 
 import ExampleCatalog
 import ExampleDesignSystem
+import ExampleNavigation
 import ExampleStore
 import SwiftUI
 
@@ -107,10 +108,22 @@ package struct ProductDetailView<Related: View>: View {
     // Share and Save share one glass capsule in the bar.
     private var barItems: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
-            ShareLink(item: "\(product.name) at Orbit Shop")
-                .accessibilityIdentifier(Identifiers.productShare)
+            shareLink
             Button("Save", systemImage: "heart", action: onSave)
                 .accessibilityIdentifier(Identifiers.productSave)
+        }
+    }
+
+    // Shares the link the same pattern opens, so it leads back to this product.
+    @ViewBuilder
+    private var shareLink: some View {
+        if let link = LinkPattern.sharedProduct.url(id: product.id) {
+            ShareLink(
+                item: link,
+                subject: Text(product.name),
+                message: Text("\(product.name) at Orbit Shop")
+            )
+            .accessibilityIdentifier(Identifiers.productShare)
         }
     }
 

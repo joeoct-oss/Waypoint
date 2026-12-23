@@ -150,12 +150,17 @@ package final class CartCoordinator: StackCoordinator {
 
     // Opens checkout with a new draft from the cart.
     package func showCheckout() {
-        let draft = factory.makeCheckoutBuilder()
         router.present(CheckoutRoute(), style: .fullScreenCover, trigger: "checkout_button")
+        startPresentedCheckout()
+    }
+
+    // Takes the checkout the stack just presented, here or in a link's transaction, and gives it a
+    // new draft.
+    package func startPresentedCheckout() {
         guard let presented = router.presented, presented !== checkoutRouter else {
             return
         }
-        checkout = draft
+        checkout = factory.makeCheckoutBuilder()
         checkoutRouter = presented
     }
 

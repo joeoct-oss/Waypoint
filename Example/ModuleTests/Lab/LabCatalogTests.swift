@@ -12,13 +12,15 @@ import Testing
 
 // The Navigation Lab's catalog: every capability has demos, each either runs or is listed as Soon.
 struct LabCatalogTests {
-    @Test("A demo runs exactly when the Lab lists it as ready", arguments: LabExample.allCases)
+    // The link and guard demos run in the shop, which the main tabs' tests cover.
+    @Test("A demo runs over the Lab exactly when it is ready and isn't the shop's own", arguments: LabExample.allCases)
     func demoRunsExactlyWhenReady(example: LabExample) {
         let demos = TestLab.makeFactory().makeDemos()
 
         demos.run(example)
 
-        #expect((demos.presentedDemo != nil) == example.isReady(in: .swiftUI))
+        let runsOverTheLab = example.isReady(in: .swiftUI) && !example.runsInTheShop
+        #expect((demos.presentedDemo != nil) == runsOverTheLab)
     }
 
     @Test("Every capability has a demo", arguments: LabCapability.allCases)

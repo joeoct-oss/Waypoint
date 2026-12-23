@@ -22,6 +22,11 @@ package struct AccountFactory {
     // What the feature uses, which its coordinator reads too.
     package let dependencies: AccountDependencies
 
+    // Builds the Lab's screens and demos, which the Account tab shows.
+    package var lab: LabFactory {
+        LabFactory(dependencies: dependencies.lab)
+    }
+
     package init(dependencies: AccountDependencies) {
         self.dependencies = dependencies
     }
@@ -37,11 +42,6 @@ package struct AccountFactory {
             launch: launch,
             onClearAllData: onClearAllData
         )
-    }
-
-    // Builds the Lab's screens and demos, which the Account tab shows.
-    package var lab: LabFactory {
-        LabFactory(dependencies: dependencies.lab)
     }
 
     // The Lab's demos, whose reviews take `reviewsDelay` to load, or the usual delay for `nil`.
@@ -77,9 +77,19 @@ package struct AccountFactory {
         )
     }
 
-    package func makeOrders(onSelect: @escaping (Order) -> Void) -> OrdersView {
+    // Asks the server for the orders, and for sign in when the session ended there.
+    package func makeOrdersLoader() -> OrdersLoader {
+        OrdersLoader(dependencies: dependencies)
+    }
+
+    package func makeOrders(
+        loader: OrdersLoader,
+        onSelect: @escaping (Order) -> Void
+    ) -> OrdersView {
         OrdersView(
             orders: dependencies.orders.orders,
+            isSessionEnded: loader.isSessionEnded,
+            onLoad: loader.load,
             onSelect: onSelect
         )
     }
@@ -147,7 +157,8 @@ package struct AccountFactory {
             onTryPushTwice: tries.pushTwice,
             onTryMissingPop: tries.missingPop,
             onTryPresentTwice: tries.presentTwice,
-            onTryUnrecovered: tries.unrecovered
+            onTryUnrecovered: tries.unrecovered,
+            onExpireSession: tries.expireSession
         )
         return SettingsView(
             isSignedIn: dependencies.session.account != nil,
@@ -173,7 +184,8 @@ package struct AccountFactory {
         )
     }
 
-    // A Lab tool: the window's navigation tree as text, or the event log.
+    // A Lab tool: the window's navigation tree as text, the event log, the link tester or the link
+    // catalog.
     @ViewBuilder
     package func makeLabTool(_ tool: LabTool) -> some View {
         switch tool {
@@ -181,6 +193,10 @@ package struct AccountFactory {
             NavigationTreeView(tree: dependencies.describeTree())
         case .eventLog:
             EventLogView(entries: dependencies.events.entries)
+        case .linkTester:
+            LinkTesterView(links: dependencies.links)
+        case .linkCatalog:
+            LinkCatalogView()
         }
     }
 }

@@ -17,8 +17,9 @@
 // the stack draws, so a UI test can check the screen Waypoint shows instead. `-labReviewsSeconds 6`
 // makes the Lab's demo reviews take that long to load, so a UI test has time to close the demo
 // before they arrive, however slow the run. `-productFails YES` makes a product opened by its id
-// fail to load until the reader taps Try again. UI tests pass them, and the app reads them through
-// `UserDefaults`, which parses `-name value` pairs.
+// fail to load until the reader taps Try again. `-link '"myshop://product/1"'` opens the app from
+// that link; the quotes keep `UserDefaults` from reading `//` as a comment. UI tests pass them, and
+// the app reads them through `UserDefaults`, which parses `-name value` pairs.
 //
 // Conformances:
 // - `String` raw values, so each argument's name is its `UserDefaults` key.
@@ -34,6 +35,7 @@ package nonisolated enum LaunchArgument: String {
     case missingDestination
     case labReviewsSeconds
     case productFails
+    case link
 
     package var flag: String {
         "-\(rawValue)"

@@ -54,13 +54,17 @@ package final class Toaster {
 package struct ToastContent: Equatable {
     package let title: String
     package let outcome: String
+    // `success` for a change that went through, `warning` for one that was refused.
+    package let tone: MessageTone
 
     package init(
         title: String,
-        outcome: String
+        outcome: String,
+        tone: MessageTone = .success
     ) {
         self.title = title
         self.outcome = outcome
+        self.tone = tone
     }
 }
 
@@ -76,8 +80,7 @@ package struct ToastView: View {
     @ViewBuilder
     private var content: some View {
         if let toast = toaster.toast {
-            OutcomeToast
-                .success(title: toast.title, outcome: toast.outcome)
+            makeToast(toast)
                 .padding(Spacing.large)
                 .allowsHitTesting(false)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -87,5 +90,14 @@ package struct ToastView: View {
 
     package init(toaster: Toaster) {
         self.toaster = toaster
+    }
+
+    private func makeToast(_ toast: ToastContent) -> OutcomeToast {
+        switch toast.tone {
+        case .warning, .error:
+            return .refused(title: toast.title, outcome: toast.outcome)
+        case .info, .success:
+            return .success(title: toast.title, outcome: toast.outcome)
+        }
     }
 }

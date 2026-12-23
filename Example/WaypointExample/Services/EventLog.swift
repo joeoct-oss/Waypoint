@@ -28,10 +28,11 @@ package final class EventLog {
         entries = Array(([entry] + entries).prefix(Self.capacity))
     }
 
-    // Adds a change the app saw on the screen and no router reports, such as a sheet the reader
-    // resized.
+    // Adds what the app did and no router reports, such as a sheet the reader resized or a link
+    // that was refused.
     package func note(
         _ text: String,
+        outcome: EventOutcome = .applied,
         file: StaticString = #fileID,
         line: UInt = #line
     ) {
@@ -39,7 +40,7 @@ package final class EventLog {
             id: UUID(),
             date: Date(),
             level: .debug,
-            outcome: .applied,
+            outcome: outcome,
             text: text,
             callSite: EventLogHandler.callSite(file: file, line: line)
         )
@@ -121,23 +122,6 @@ package nonisolated struct EventLogHandler: LogHandler {
 
     package let events: EventLog
 
-    package func isEnabled(level: LogLevel, category: LogCategory) -> Bool {
-        category == .issues || Self.changeCategories.contains(category)
-    }
-
-    package func log(_ message: LogMessage) {
-        guard let entry = Self.makeEntry(for: message) else {
-            return
-        }
-        Task { @MainActor in
-            events.record(entry)
-        }
-    }
-
-    package func beginInterval(_ interval: LogInterval) { }
-
-    package func endInterval(_ interval: LogInterval) { }
-
     private static func makeEntry(for message: LogMessage) -> EventLogEntry? {
         guard let outcome = outcome(of: message) else {
             return nil
@@ -186,6 +170,23 @@ package nonisolated struct EventLogHandler: LogHandler {
         let name = path.split(separator: "/").last.map(String.init) ?? path
         return "\(name):\(line)"
     }
+
+    package func isEnabled(level: LogLevel, category: LogCategory) -> Bool {
+        category == .issues || Self.changeCategories.contains(category)
+    }
+
+    package func log(_ message: LogMessage) {
+        guard let entry = Self.makeEntry(for: message) else {
+            return
+        }
+        Task { @MainActor in
+            events.record(entry)
+        }
+    }
+
+    package func beginInterval(_ interval: LogInterval) { }
+
+    package func endInterval(_ interval: LogInterval) { }
 }
 
 // The name the readable log puts at the start of each line.

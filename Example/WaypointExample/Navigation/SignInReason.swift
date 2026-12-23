@@ -9,13 +9,21 @@
 // Why the accounts sheet opened (AU-02): the action the account gate holds, or `account` when the
 // reader tapped Sign in on Account and nothing is held. The sheet's first line says it, and once
 // the reader signs in, the "Signed in as" toast says the action carries on.
-package enum SignInReason {
+//
+// Conformances:
+// - `Equatable`, so two reasons can be compared, a waiting order's number included.
+package nonisolated enum SignInReason: Equatable {
     case checkout
     case save
     case orders
     case wishlist
     case addresses
     case account
+    // A link to an order, or to checkout, that waits until the reader signed in (DL-02).
+    case waitingOrder(Int)
+    case waitingCheckout
+    // The server ended the session while the reader used it (AU-08).
+    case expiredSession
 
     package var line: String {
         switch self {
@@ -31,6 +39,12 @@ package enum SignInReason {
             return "Sign in to see your saved addresses."
         case .account:
             return "Sign in to see your orders, addresses and wish list."
+        case .waitingOrder(let id):
+            return "A link is waiting. Sign in to open order \(id), or cancel to drop the link."
+        case .waitingCheckout:
+            return "A link is waiting. Sign in to check out, or cancel to drop the link."
+        case .expiredSession:
+            return "Your session ended. Sign in to carry on where you were."
         }
     }
 
@@ -49,6 +63,17 @@ package enum SignInReason {
             return "Opening your addresses"
         case .account:
             return nil
+        case .waitingOrder(let id):
+            return "Opening order \(id)"
+        case .waitingCheckout:
+            return "Opening checkout"
+        case .expiredSession:
+            return "Nothing was closed or reset. The request that failed ran again."
         }
+    }
+
+    // The toast's title once `name` signed in.
+    package func signedInTitle(name: String) -> String {
+        self == .expiredSession ? "Signed in again" : "Signed in as \(name)"
     }
 }

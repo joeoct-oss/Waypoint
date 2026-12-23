@@ -27,10 +27,14 @@ let baseSettings: SettingsDictionary = [
     "SWIFT_PACKAGE_NAME": "WaypointExample",
 ]
 
+// The app opens `myshop://` links, such as `myshop://product/1`.
+let urlTypes: Plist.Value = [["CFBundleURLName": "dev.waypoint.example", "CFBundleURLSchemes": ["myshop"]]]
+
 let infoPlistValues: [String: Plist.Value] = [
     "CFBundleDisplayName": "Waypoint",
     "UILaunchScreen": [:],
     "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"],
+    "CFBundleURLTypes": urlTypes,
 ]
 
 // The app's own folders. The shared folders and the features are modules of their own
@@ -385,9 +389,7 @@ let unitTests = Target.target(
     settings: .settings(base: unitTestSettings)
 )
 
-let schemeBuildTargets: [TargetReference] = [
-    "WaypointExample"
-]
+let schemeBuildTargets: [TargetReference] = ["WaypointExample"]
 
 let schemeTestTargets: [TestableTarget] = [
     "WaypointExampleTests",

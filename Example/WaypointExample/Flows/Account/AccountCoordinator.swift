@@ -44,10 +44,13 @@ package final class AccountCoordinator: StackCoordinator {
     private let launch: LaunchOptions
     private let addressBook: AddressBook
     private let gate: any SessionAccountGating
+    private let links: any LinkReceiving
     private let factory: AccountFactory
     private let onClearAllData: () -> Void
     // Runs the Lab's view and view-model demos, each full screen on a Waypoint stack of its own.
     package let labDemos: LabDemoCoordinator
+    // Asks for the orders each time Orders shows, and for sign in when the session ended.
+    package let ordersLoader: OrdersLoader
     // Edits and deletes a saved address, with its form in a sheet over Addresses.
     package let addressEditor: AddressEditor
 
@@ -66,6 +69,8 @@ package final class AccountCoordinator: StackCoordinator {
         addressBook = dependencies.addresses
         addressEditor = factory.makeAddressEditor()
         gate = dependencies.gate
+        links = dependencies.links
+        ordersLoader = factory.makeOrdersLoader()
         self.factory = factory
         self.onClearAllData = onClearAllData
         self.launch = launch
@@ -180,9 +185,18 @@ package final class AccountCoordinator: StackCoordinator {
         router.push(AccountRoute.labCapability(capability))
     }
 
-    // Each demo opens full screen on routers of its own, because stacks don't nest.
+    // Each demo opens full screen on routers of its own, because stacks don't nest. The link and
+    // guard demos run in the shop itself, so they leave the Lab.
     package func showLabExample(_ example: LabExample) {
-        labDemos.run(example)
+        guard example.runsInTheShop else {
+            labDemos.run(example)
+            return
+        }
+        if let link = example.link {
+            links.receive(link)
+        } else {
+            openOrders()
+        }
     }
 
     // A wrapper with no router above it can't be shown on the account stack, which is a Waypoint
@@ -248,7 +262,7 @@ package final class AccountCoordinator: StackCoordinator {
     private func makeScreen(for screen: AccountRoute) -> some View {
         switch screen {
         case .orders:
-            factory.makeOrders(onSelect: { self.showOrder($0) })
+            makeOrdersFlow()
         case .order(let order):
             factory.makeOrder(order)
         case .wishlist:
@@ -270,6 +284,12 @@ package final class AccountCoordinator: StackCoordinator {
         }
     }
 
+    private func makeOrdersFlow() -> some View {
+        factory.makeOrders(loader: ordersLoader) { order in
+            self.showOrder(order)
+        }
+    }
+
     private func makeAddressesFlow() -> some View {
         factory.makeAddresses(
             onAddAddress: { self.showAddAddress() },
@@ -287,7 +307,8 @@ package final class AccountCoordinator: StackCoordinator {
                 pushTwice: { self.showPushTwice() },
                 missingPop: { self.showMissingPop() },
                 presentTwice: { self.showPresentTwice() },
-                unrecovered: { self.showUnrecovered() }
+                unrecovered: { self.showUnrecovered() },
+                expireSession: { self.ordersLoader.expireSession() }
             )
         )
     }
