@@ -16,6 +16,9 @@ import Waypoint
 //
 // `.fitsContent` and app-defined sizes need that renderer, so until then they show as large.
 //
+// Stand-in for Waypoint: drawn presentations. To port, delete this once Waypoint applies
+// `SheetOptions` itself.
+//
 // Conformances:
 // - `ViewModifier`, so a coordinator gives its sheet's content `.sheetOptions(_:)`.
 package struct SheetOptionsModifier: ViewModifier {

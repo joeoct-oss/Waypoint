@@ -46,7 +46,7 @@ UI tests start where they need to: `-clearData YES` starts from a fresh install 
 | `Flows/Lab/` | The Navigation Lab: `LabFactory`, which builds the demos' coordinators and their child coordinators, and every Lab screen the Account tab and those coordinators show; both branches, the Detail push flow (`DetailPush/`), the Tabs and Sheet stories (`TabsDemo/`, `SheetDemo/`), the placeholder each other demo flow shows until it is built, the Views and view models demos (`ViewModels/`), and the Lab tools (`Tools/`): the event log and the navigation tree |
 | `Resources/` | The asset catalog with the app icon |
 | `Catalog/` | The Lab's branches, flows, kinds and entries, accessibility identifiers and launch argument names. The UI tests compile these too |
-| `DesignSystem/` | Color, type and spacing tokens, and the components the screens share: the primary action button, product rows, the rows card and its divider, and the few components the app adds to system controls |
+| `DesignSystem/` | Color, type, spacing, radius and shadow tokens (`Tokens/`), and the components the screens share (`Components/`): the primary and secondary action buttons, message banners and chips in four tones (`MessageTone`), the dark outcome toast, the status screen for empty, failed and finished states, icon rows, labelled fields, product rows, prices, what Waypoint prints (`OutputText`), and the rows card with its divider |
 
 Each feature folder holds its dependency struct (`ProductsDependencies`, `CartDependencies`, `AccountDependencies`, `AuthDependencies`, `LabDependencies`) listing what that feature uses. A feature's factory takes its struct (`AuthFactory`, `CartFactory`, `ProductsFactory`, `AccountFactory`, `LabFactory`) and builds the feature's coordinator and screens from it.
 
@@ -60,6 +60,8 @@ The folders are in the order of the modules they become: `Catalog/` and `Store/`
 - Screens report through callbacks; factories build them, and only coordinators navigate, with `make…Flow()` to build and `show…()` to navigate.
 - A factory builds every screen, view model and child coordinator; a coordinator calls `factory.make…` and never names a view's, a view model's or another coordinator's initializer.
 - A coordinator takes at most three arguments: its factory, what starts it, and what it reports. The factory hands it the feature's `dependencies`.
+- A screen takes its colors, type, spacing and shadows from `DesignSystem/Tokens/` and its repeated pieces from `DesignSystem/Components/`, and never draws a banner, a toast, an empty state or a price by hand.
+- What Waypoint can't do yet is built with plain SwiftUI or UIKit, and the type that does it carries a `Stand-in for Waypoint:` comment naming the missing feature and what replaces it. `grep -rn "Stand-in for Waypoint" Example/WaypointExample` lists every place to port.
 - A coordinator file stays under the size limit in [`example-app.md`](../.coderabbit/instructions/example-app.md).
 - Accessibility identifiers follow one pattern: `<flow>.<screen>` for journeys, and `root.<branch>`, `<branch>.<flow>.<kind>`, `placeholder.<flow>.<kind>`, `lab.story.<story>` and `lab.detail.<screen>` in the Lab.
 - The code follows the package's code style, as [CONTRIBUTING](../CONTRIBUTING.md#code-style) says.

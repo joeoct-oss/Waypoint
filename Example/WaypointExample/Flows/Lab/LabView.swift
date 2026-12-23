@@ -84,22 +84,13 @@ package struct LabView: View {
         Button {
             onSelectStory(story)
         } label: {
-            HStack(spacing: Spacing.medium) {
-                IconTile(
-                    symbolName: story.symbolName,
-                    size: Size.rowIcon,
-                    tint: Palette.brand,
-                    fill: Palette.brandSubtle
-                )
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(story.code) \(story.title)")
-                        .font(Typography.headline)
-                    Text(story.summary)
-                        .font(Typography.footnote)
-                        .foregroundStyle(Palette.textTertiary.color)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
+            IconRow(
+                symbolName: story.symbolName,
+                tint: Palette.brand,
+                fill: Palette.brandSubtle,
+                title: "\(story.code) \(story.title)",
+                detail: story.summary
+            )
         }
         .foregroundStyle(Palette.text.color)
         .accessibilityIdentifier(Identifiers.labStory(story))
@@ -110,21 +101,13 @@ package struct LabView: View {
         Button {
             onSelectTool(tool)
         } label: {
-            HStack(spacing: Spacing.medium) {
-                IconTile(
-                    symbolName: tool.symbolName,
-                    size: Size.rowIcon,
-                    tint: Palette.accent,
-                    fill: Palette.accentSubtle
-                )
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(tool.title)
-                        .font(Typography.headline)
-                    Text(tool.summary)
-                        .font(Typography.footnote)
-                        .foregroundStyle(Palette.textTertiary.color)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            IconRow(
+                symbolName: tool.symbolName,
+                tint: Palette.accent,
+                fill: Palette.accentSubtle,
+                title: tool.title,
+                detail: tool.summary
+            ) {
                 toolCount(for: tool)
             }
         }
