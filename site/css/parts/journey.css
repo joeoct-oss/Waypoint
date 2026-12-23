@@ -1,0 +1,149 @@
+/*
+ *  journey.css
+ *  Waypoint website
+ *
+ *  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+ *  Copyright © 2026 Yousef Mohamed. MIT License.
+ *
+ *  The large mark, and its journey: the planet pops in, the orbit fades in, the arrow is
+ *  pushed from stop to stop with a rest at each, and arrives next to the star, which then
+ *  twinkles. It plays once inside [data-journey]; the Replay button plays it again. A reader
+ *  who asked for less motion sees the finished mark.
+ */
+
+.wp-hero-mark {
+    flex: none;
+    display: block;
+    width: var(--wp-hero-mark);
+    max-width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.wp-arrow,
+.wp-planet,
+.wp-star,
+.wp-glow,
+.wp-stop {
+    transform-box: view-box;
+    transform-origin: 32px 32px;
+}
+
+.wp-s1 {
+    transform-origin: 16.44px 47.56px;
+}
+
+.wp-s2 {
+    transform-origin: 10px 32px;
+}
+
+.wp-s3 {
+    transform-origin: 16.44px 16.44px;
+}
+
+.wp-star,
+.wp-glow {
+    transform-origin: 47.56px 16.44px;
+}
+
+.wp-trailmask {
+    stroke-dasharray: 46;
+    stroke-dashoffset: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [data-journey] .wp-planet {
+        animation: wp-pop var(--wp-enter) var(--wp-ease-pop) both;
+    }
+
+    [data-journey] .wp-ring {
+        animation: wp-fade 0.8s ease-out var(--wp-quick) both;
+    }
+
+    [data-journey] .wp-arrow {
+        animation: wp-arrow var(--wp-story) var(--wp-ease-move) var(--wp-enter) both;
+    }
+
+    [data-journey] .wp-trailmask {
+        animation: wp-trail var(--wp-story) var(--wp-ease-move) var(--wp-enter) both;
+    }
+
+    [data-journey] .wp-stop {
+        animation: wp-pop 0.4s var(--wp-ease-pop) both;
+    }
+
+    [data-journey] .wp-s1 {
+        animation-delay: 0.5s;
+    }
+
+    [data-journey] .wp-s2 {
+        animation-delay: 1.18s;
+    }
+
+    [data-journey] .wp-s3 {
+        animation-delay: 1.96s;
+    }
+
+    [data-journey] .wp-star,
+    [data-journey] .wp-glow {
+        animation:
+            wp-pop 0.6s var(--wp-ease-pop) 3s both,
+            wp-twinkle 3.2s ease-in-out 3.7s infinite;
+    }
+
+    [data-journey] .wp-rise {
+        animation: wp-rise 0.6s var(--wp-ease-enter) both;
+    }
+
+    [data-journey] .wp-rise:nth-child(2) {
+        animation-delay: 0.1s;
+    }
+
+    [data-journey] .wp-rise:nth-child(3) {
+        animation-delay: 0.25s;
+    }
+
+    [data-journey] .wp-rise:nth-child(4) {
+        animation-delay: 0.4s;
+    }
+
+    [data-journey] .wp-rise:nth-child(5) {
+        animation-delay: 0.55s;
+    }
+
+    @keyframes wp-arrow {
+        0% { transform: rotate(-135deg); opacity: 0; }
+        6% { opacity: 1; }
+        26%, 34% { transform: rotate(-90deg); }
+        56%, 64% { transform: rotate(-45deg); }
+        100% { transform: rotate(0deg); }
+    }
+
+    @keyframes wp-trail {
+        0% { stroke-dashoffset: 46; }
+        26%, 34% { stroke-dashoffset: 28.7; }
+        56%, 64% { stroke-dashoffset: 11.4; }
+        100% { stroke-dashoffset: 0; }
+    }
+
+    @keyframes wp-pop {
+        0% { transform: scale(0); }
+        70% { transform: scale(1.25); }
+        100% { transform: scale(1); }
+    }
+
+    @keyframes wp-fade {
+        0% { opacity: 0; }
+        100% { opacity: 1; }
+    }
+
+    @keyframes wp-rise {
+        0% { opacity: 0; transform: translateY(var(--wp-rise)); }
+        100% { opacity: 1; transform: none; }
+    }
+
+    @keyframes wp-twinkle {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.12); }
+    }
+}

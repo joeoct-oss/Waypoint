@@ -1,0 +1,209 @@
+/*
+ *  tokens.css
+ *  Waypoint website
+ *
+ *  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+ *  Copyright © 2026 Yousef Mohamed. MIT License.
+ *
+ *  The design tokens: the one home of every colour, font, size, gap, radius, width and timing
+ *  the site uses. A stylesheet names a token and never a raw value, so a change here changes
+ *  every page. Each colour has a night value (the default) and a day value; the appearance
+ *  script in the head sets data-theme on <html> before the first paint.
+ *
+ *  The build reads --wp-bg from here for each page's theme-color, night and day.
+ */
+
+:root {
+    /* Colour, night. */
+    --wp-bg: #0B0F2A;
+    --wp-surface: #121838;
+    --wp-surface-2: #1A2147;
+    --wp-border: #2B3363;
+    --wp-hairline: #232A52;
+    --wp-heading: #EEF0FF;
+    --wp-text: #DDE1FA;
+    --wp-text-muted: #A9AED6;
+    --wp-text-faint: #8A90BA;
+    --wp-accent: #FF5BAA;
+    --wp-on-accent: #0B0F2A;
+    --wp-link: #8D9BFF;
+    --wp-link-hover: #B4BEFF;
+    --wp-comet: #FFB86B;
+    --wp-aurora: #C3A6FF;
+    --wp-code: #C9D0FF;
+    --wp-selected: #C9D0FF;
+    --wp-on-selected: #0B0F2A;
+
+    /* What is made from the colours above: glass, washes and glows. */
+    --wp-bar-glass: rgb(11 15 42 / 86%);
+    --wp-surface-glass: rgb(18 24 56 / 72%);
+    --wp-footer-glass: rgb(11 15 42 / 60%);
+    --wp-backdrop: rgb(11 15 42 / 60%);
+    --wp-link-wash: rgb(141 155 255 / 13%);
+    --wp-link-edge: rgb(141 155 255 / 42%);
+    --wp-aurora-wash: rgb(195 166 255 / 14%);
+    --wp-glow-accent: rgb(214 47 134 / 22%);
+    --wp-glow-link: rgb(79 95 224 / 20%);
+    --wp-accent-glow: rgb(255 91 170 / 35%);
+    --wp-star: #EEF0FF;
+    --wp-star-strength: 1;
+    --wp-meteor: rgb(238 240 255 / 95%);
+
+    /* The mark. */
+    --wp-mark-orbit: #7C8CFF;
+    --wp-mark-planet: #C9D0FF;
+    --wp-mark-stop: #FFFFFF;
+    --wp-mark-star: #EEF0FF;
+
+    /* Type. */
+    --wp-font-display: "Unbounded", "Inter", system-ui, sans-serif;
+    --wp-font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --wp-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    --wp-size-display-1: clamp(34px, 4.4vw, 56px);
+    --wp-size-display-2: clamp(28px, 4.2vw, 40px);
+    --wp-size-title: clamp(26px, 3.2vw, 38px);
+    --wp-size-heading: 24px;
+    --wp-size-card-title: 22px;
+    --wp-size-subheading: 18px;
+    --wp-size-lead: clamp(18px, 2vw, 21px);
+    --wp-size-body: 17px;
+    --wp-size-body-small: 16px;
+    --wp-size-ui: 15px;
+    --wp-size-small: 14.5px;
+    --wp-size-code: 14px;
+    --wp-size-note: 13px;
+    --wp-size-label: 12px;
+    --wp-size-tile: 10px;
+    --wp-size-inline-code: 0.88em;
+    --wp-weight-regular: 400;
+    --wp-weight-medium: 500;
+    --wp-weight-strong: 600;
+    --wp-weight-display: 700;
+    --wp-line-display: 1.1;
+    --wp-line-heading: 1.25;
+    --wp-line-lead: 1.5;
+    --wp-line-body: 1.7;
+    --wp-line-small: 1.55;
+    --wp-line-code: 1.7;
+    --wp-track-display: -0.02em;
+    --wp-track-heading: -0.01em;
+    --wp-track-label: 0.14em;
+
+    /* Space, in steps of 4. */
+    --wp-space-1: 4px;
+    --wp-space-2: 8px;
+    --wp-space-3: 12px;
+    --wp-space-4: 16px;
+    --wp-space-5: 20px;
+    --wp-space-6: 24px;
+    --wp-space-7: 28px;
+    --wp-space-8: 32px;
+    --wp-space-10: 40px;
+    --wp-space-12: 48px;
+    --wp-space-14: 56px;
+    --wp-space-16: 64px;
+    --wp-space-18: 72px;
+    --wp-space-20: 80px;
+    --wp-space-24: 96px;
+    --wp-hair: 2px;
+    --wp-section-gap: clamp(64px, 8vw, 96px);
+    --wp-gutter: 24px;
+    --wp-docs-gutter: clamp(20px, 4vw, 56px);
+
+    /* Shape. */
+    --wp-radius-0: 6px;
+    --wp-radius-1: 8px;
+    --wp-radius-2: 12px;
+    --wp-radius-3: 16px;
+    --wp-radius-4: 24px;
+    --wp-radius-pill: 999px;
+    --wp-radius-round: 50%;
+    --wp-stroke: 1px;
+    --wp-stroke-2: 2px;
+    --wp-stroke-3: 3px;
+    --wp-blur: 12px;
+
+    /* Layout. The two switches, 900px and 1200px, are written out in each media query, since
+       a media query can't read a token. Under 600px the bar also drops its start button. */
+    --wp-content: 1120px;
+    --wp-reading: 800px;
+    --wp-navigator: 300px;
+    --wp-rail: 200px;
+    --wp-lead-width: 640px;
+    --wp-drawer: min(320px, 86vw);
+    --wp-tap: 44px;
+    --wp-control: 48px;
+    --wp-row: 34px;
+    --wp-tile: 18px;
+    --wp-icon: 18px;
+    --wp-icon-box: 40px;
+    --wp-dot: 10px;
+    --wp-rule: 24px;
+    --wp-bar: 64px;
+    --wp-crumbs: 52px;
+    --wp-card-min: 300px;
+    --wp-hero-mark: clamp(220px, 34vw, 400px);
+    --wp-small-mark: 30px;
+    --wp-sky-height: 900px;
+    --wp-sky-tile: 1400px;
+    --wp-meteor-length: 160px;
+    --wp-meteor-width: 1.5px;
+    --wp-layer-bar: 10;
+    --wp-layer-drawer: 20;
+    --wp-layer-menu: 30;
+
+    /* Motion. */
+    --wp-instant: 120ms;
+    --wp-quick: 200ms;
+    --wp-enter: 500ms;
+    --wp-story: 2.6s;
+    --wp-rise: 16px;
+    --wp-copied: 1.5s;
+    --wp-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+    --wp-ease-move: cubic-bezier(0.45, 0, 0.55, 1);
+    --wp-ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    color-scheme: dark;
+}
+
+:root[data-theme="day"] {
+    --wp-bg: #FBFBFF;
+    --wp-surface: #EEF0FF;
+    --wp-surface-2: #E2E5FA;
+    --wp-border: #C3C8EC;
+    --wp-hairline: #D6DAF5;
+    --wp-heading: #0B0F2A;
+    --wp-text: #1B2046;
+    --wp-text-muted: #454B72;
+    --wp-text-faint: #5A6088;
+    --wp-accent: #D62F86;
+    --wp-on-accent: #FFFFFF;
+    --wp-link: #4F5FE0;
+    --wp-link-hover: #3E4DC8;
+    --wp-comet: #A35A00;
+    --wp-aurora: #7A3FD1;
+    --wp-code: #1B2046;
+    --wp-selected: #1B2046;
+    --wp-on-selected: #FBFBFF;
+
+    --wp-bar-glass: rgb(251 251 255 / 90%);
+    --wp-surface-glass: rgb(238 240 255 / 72%);
+    --wp-footer-glass: rgb(251 251 255 / 60%);
+    --wp-backdrop: rgb(11 15 42 / 40%);
+    --wp-link-wash: rgb(79 95 224 / 10%);
+    --wp-link-edge: rgb(79 95 224 / 42%);
+    --wp-aurora-wash: rgb(122 63 209 / 12%);
+    --wp-glow-accent: rgb(214 47 134 / 12%);
+    --wp-glow-link: rgb(79 95 224 / 12%);
+    --wp-accent-glow: rgb(214 47 134 / 28%);
+    --wp-star: #4F5FE0;
+    --wp-star-strength: 0.45;
+    --wp-meteor: rgb(79 95 224 / 43%);
+
+    --wp-mark-orbit: #4F5FE0;
+    --wp-mark-planet: #8D9BFF;
+    --wp-mark-stop: #0B0F2A;
+    --wp-mark-star: #0B0F2A;
+
+    color-scheme: light;
+}

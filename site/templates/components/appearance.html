@@ -1,0 +1,36 @@
+<!--
+  components/appearance.html
+  Waypoint website
+
+  Created by Yousef Mohamed youseef.elserwey@gmail.com.
+  Copyright © 2026 Yousef Mohamed. MIT License.
+
+  Sets the reader's appearance before the first paint: night until they pick another, then
+  their pick. The storage key and its words (dark, light and auto) are the ones the site's
+  earlier documentation pages used, so a reader keeps the pick they made there. js/site.js
+  holds the switch itself. has-script on <html> tells the stylesheets that scripts run, so
+  what a script opens later, such as the menu, has its place from the first paint; a script
+  that fails to load takes the class away again. data-night and data-day carry the page colour
+  from the tokens for the browser's own frame.
+-->
+<script data-night="{{night}}" data-day="{{day}}">
+  (() => {
+    const storageKey = "developer.setting.preferredColorScheme";
+    const root = document.documentElement;
+    let scheme = null;
+    try {
+      scheme = window.localStorage.getItem(storageKey);
+    } catch {
+      // Storage is blocked: the page keeps the default.
+    }
+    if (!["dark", "light", "auto"].includes(scheme)) {
+      scheme = "dark";
+    }
+    const isDay = scheme === "light" || (scheme === "auto" && window.matchMedia("(prefers-color-scheme: light)").matches);
+    root.classList.add("has-script");
+    root.dataset.scheme = scheme;
+    root.dataset.theme = isDay ? "day" : "night";
+    const colours = document.currentScript.dataset;
+    document.querySelector('meta[name="theme-color"]').content = isDay ? colours.day : colours.night;
+  })();
+</script>

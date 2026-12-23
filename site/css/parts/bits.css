@@ -1,0 +1,107 @@
+/*
+ *  bits.css
+ *  Waypoint website
+ *
+ *  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+ *  Copyright © 2026 Yousef Mohamed. MIT License.
+ *
+ *  The small parts pages share: chips, the sign beside a page's name, and the note set
+ *  apart from the text.
+ */
+
+.wp-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--wp-space-2);
+}
+
+.wp-chip {
+    padding: var(--wp-space-1) var(--wp-space-3);
+    border: var(--wp-stroke) solid var(--wp-border);
+    border-radius: var(--wp-radius-pill);
+    color: var(--wp-text-muted);
+    font-family: var(--wp-font-mono);
+    font-size: var(--wp-size-label);
+    line-height: var(--wp-line-small);
+    white-space: nowrap;
+}
+
+.wp-chip-quiet {
+    color: var(--wp-text-faint);
+}
+
+.wp-chip-planned {
+    border-color: transparent;
+    background: var(--wp-aurora-wash);
+    color: var(--wp-aurora);
+}
+
+/* The sign of a page: a letter in a small square for a symbol, a sheet for an article. */
+.wp-tile,
+.wp-tile-article {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: var(--wp-tile);
+    height: var(--wp-tile);
+}
+
+.wp-tile {
+    border: var(--wp-stroke) solid currentcolor;
+    border-radius: var(--wp-radius-0);
+    font-family: var(--wp-font-mono);
+    font-size: var(--wp-size-tile);
+    font-weight: var(--wp-weight-medium);
+    line-height: 1;
+}
+
+.wp-tile-type {
+    color: var(--wp-aurora);
+}
+
+.wp-tile-member {
+    color: var(--wp-accent);
+}
+
+.wp-tile-article,
+.wp-tile-number {
+    color: var(--wp-link);
+}
+
+.wp-aside {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wp-space-1);
+    padding: var(--wp-space-4) var(--wp-space-5);
+    border-left: var(--wp-stroke-3) solid var(--wp-aside);
+    border-radius: 0 var(--wp-radius-2) var(--wp-radius-2) 0;
+    background: var(--wp-surface);
+    font-size: var(--wp-size-body-small);
+    line-height: var(--wp-line-small);
+    --wp-aside: var(--wp-link);
+}
+
+.wp-aside > * + * {
+    margin-top: var(--wp-space-2);
+}
+
+.wp-aside-label {
+    color: var(--wp-aside);
+    font-family: var(--wp-font-mono);
+    font-size: var(--wp-size-label);
+    font-weight: var(--wp-weight-medium);
+    letter-spacing: var(--wp-track-label);
+    text-transform: uppercase;
+}
+
+.wp-aside-tip {
+    --wp-aside: var(--wp-aurora);
+}
+
+.wp-aside-important {
+    --wp-aside: var(--wp-accent);
+}
+
+.wp-aside-warning {
+    --wp-aside: var(--wp-comet);
+}

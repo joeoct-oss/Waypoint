@@ -1,0 +1,131 @@
+/*
+ *  code.css
+ *  Waypoint website
+ *
+ *  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+ *  Copyright © 2026 Yousef Mohamed. MIT License.
+ *
+ *  Code: the panel a listing sits in, with its name and a copy button, the colours of Swift
+ *  in it, and a word of code inside a sentence. A long line wraps; nothing scrolls sideways.
+ */
+
+.wp-code-panel,
+.wp-window {
+    overflow: hidden;
+    border: var(--wp-stroke) solid var(--wp-hairline);
+    border-radius: var(--wp-radius-3);
+    background: var(--wp-surface);
+}
+
+.wp-code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--wp-space-3);
+    padding: 0 var(--wp-hair) 0 var(--wp-space-4);
+    border-bottom: var(--wp-stroke) solid var(--wp-hairline);
+    color: var(--wp-text-faint);
+    font-family: var(--wp-font-mono);
+    font-size: var(--wp-size-label);
+}
+
+.wp-code {
+    margin: 0;
+    padding: var(--wp-space-4) var(--wp-space-5);
+    color: var(--wp-code);
+    font-size: var(--wp-size-code);
+    line-height: var(--wp-line-code);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    tab-size: 4;
+}
+
+.wp-code-keyword {
+    color: var(--wp-accent);
+}
+
+.wp-code-type {
+    color: var(--wp-link);
+}
+
+.wp-code-number,
+.wp-code-string {
+    color: var(--wp-aurora);
+}
+
+.wp-code-comment {
+    color: var(--wp-text-faint);
+}
+
+:not(pre) > code {
+    padding: var(--wp-hair) var(--wp-space-2);
+    border: var(--wp-stroke) solid var(--wp-hairline);
+    border-radius: var(--wp-radius-0);
+    background: var(--wp-surface);
+    color: var(--wp-code);
+    font-size: var(--wp-size-inline-code);
+    overflow-wrap: anywhere;
+}
+
+a > code {
+    color: var(--wp-link);
+}
+
+.wp-copy {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: var(--wp-tap);
+    height: var(--wp-tap);
+    padding: 0;
+    border: 0;
+    border-radius: var(--wp-radius-1);
+    background: transparent;
+    color: var(--wp-text-muted);
+    transition: color var(--wp-instant);
+}
+
+.wp-copy:hover {
+    color: var(--wp-heading);
+}
+
+html:not(.has-script) .wp-copy,
+.wp-copy-done,
+.wp-copy.is-copied .wp-copy-idle {
+    display: none;
+}
+
+.wp-copy.is-copied .wp-copy-done {
+    display: block;
+    color: var(--wp-accent);
+}
+
+/* A row of tabs, and the panel each one shows. */
+.wp-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--wp-space-1);
+}
+
+.wp-tabs button {
+    min-height: var(--wp-tap);
+    padding: 0 var(--wp-space-4);
+    border: 0;
+    border-radius: var(--wp-radius-1);
+    background: transparent;
+    color: var(--wp-text-muted);
+    font-size: var(--wp-size-code);
+    font-weight: var(--wp-weight-medium);
+    transition:
+        background-color var(--wp-quick),
+        color var(--wp-quick);
+}
+
+.wp-tabs button:hover {
+    color: var(--wp-heading);
+}
+
+.wp-tabs button[aria-selected="true"] {
+    background: var(--wp-selected);
+    color: var(--wp-on-selected);
+}

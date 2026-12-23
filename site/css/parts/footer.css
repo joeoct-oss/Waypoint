@@ -1,0 +1,82 @@
+/*
+ *  footer.css
+ *  Waypoint website
+ *
+ *  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+ *  Copyright © 2026 Yousef Mohamed. MIT License.
+ *
+ *  The foot of a page: the mark and the promise, three short lists of links, and the line
+ *  about rights. Documentation pages show only that line.
+ */
+
+.wp-footer {
+    margin-top: var(--wp-space-24);
+    padding: var(--wp-space-14) 0 var(--wp-space-8);
+    border-top: var(--wp-stroke) solid var(--wp-hairline);
+    background: var(--wp-footer-glass);
+}
+
+.wp-footer-columns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--wp-space-10);
+}
+
+.wp-footer-brand {
+    flex: 2 1 280px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--wp-space-3);
+    color: var(--wp-text-muted);
+    font-size: var(--wp-size-ui);
+}
+
+.wp-footer-brand .wp-brand {
+    margin-right: 0;
+}
+
+.wp-footer-slogan {
+    color: var(--wp-heading);
+    font-family: var(--wp-font-display);
+    font-size: var(--wp-size-code);
+    font-weight: var(--wp-weight-medium);
+}
+
+.wp-footer-slogan span {
+    color: var(--wp-accent);
+}
+
+.wp-footer nav {
+    flex: 1 1 140px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--wp-space-2);
+}
+
+.wp-footer nav a {
+    display: flex;
+    align-items: center;
+    min-height: var(--wp-space-8);
+    color: var(--wp-text);
+    font-size: var(--wp-size-ui);
+    text-decoration: none;
+}
+
+.wp-footer nav a:hover {
+    color: var(--wp-link-hover);
+}
+
+.wp-legal {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--wp-space-2) var(--wp-space-6);
+    color: var(--wp-text-faint);
+    font-size: var(--wp-size-note);
+}
+
+.wp-footer .wp-legal {
+    max-width: var(--wp-content);
+    margin: var(--wp-space-10) auto 0;
+    padding: 0 var(--wp-gutter);
+}

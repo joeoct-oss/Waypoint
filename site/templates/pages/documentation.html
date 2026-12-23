@@ -1,0 +1,23 @@
+<!--
+  pages/documentation.html
+  Waypoint website
+
+  Created by Yousef Mohamed youseef.elserwey@gmail.com.
+  Copyright © 2026 Yousef Mohamed. MIT License.
+
+  The content of /documentation/: the two modules ({{modules}}) and the guides to start
+  with ({{guides}}).
+-->
+<header class="docs-header">
+  <p class="wp-eyebrow">{{t:docs.index.eyebrow}}</p>
+  <h1 class="docs-title">{{t:docs.index.title}}</h1>
+  <p class="wp-lead">{{t:docs.index.lead}}</p>
+</header>
+<div class="wp-card-row">
+{{modules}}
+</div>
+<h2 id="guides">{{t:docs.index.guides}}</h2>
+<div class="wp-guide-grid">
+{{guides}}
+</div>
+<p class="docs-new-here">{{t:docs.index.new-here}} <a href="/tutorials/waypoint/">{{t:docs.index.tutorial}}</a> {{t:docs.index.or}} <a href="/examples/">{{t:docs.index.examples}}</a>.</p>

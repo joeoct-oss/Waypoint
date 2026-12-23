@@ -1,0 +1,150 @@
+# site.toml
+# Waypoint website
+#
+# Created by Yousef Mohamed youseef.elserwey@gmail.com.
+# Copyright © 2026 Yousef Mohamed. MIT License.
+#
+# The site's settings that aren't words: addresses, the order of cards, and which drawing or
+# documentation page each card stands for. Every word a reader sees is in strings/en.toml,
+# under the same names. The build fails when a link here leads to no page.
+
+[site]
+name = "Waypoint"
+address = "https://waypoint.yousefmohamed.com"
+repository = "https://github.com/joeoct-oss/Waypoint"
+package = '.package(url: "https://github.com/joeoct-oss/Waypoint", branch: "main")'
+author = "Yousef Mohamed"
+author-address = "https://github.com/JoeOCT91"
+licence = "MIT"
+licence-address = "https://github.com/joeoct-oss/Waypoint/blob/main/LICENSE"
+social-card = "/images/social-card.png"
+get-started = "/documentation/waypointcore/routes/"
+language = "Swift"
+systems = "iOS 17+, macOS 14+"
+
+# The landing page. Each feature card and module card is named by its id in strings/en.toml.
+[[landing.features]]
+id = "routes"
+icon = "route"
+link = "/documentation/waypointcore/routes/"
+
+[[landing.features]]
+id = "stack"
+icon = "stack"
+link = "/documentation/waypointcore/stacknavigation/"
+
+[[landing.features]]
+id = "flows"
+icon = "flows"
+link = "/documentation/waypointcore/coordinatorsandchildflows/"
+
+[[landing.features]]
+id = "links"
+icon = "link"
+link = "/documentation/waypointcore/deeplinks/"
+
+[[landing.features]]
+id = "testing"
+icon = "test"
+link = "/documentation/waypointcore/testingyournavigation/"
+
+[[landing.features]]
+id = "events"
+icon = "log"
+link = "/documentation/waypointcore/eventsandlogging/"
+
+# The code the landing page shows, one tab each: a file in content/snippets and the name the
+# panel shows for it. A .swift file is coloured as Swift.
+[[landing.snippets]]
+id = "route"
+file = "route.swift"
+name = "ProductRoute.swift"
+
+[[landing.snippets]]
+id = "router"
+file = "router.swift"
+name = "Checkout.swift"
+
+[[landing.snippets]]
+id = "test"
+file = "test.swift"
+name = "ProductModelTests.swift"
+
+[[landing.snippets]]
+id = "log"
+file = "log.txt"
+name = ""
+
+[landing.closing]
+primary = "/documentation/waypointcore/routes/"
+secondary = "/documentation/waypointcore/stacknavigation/"
+
+# The documentation. Each module is named by its address part; `accent` picks the colour of
+# its import line. `guides` are the pages the /documentation/ page offers to start with.
+[[docs.modules]]
+id = "waypointcore"
+accent = "link"
+
+[[docs.modules]]
+id = "waypoint"
+accent = "accent"
+
+[docs]
+guides = [
+    "/documentation/waypointcore/routes",
+    "/documentation/waypointcore/stacknavigation",
+    "/documentation/waypointcore/coordinatorsandchildflows",
+    "/documentation/waypointcore/deeplinks",
+    "/documentation/waypointcore/testingyournavigation",
+    "/documentation/waypointcore/eventsandlogging",
+]
+
+# The examples. Each is one numbered section of the two "Five example flows" articles of the
+# Waypoint module, the SwiftUI one and the UIKit one, so the code has one home: the article.
+# `section` is the number its heading starts with there; `filters` are the ids of the filter
+# chips it sits under; `drawing` is its file in templates/components/flows.
+[examples]
+swiftui = "/documentation/waypoint/exampleflows"
+uikit = "/documentation/waypoint/exampleflowsinuikit"
+filters = ["stacks", "tabs", "sheets", "links", "roots"]
+app = "https://github.com/joeoct-oss/Waypoint/tree/main/Example"
+
+[[examples.flows]]
+slug = "login-then-tabs"
+section = 1
+filters = ["roots"]
+tags = ["roots", "coordinators"]
+
+[[examples.flows]]
+slug = "tabs-one-stack-each"
+section = 2
+filters = ["tabs", "stacks"]
+tags = ["tabs", "stacks"]
+
+[[examples.flows]]
+slug = "detail-push"
+section = 3
+filters = ["stacks"]
+tags = ["stacks", "routes"]
+
+[[examples.flows]]
+slug = "sheet-result"
+section = 4
+filters = ["sheets"]
+tags = ["sheets", "results"]
+
+[[examples.flows]]
+slug = "deep-link"
+section = 5
+filters = ["links"]
+tags = ["links", "routes"]
+
+# The tutorials. The package has none yet, so each is `planned`: the overview lists it and
+# links nowhere. A tutorial gets its own pages when the package ships it.
+[[tutorials.chapters]]
+id = "essentials"
+tutorials = ["first-route", "flow", "testing"]
+
+[[tutorials.chapters]]
+id = "further"
+tutorials = ["links"]

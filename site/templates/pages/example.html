@@ -1,0 +1,35 @@
+<!--
+  pages/example.html
+  Waypoint website
+
+  Created by Yousef Mohamed youseef.elserwey@gmail.com.
+  Copyright © 2026 Yousef Mohamed. MIT License.
+
+  The content of one example's page: its head, its drawing, then the flow as the SwiftUI
+  article tells it and as the UIKit article tells it, one tab each ({{swiftui}}, {{uikit}});
+  then the way to the other examples, and the facts beside it. The tabs work with no script:
+  both versions are in the page, and js/examples.js shows one at a time.
+-->
+<header class="docs-header">
+  <p class="wp-eyebrow">{{number}}</p>
+  <h1 class="docs-title">{{title}}</h1>
+  <p class="wp-lead">{{text}}</p>
+  <div class="wp-chips">{{tags}}</div>
+</header>
+<figure class="examples-drawing" role="img" aria-label="{{drawing_label}}">{{drawing}}</figure>
+<div class="wp-tabs examples-versions" role="tablist" aria-label="{{t:examples.versions}}">
+  <button type="button" role="tab" id="tab-swiftui" aria-controls="panel-swiftui" aria-selected="true">{{t:examples.swiftui}}</button>
+  <button type="button" role="tab" id="tab-uikit" aria-controls="panel-uikit" aria-selected="false" tabindex="-1">{{t:examples.uikit}}</button>
+</div>
+<section class="examples-version" role="tabpanel" id="panel-swiftui" aria-labelledby="tab-swiftui">
+  <h2 id="swiftui">{{t:examples.swiftui}}</h2>
+{{swiftui}}
+</section>
+<section class="examples-version" role="tabpanel" id="panel-uikit" aria-labelledby="tab-uikit">
+  <h2 id="uikit">{{t:examples.uikit}}</h2>
+{{uikit}}
+</section>
+<nav class="examples-ways" aria-label="{{t:examples.eyebrow}}">
+  <a class="wp-card" href="/examples/"><span class="wp-label">{{t:examples.all-examples}}</span><b>{{t:examples.all-examples-note}}</b></a>
+  {{next}}
+</nav>

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://waypoint.yousefmohamed.com/sitemap.xml

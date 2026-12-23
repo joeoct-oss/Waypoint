@@ -1,0 +1,35 @@
+<!--
+  components/navigator.html
+  Waypoint website
+
+  Created by Yousef Mohamed youseef.elserwey@gmail.com.
+  Copyright © 2026 Yousef Mohamed. MIT License.
+
+  The documentation's side list: the filter, each module ({{modules}}, with the pages of the
+  module the reader is in), and the two things the filter shows in their place: what it
+  found, or that it found nothing. Under 900 px it is a drawer with a title and a close
+  button. Behaviour: js/documentation.js, which reads its sentences from the data- attributes.
+-->
+<nav class="docs-navigator-inner" aria-label="{{t:docs.navigator}}">
+  <div class="docs-navigator-head">
+    <span>{{t:docs.navigator}}</span>
+    <button class="wp-round-button docs-navigator-close" type="button" aria-label="{{t:docs.close-navigator}}">{{icon:close}}</button>
+  </div>
+  <label class="docs-filter">
+    {{icon:search}}
+    <input type="search" aria-label="{{t:docs.filter-label}}" placeholder="{{t:docs.filter}}" autocomplete="off" spellcheck="false">
+    <kbd aria-hidden="true">/</kbd>
+  </label>
+  <div class="docs-navigator-scroll">
+    <ul class="docs-nav-list">
+{{modules}}
+    </ul>
+    <ul class="docs-nav-list docs-nav-results" hidden></ul>
+    <div class="docs-filter-empty" hidden>
+      <p class="docs-filter-empty-title" data-text="{{t:docs.filter-none}}"></p>
+      <p>{{t:docs.filter-none-hint}}</p>
+      <button class="wp-button wp-button-secondary wp-button-small" type="button">{{t:docs.filter-clear}}</button>
+    </div>
+  </div>
+  <p class="wp-visually-hidden docs-filter-status" role="status" data-one="{{t:docs.filter-found-one}}" data-many="{{t:docs.filter-found}}"></p>
+</nav>

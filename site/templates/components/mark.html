@@ -1,0 +1,11 @@
+<!--
+  mark.html
+  Waypoint website
+
+  Created by Yousef Mohamed youseef.elserwey@gmail.com.
+  Copyright © 2026 Yousef Mohamed. MIT License.
+
+  The small drawing of the mark, in the colours of the tokens, for the top bar and the
+  footer. It never moves. {{id}} keeps the gradient of each copy on a page apart.
+-->
+<svg class="wp-mark" width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="wp-mark-trail-{{id}}" gradientUnits="userSpaceOnUse" x1="16" y1="48" x2="32" y2="10"><stop offset="0" stop-opacity="0.25" style="stop-color: var(--wp-mark-orbit)"></stop><stop offset=".6" style="stop-color: var(--wp-mark-orbit)"></stop><stop offset="1" style="stop-color: var(--wp-accent)"></stop></linearGradient></defs><path d="M50.24 19.70 A22 22 0 0 1 19.70 50.24" fill="none" stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="1.6 3.2" stroke-linecap="round" style="stroke: var(--wp-mark-orbit)"></path><circle cx="32" cy="32" r="4" style="fill: var(--wp-mark-planet)"></circle><path d="M16.44 47.56 A22 22 0 0 1 10.00 32.00" fill="none" stroke="url(#wp-mark-trail-{{id}})" stroke-width="1.2" stroke-linecap="round"></path><path d="M10.00 32.00 A22 22 0 0 1 16.44 16.44" fill="none" stroke="url(#wp-mark-trail-{{id}})" stroke-width="2.2" stroke-linecap="round"></path><path d="M16.44 16.44 A22 22 0 0 1 24.84 11.20" fill="none" stroke="url(#wp-mark-trail-{{id}})" stroke-width="3.2" stroke-linecap="round"></path><circle cx="16.44" cy="47.56" r="1.5" style="fill: var(--wp-mark-stop)"></circle><circle cx="10" cy="32" r="2" style="fill: var(--wp-mark-stop)"></circle><circle cx="16.44" cy="16.44" r="2.5" style="fill: var(--wp-mark-stop)"></circle><path d="M5.5 0 L-5.5 -5 L-3 0 L-5.5 5 Z" transform="translate(32 10)" style="fill: var(--wp-accent)"></path><circle cx="47.56" cy="16.44" r="5.22" fill-opacity="0.18" style="fill: var(--wp-mark-star)"></circle><path d="M0 -5.5 Q1.32 -1.32 5.5 0 Q1.32 1.32 0 5.5 Q-1.32 1.32 -5.5 0 Q-1.32 -1.32 0 -5.5Z" transform="translate(47.56 16.44)" style="fill: var(--wp-mark-star)"></path><circle cx="47.56" cy="16.44" r=".9" style="fill: var(--wp-bg)"></circle></svg>

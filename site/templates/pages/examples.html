@@ -1,0 +1,29 @@
+<!--
+  pages/examples.html
+  Waypoint website
+
+  Created by Yousef Mohamed youseef.elserwey@gmail.com.
+  Copyright © 2026 Yousef Mohamed. MIT License.
+
+  The content of /examples/: the head, the filter chips ({{filters}}) with a count, the
+  cards ({{cards}}), what shows when a filter matches no card, and a note on the app.
+-->
+<div class="wp-container examples-page">
+  <header class="examples-head">
+    <p class="wp-eyebrow wp-eyebrow-rule">{{t:examples.eyebrow}}</p>
+    <h1 class="wp-display examples-title">{{t:examples.title}}</h1>
+    <p class="wp-hero-lead">{{t:examples.lead}}</p>
+  </header>
+  <div class="examples-filters" role="group" aria-label="{{t:examples.filters-label}}">
+{{filters}}
+    <span class="examples-count" role="status" data-one="{{t:examples.count-one}}" data-many="{{t:examples.count}}">{{count}}</span>
+  </div>
+  <div class="examples-grid">
+{{cards}}
+  </div>
+  <div class="examples-empty" hidden>
+    <p>{{t:examples.empty}}</p>
+    <button class="wp-button wp-button-secondary wp-button-small" type="button" data-filter="all">{{t:examples.show-all}}</button>
+  </div>
+  {{note}}
+</div>

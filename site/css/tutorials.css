@@ -1,0 +1,136 @@
+/*
+ *  tutorials.css
+ *  Waypoint website
+ *
+ *  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+ *  Copyright © 2026 Yousef Mohamed. MIT License.
+ *
+ *  The tutorials page: what the tutorials will build, and each chapter with its tutorials.
+ *  A tutorial that is not written yet is a dashed row marked Planned.
+ */
+
+@import "parts/sky.css";
+@import "parts/journey.css";
+
+.tutorials-hero {
+    border-bottom: var(--wp-stroke) solid var(--wp-hairline);
+}
+
+.tutorials-hero-inner {
+    display: flex;
+    flex-wrap: wrap-reverse;
+    align-items: center;
+    gap: var(--wp-space-10) var(--wp-space-16);
+    padding-block: var(--wp-space-18);
+}
+
+.tutorials-hero-words {
+    flex: 1 1 420px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--wp-space-5);
+    min-width: 0;
+}
+
+.tutorials-eyebrow,
+.tutorials-number {
+    color: var(--wp-comet);
+}
+
+.tutorials-hero-mark {
+    flex: 0 1 300px;
+    display: flex;
+    justify-content: center;
+    margin-inline: auto;
+}
+
+.tutorials-hero-mark .wp-hero-mark {
+    width: min(100%, 260px);
+}
+
+.tutorials-status {
+    padding-top: var(--wp-space-10);
+}
+
+.tutorials-chapter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--wp-space-6) var(--wp-space-14);
+    padding-top: var(--wp-space-16);
+}
+
+.tutorials-chapter-words {
+    flex: 1 1 260px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--wp-space-3);
+    color: var(--wp-text-muted);
+    font-size: var(--wp-size-body-small);
+    line-height: var(--wp-line-small);
+}
+
+.tutorials-chapter-title {
+    color: var(--wp-heading);
+    font-family: var(--wp-font-display);
+    font-size: var(--wp-size-heading);
+    font-weight: var(--wp-weight-strong);
+    line-height: var(--wp-line-heading);
+}
+
+.tutorials-list {
+    flex: 2.2 1 420px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--wp-space-4);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tutorials-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--wp-space-4) var(--wp-space-5);
+    padding: var(--wp-space-6);
+    border: var(--wp-stroke) solid var(--wp-hairline);
+    border-radius: var(--wp-radius-3);
+    background: var(--wp-surface);
+}
+
+.tutorials-item-planned {
+    border: var(--wp-stroke) dashed var(--wp-border);
+    background: none;
+}
+
+.tutorials-number {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: var(--wp-icon-box);
+    height: var(--wp-icon-box);
+    border: var(--wp-stroke) solid var(--wp-border);
+    border-radius: var(--wp-radius-round);
+    font-family: var(--wp-font-mono);
+    font-size: var(--wp-size-ui);
+}
+
+.tutorials-item-body {
+    flex: 1 1 240px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--wp-space-2);
+    min-width: 0;
+    color: var(--wp-text-muted);
+    font-size: var(--wp-size-body-small);
+    line-height: var(--wp-line-small);
+}
+
+.tutorials-item-body b {
+    color: var(--wp-heading);
+    font-family: var(--wp-font-display);
+    font-size: var(--wp-size-subheading);
+    font-weight: var(--wp-weight-strong);
+    line-height: var(--wp-line-heading);
+}

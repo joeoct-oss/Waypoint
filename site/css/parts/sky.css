@@ -1,0 +1,93 @@
+/*
+ *  sky.css
+ *  Waypoint website
+ *
+ *  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+ *  Copyright © 2026 Yousef Mohamed. MIT License.
+ *
+ *  The night sky behind the start page, the tutorials and the page a wrong address gets: two
+ *  soft glows at the top, a field of stars that repeats down the page, and a few meteors in
+ *  its first screen. The meteors are CSS only, and are left out for a reader who asked for
+ *  less motion. By day the stars fade to less than half.
+ */
+
+.wp-sky {
+    background-image:
+        radial-gradient(ellipse 50% 60% at 74% 38%, var(--wp-glow-accent), transparent 70%),
+        radial-gradient(ellipse 60% 70% at 70% 45%, var(--wp-glow-link), transparent 75%);
+    background-repeat: no-repeat;
+    background-size: 100% var(--wp-sky-height);
+}
+
+.wp-sky::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--wp-star);
+    opacity: var(--wp-star-strength);
+    pointer-events: none;
+    mask: url("/images/stars.svg") 0 0 / var(--wp-sky-tile) repeat;
+}
+
+.wp-meteors {
+    display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .wp-meteors {
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: -1;
+        display: block;
+        height: var(--wp-sky-height);
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    .wp-meteors span {
+        position: absolute;
+        transform: rotate(var(--tilt));
+        transform-origin: 100% 50%;
+    }
+
+    .wp-meteors i {
+        display: block;
+        width: var(--wp-meteor-length);
+        height: var(--wp-meteor-width);
+        border-radius: var(--wp-hair);
+        background: linear-gradient(90deg, transparent, var(--wp-meteor));
+        opacity: 0;
+        transform-origin: 100% 50%;
+        animation: var(--fall) cubic-bezier(0.4, 0, 1, 1) var(--wait) infinite;
+    }
+
+    /* One meteor every 7 s, one every 11 s, and a shower of four every 17 s. */
+    .wp-meteors span:nth-child(1) { left: 8%; top: 70px; --tilt: 18deg; --reach: 560px; --fall: wp-meteor-7 7s; --wait: 2.6s; }
+    .wp-meteors span:nth-child(2) { left: 46%; top: 150px; --tilt: 24deg; --reach: 620px; --fall: wp-meteor-11 11s; --wait: 6.5s; }
+    .wp-meteors span:nth-child(3) { left: 14%; top: 40px; --tilt: 22deg; --reach: 640px; --fall: wp-meteor-17 17s; --wait: 9s; }
+    .wp-meteors span:nth-child(4) { left: 20%; top: 96px; --tilt: 23deg; --reach: 600px; --fall: wp-meteor-17 17s; --wait: 9.22s; }
+    .wp-meteors span:nth-child(5) { left: 28%; top: 20px; --tilt: 21deg; --reach: 680px; --fall: wp-meteor-17 17s; --wait: 9.5s; }
+    .wp-meteors span:nth-child(6) { left: 11%; top: 150px; --tilt: 24deg; --reach: 560px; --fall: wp-meteor-17 17s; --wait: 9.85s; }
+
+    @keyframes wp-meteor-7 {
+        0% { transform: translateX(0) scaleX(0.3); opacity: 0; }
+        2.57% { opacity: 1; }
+        9.29% { opacity: 1; }
+        15.71%, 100% { transform: translateX(var(--reach)) scaleX(1); opacity: 0; }
+    }
+
+    @keyframes wp-meteor-11 {
+        0% { transform: translateX(0) scaleX(0.3); opacity: 0; }
+        1.64% { opacity: 1; }
+        5.91% { opacity: 1; }
+        10%, 100% { transform: translateX(var(--reach)) scaleX(1); opacity: 0; }
+    }
+
+    @keyframes wp-meteor-17 {
+        0% { transform: translateX(0) scaleX(0.3); opacity: 0; }
+        1.06% { opacity: 1; }
+        3.82% { opacity: 1; }
+        6.47%, 100% { transform: translateX(var(--reach)) scaleX(1); opacity: 0; }
+    }
+}

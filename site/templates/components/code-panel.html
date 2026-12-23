@@ -1,0 +1,18 @@
+<!--
+  components/code-panel.html
+  Waypoint website
+
+  Created by Yousef Mohamed youseef.elserwey@gmail.com.
+  Copyright © 2026 Yousef Mohamed. MIT License.
+
+  A panel of code: what it is ({{label}}), a copy button, and the code ({{code}}, already
+  coloured) under {{id}}, which the copy button reads. js/site.js copies the code and shows
+  the tick for a moment; it says the word in data-copied to a screen reader.
+-->
+<figure class="wp-code-panel">
+  <figcaption class="wp-code-head">
+    <span>{{label}}</span>
+    {{> components/copy-button}}
+  </figcaption>
+  <pre class="wp-code"><code id="{{id}}">{{code}}</code></pre>
+</figure>

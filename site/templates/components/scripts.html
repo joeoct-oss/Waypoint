@@ -1,0 +1,12 @@
+<!--
+  components/scripts.html
+  Waypoint website
+
+  Created by Yousef Mohamed youseef.elserwey@gmail.com.
+  Copyright © 2026 Yousef Mohamed. MIT License.
+
+  The scripts of a page, at the end of its body: the site's own, then the section's when it has one ({{section_script}}).
+  A script that fails to load takes has-script away, so what it would have opened shows.
+-->
+<script src="/js/site.js" defer onerror="document.documentElement.classList.remove('has-script')"></script>
+{{section_script}}

@@ -1,0 +1,362 @@
+# en.toml
+# Waypoint website
+#
+# Created by Yousef Mohamed youseef.elserwey@gmail.com.
+# Copyright © 2026 Yousef Mohamed. MIT License.
+#
+# Every word the site shows that the package's documentation doesn't already hold, in English.
+# Templates read a word as {{t:table.key}} and the build as text("table.key"); neither holds a
+# sentence of its own, and scripts get theirs from data- attributes the build fills from here.
+# A {name} in a sentence is a value the build puts in. To add a language, copy this file and
+# translate the values; the keys stay.
+
+[meta]
+language = "en"
+title = "Waypoint: typed, testable navigation for SwiftUI and UIKit"
+description = "Waypoint is an open source Swift package for typed, testable navigation in SwiftUI and UIKit. Screens report what happened, and coordinators decide where to go."
+tagline = "Typed, testable navigation for SwiftUI and UIKit."
+slogan-first = "Connect every screen."
+slogan-second = "Know every route."
+social-card = "The Waypoint mark and the words: Connect every screen. Know every route."
+# A page's title in the browser's tab and in search results: the page, then the site.
+page-title = "{page} · Waypoint"
+
+[top-bar]
+skip = "Skip to content"
+home = "Waypoint, the start page"
+main = "Main"
+documentation = "Documentation"
+tutorials = "Tutorials"
+examples = "Examples"
+github = "GitHub"
+get-started = "Get started"
+appearance = "Appearance"
+night = "Night"
+day = "Day"
+system = "System"
+switch-to-day = "Switch to day"
+switch-to-night = "Switch to night"
+open-menu = "Open the menu"
+close-menu = "Close the menu"
+
+[footer]
+learn = "Learn"
+guides = "Guides"
+more = "More"
+routes = "Routes"
+stack-navigation = "Stack navigation"
+coordinators = "Coordinators"
+deep-links = "Deep links"
+testing = "Testing"
+events = "Events and logging"
+licence = "© 2026 Yousef Mohamed · Released under the MIT License"
+built-with = "Documentation built with DocC"
+
+[code]
+copy = "Copy the code"
+copied = "Copied"
+swift = "Swift"
+text = "Text"
+declaration = "Declaration"
+
+[landing]
+eyebrow = "Swift 6 · iOS 17+ · SwiftUI and UIKit"
+lead = "Typed, testable navigation for SwiftUI and UIKit. Screens report what happened, and coordinators decide where to go."
+read-documentation = "Read the documentation"
+install-label = "Package.swift"
+install-copy = "Copy the package address"
+mark = "The Waypoint mark: an arrow pushed from stop to stop around a planet, arriving next to a star"
+replay = "Replay the journey"
+
+[landing.covers]
+eyebrow = "What it covers"
+title = "Every route, from tap to test"
+lead = "One navigation model for pushes, flows, links and tests. Each part has a guide."
+
+[landing.features.routes]
+title = "Routes are values"
+text = "Name each screen with a small value type, and register it by its type. No central switch."
+
+[landing.features.stack]
+title = "Stack navigation"
+text = "Push, pop and replace screens with a stack router, and know what every call did."
+
+[landing.features.flows]
+title = "Coordinators and child flows"
+text = "Group screens into flows, nest them, and get a result back when a flow ends."
+
+[landing.features.links]
+title = "Deep links"
+text = "Turn URLs, push taps and shortcuts into navigation, applied in one step."
+
+[landing.features.testing]
+title = "Testing without a UI"
+text = "Test coordinators and view models on any platform Swift runs on, with real routers."
+
+[landing.features.events]
+title = "Events and logging"
+text = "See what changed, where it came from, and why a call did not do what you asked."
+
+[landing.modules]
+eyebrow = "Modules"
+title = "Two modules, one navigation model"
+lead = "The core holds the state. The renderers draw it, in SwiftUI or UIKit, or both in one app."
+
+[landing.modules.waypointcore]
+text = "The UI-agnostic navigation state engine behind Waypoint: stacks, presentations and tabs as plain, observable values."
+more = "Explore the core"
+
+[landing.modules.waypoint]
+text = "Draw Waypoint navigation with SwiftUI or UIKit, and mix them in one app."
+more = "Coordinators and renderers"
+
+[landing.example]
+eyebrow = "Example"
+title = "A route is a value"
+lead = "Name each screen with a small type, push it, test it, and read what happened in the log."
+tabs = "Example"
+
+[landing.snippets]
+route = "Route"
+router = "Router"
+test = "Test"
+log = "Log"
+console = "Console"
+
+[landing.learn]
+eyebrow = "Learn it"
+title = "Two ways in"
+lead = "Read the guides from the first route on, or open a finished flow and read how it is built."
+
+[landing.learn.tutorials]
+label = "Tutorials"
+title = "Push your first route"
+text = "Add Waypoint to an app, name two screens with routes, and move between them with a stack router."
+more = "See what is planned"
+note = "Planned"
+
+[landing.learn.examples]
+label = "Examples"
+title = "Five flows from the example app"
+text = "Login then tabs, a detail push, a sheet that returns a result, a deep link. Each one with its whole code."
+more = "Browse the examples"
+note = "5 flows"
+
+[landing.closing]
+title = "Start with one route"
+lead = "Add a route type, register its screen, and push it. The guide walks through it in a few minutes."
+primary = "Read the routes guide"
+secondary = "Stack navigation"
+
+[docs]
+title = "Documentation"
+browse = "Browse"
+open-navigator = "Open the navigator"
+close-navigator = "Close the navigator"
+navigator = "Documentation"
+filter = "Filter"
+filter-label = "Filter the pages by name"
+filter-clear = "Clear the filter"
+# The filter tells a screen reader how many pages it found.
+filter-found-one = "1 page"
+filter-found = "{count} pages"
+filter-none = "No page matches “{query}”"
+filter-none-hint = "The filter looks at page and symbol names in both modules."
+breadcrumb = "Breadcrumb"
+on-this-page = "On this page"
+topics = "Topics"
+relationships = "Relationships"
+see-also = "See also"
+parameters = "Parameters"
+default-implementations = "Default implementations"
+mentioned-in = "Mentioned in"
+required = "Required"
+deprecated = "Deprecated"
+previous = "Previous"
+next = "Next"
+table = "Table"
+code = "Code"
+# A page with no summary of its own gets this description for search engines.
+fallback-description = "{title}, in the documentation of {module}."
+
+[docs.index]
+eyebrow = "Documentation"
+title = "Two modules, one navigation model"
+lead = "The core holds navigation as plain values. The renderers draw it. Pick a module, or start with a guide."
+description = "The documentation of Waypoint, typed and testable navigation for SwiftUI and UIKit: two modules, their guides and every public symbol."
+guides = "Start with a guide"
+# Under a module's card: how many guides it has.
+articles = "{count} articles"
+new-here = "New to Waypoint?"
+tutorial = "See the tutorials"
+or = "or"
+examples = "read the five example flows"
+
+[docs.modules.waypointcore]
+text = "The UI-agnostic navigation state engine: stacks, presentations and tabs as plain, observable values."
+note = "builds on Linux"
+
+[docs.modules.waypoint]
+text = "Draw that state with SwiftUI or UIKit, and mix them in one app."
+note = "iOS 17+"
+
+# The short line under each guide on the /documentation/ page, by the last part of its address.
+[docs.guides]
+routes = "Name each screen with a small value type"
+stacknavigation = "Push, pop and replace, and know the outcome"
+coordinatorsandchildflows = "Group screens and get a result back"
+deeplinks = "Turn a URL into navigation in one step"
+testingyournavigation = "Real routers, no UI, any platform"
+eventsandlogging = "See what changed and where it came from"
+
+[examples]
+eyebrow = "Examples"
+title = "Five flows from the example app"
+lead = "Login, tabs, a detail push, a sheet and a deep link, in one small shop app. They build on each other, and each page shows the whole code."
+description = "Five navigation flows built with Waypoint in SwiftUI and UIKit: login then tabs, one stack per tab, a detail push, a sheet that returns a result, and a deep link."
+filters-label = "Show flows about"
+all = "All"
+# The count beside the filters, which a screen reader hears when it changes.
+count-one = "1 flow"
+count = "{count} flows"
+empty = "No flow is about this yet."
+show-all = "Show all flows"
+note-label = "Note"
+note = "The app is called Orbit Shop and lives in the package repository. Every flow has a SwiftUI and a UIKit version that share the same coordinators."
+flow = "Flow {number}"
+flow-of = "Flow {number} of {count}"
+drawing = "Diagram of the flow: {title}"
+frameworks = "SwiftUI · UIKit"
+code-title = "The code"
+versions = "Versions of this flow"
+swiftui = "SwiftUI"
+uikit = "UIKit"
+same-in-uikit = "This flow is the same in UIKit: the coordinators don't change, only what draws them."
+all-examples = "All examples"
+all-examples-note = "Five flows"
+next = "Next · Flow {number}"
+about = "In this example"
+runs-in = "Runs in"
+runs-in-value = "SwiftUI and UIKit"
+builds-on = "Builds on"
+builds-on-nothing = "Nothing. Start here."
+source = "Source"
+source-swiftui = "The SwiftUI article"
+source-uikit = "The UIKit article"
+open-repository = "Open the example app"
+
+[examples.filters]
+stacks = "Stacks"
+tabs = "Tabs"
+sheets = "Sheets"
+links = "Links"
+roots = "Roots"
+
+[examples.tags]
+roots = "Roots"
+coordinators = "Coordinators"
+tabs = "Tabs"
+stacks = "Stacks"
+routes = "Routes"
+sheets = "Sheets"
+results = "Results"
+links = "Links"
+
+# Each flow's card: its title and the lines under it. The page's own words and code come from
+# the "Five example flows" articles.
+[examples.flows.login-then-tabs]
+title = "Login, then the main tabs"
+text = "The app starts at login. When the user logs in, the coordinator switches the whole screen and releases the login flow."
+
+[examples.flows.tabs-one-stack-each]
+title = "Tabs, one stack each"
+text = "A tab coordinator owns one stack for each tab. Each is made once and kept, so a tab keeps its place."
+
+[examples.flows.detail-push]
+title = "A detail push"
+text = "One route type for each screen and one registration line each. The product opens from the list."
+
+[examples.flows.sheet-result]
+title = "A sheet that returns a result"
+text = "The filter flow ends with a value. Swiping it away gives cancelled. The result arrives exactly once."
+
+[examples.flows.deep-link]
+title = "A deep link"
+text = "A URL opens the product, with the screens under it in place. One step, however many screens."
+
+[tutorials]
+eyebrow = "Tutorial"
+title = "Meet Waypoint"
+lead = "Build the navigation of a small shop app from an empty project: routes, a stack, a flow, and the tests that prove it."
+description = "The Waypoint tutorials build the navigation of a small shop app step by step: routes, a stack, a flow and its tests. They are planned; the guides and the examples are ready today."
+planned = "Planned"
+status-label = "Note"
+status = "The tutorials are being written and arrive with a later release of the package. Until then, the guides cover the same ground and the examples show finished flows."
+start = "Read the routes guide"
+examples = "Browse the examples"
+chapter = "Chapter {number}"
+mark = "The Waypoint mark"
+
+[tutorials.chapters.essentials]
+title = "Essentials"
+text = "One app, built up across three tutorials. Each one starts from where the last one ended."
+
+[tutorials.chapters.further]
+title = "Going further"
+text = "More tutorials as the package grows."
+
+[tutorials.list.first-route]
+title = "Push your first route"
+text = "Add Waypoint to an app, name two screens with routes, and move between them with a stack router."
+
+[tutorials.list.flow]
+title = "Group screens into a flow"
+text = "Put the shop screens under one coordinator, and let a screen report what happened instead of navigating."
+
+[tutorials.list.testing]
+title = "Test a flow without a UI"
+text = "Drive the coordinator from a test with a real router, and read the outcome of every call."
+
+[tutorials.list.links]
+title = "Open a screen from a link"
+text = "Arrives with deep links in the package."
+
+[not-found]
+title = "Page not found"
+description = "This address leads to no page of the Waypoint site."
+eyebrow = "404 · Route not found"
+heading = "No screen is registered for this address"
+lead = "The page may have moved, or the link is old. Nothing is wrong on your side."
+mark = "A trail that stops before it reaches its star"
+home = "Back to the start"
+documentation = "Browse the documentation"
+
+[not-found.cards.routes]
+title = "Routes"
+text = "The first guide"
+
+[not-found.cards.tutorials]
+title = "Tutorials"
+text = "Build it step by step"
+
+[not-found.cards.examples]
+title = "Examples"
+text = "Five finished flows"
+
+# What search and answer engines read: /llms.txt, a plain summary of the site with its links.
+[answers]
+summary = "Waypoint is an open source Swift package for typed, testable navigation in SwiftUI and UIKit apps. A screen is named by a small route value, a router owns each stack, and coordinators group screens into flows and decide where to go, so navigation can be read, logged and tested without a user interface."
+facts-title = "Facts"
+facts = [
+    "Language: Swift 6. Platforms: iOS 17+ and macOS 14+. The core module also builds and tests on Linux.",
+    "Two modules: WaypointCore holds navigation state as plain, observable values; Waypoint draws it with SwiftUI or UIKit renderers.",
+    "Install with Swift Package Manager from https://github.com/joeoct-oss/Waypoint.",
+    "Licence: MIT. Author: Yousef Mohamed.",
+]
+guides-title = "Guides"
+examples-title = "Examples"
+modules-title = "API reference"
+module-line = "Every public symbol of the {module} module."
+more-title = "More"
+sitemap = "Every page of the site"
+repository = "Source code and issues"

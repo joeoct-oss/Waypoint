@@ -1,0 +1,81 @@
+/*
+ *  not-found.css
+ *  Waypoint website
+ *
+ *  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+ *  Copyright © 2026 Yousef Mohamed. MIT License.
+ *
+ *  The page a wrong address gets: the mark, what happened, the address that was asked for,
+ *  and the ways back.
+ */
+
+@import "parts/sky.css";
+
+.wp-not-found {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--wp-space-6);
+    padding: var(--wp-space-12) var(--wp-gutter);
+    text-align: center;
+}
+
+.wp-not-found-mark {
+    width: var(--wp-space-24);
+    height: var(--wp-space-24);
+}
+
+.wp-not-found-title {
+    max-width: 720px;
+    color: var(--wp-heading);
+    font-family: var(--wp-font-display);
+    font-size: var(--wp-size-display-2);
+    font-weight: var(--wp-weight-display);
+    line-height: var(--wp-line-display);
+    letter-spacing: var(--wp-track-display);
+    text-wrap: balance;
+}
+
+.wp-not-found .wp-section-lead {
+    max-width: 560px;
+}
+
+code.wp-not-found-address {
+    max-width: 100%;
+    padding: var(--wp-space-2) var(--wp-space-4);
+    border-color: var(--wp-border);
+    border-radius: var(--wp-radius-2);
+    font-size: var(--wp-size-code);
+}
+
+.wp-not-found .wp-button-row {
+    justify-content: center;
+}
+
+.wp-not-found-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--wp-space-3);
+    width: 100%;
+    max-width: 760px;
+    margin-top: var(--wp-space-4);
+    text-align: left;
+}
+
+.wp-not-found-cards .wp-card {
+    flex: 1 1 200px;
+    gap: var(--wp-space-1);
+    padding: var(--wp-space-4) var(--wp-space-5);
+}
+
+.wp-not-found-cards b {
+    color: var(--wp-heading);
+    font-size: var(--wp-size-ui);
+    font-weight: var(--wp-weight-strong);
+}
+
+.wp-not-found-cards span {
+    color: var(--wp-text-muted);
+    font-size: var(--wp-size-code);
+}

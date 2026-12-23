@@ -1,0 +1,54 @@
+<!--
+  layouts/documentation.html
+  Waypoint website
+
+  Created by Yousef Mohamed youseef.elserwey@gmail.com.
+  Copyright © 2026 Yousef Mohamed. MIT License.
+
+  The frame of each documentation page, and of each example's own page: the navigator on
+  the left (a drawer under 900 px, which the Browse button opens), then the breadcrumb, the
+  reading column and, from 1200 px, the list of what is on the page. The build gives what
+  components/head.html asks for, {{navigator}}, {{crumbs}}, {{content}} and {{rail}}.
+  The small script scrolls the navigator to the page's own row before the first paint.
+-->
+<html lang="{{t:meta.language}}">
+  <head>
+{{> components/head}}
+  </head>
+  <body class="wp-page wp-page-docs">
+    <a class="wp-skip-link" href="#content">{{t:top-bar.skip}}</a>
+{{> components/top-bar}}
+    <div class="docs-layout">
+      <aside id="docs-navigator" class="docs-navigator">
+{{navigator}}
+      </aside>
+      <script>
+        {
+          const current = document.querySelector('.docs-navigator [aria-current="page"]');
+          const list = document.querySelector(".docs-navigator-scroll");
+          if (current && list) {
+            list.scrollTop = current.offsetTop - list.clientHeight / 3;
+          }
+        }
+      </script>
+      <div class="docs-backdrop" hidden></div>
+      <div class="docs-column">
+        <div class="docs-crumbs">
+          <button class="docs-browse" type="button" aria-expanded="false" aria-controls="docs-navigator" aria-label="{{t:docs.open-navigator}}">{{icon:sidebar}}{{t:docs.browse}}</button>
+{{crumbs}}
+        </div>
+        <div class="docs-body">
+          <main id="content" class="docs-main">
+{{content}}
+          </main>
+{{rail}}
+        </div>
+        <footer class="docs-footer">
+{{> components/legal}}
+        </footer>
+      </div>
+    </div>
+{{> components/scripts}}
+    <script src="/js/docs.js" defer></script>
+  </body>
+</html>
