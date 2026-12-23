@@ -49,6 +49,14 @@ package struct AccountFactory {
         lab.makeDemos(reviewsDelay: reviewsDelay)
     }
 
+    // Edits and deletes a saved address, for the Addresses screen.
+    package func makeAddressEditor() -> AddressEditor {
+        AddressEditor(
+            dependencies: dependencies,
+            factory: self
+        )
+    }
+
     package func makeAccount(
         onSignIn: @escaping () -> Void,
         onShowOrders: @escaping () -> Void,
@@ -59,6 +67,7 @@ package struct AccountFactory {
         let store = dependencies.store
         return AccountView(
             account: dependencies.session.account,
+            onTheirWayCount: dependencies.orders.onTheirWayCount,
             wishlistCount: { store.wishlistProductIDs.count },
             onSignIn: onSignIn,
             onShowOrders: onShowOrders,
@@ -69,7 +78,10 @@ package struct AccountFactory {
     }
 
     package func makeOrders(onSelect: @escaping (Order) -> Void) -> OrdersView {
-        OrdersView(onSelect: onSelect)
+        OrdersView(
+            orders: dependencies.orders.orders,
+            onSelect: onSelect
+        )
     }
 
     package func makeOrder(_ order: Order) -> OrderDetailView {
@@ -86,10 +98,29 @@ package struct AccountFactory {
         dependencies.wishlistScreen(wishlistProducts())
     }
 
-    package func makeAddresses(onAddAddress: @escaping () -> Void) -> AddressesView {
+    package func makeAddresses(
+        onAddAddress: @escaping () -> Void,
+        onEdit: @escaping (Address) -> Void,
+        onDelete: @escaping (Address) -> Void
+    ) -> AddressesView {
         AddressesView(
             addresses: dependencies.addresses.addresses,
-            onAddAddress: onAddAddress
+            onAddAddress: onAddAddress,
+            onEdit: onEdit,
+            onDelete: onDelete
+        )
+    }
+
+    // The form for a saved address, writing `draft`.
+    package func makeEditAddress(
+        draft: AddressDraft,
+        onSave: @escaping (Address) -> Void,
+        onCancel: @escaping () -> Void
+    ) -> EditAddressView {
+        EditAddressView(
+            draft: draft,
+            onSave: onSave,
+            onCancel: onCancel
         )
     }
 

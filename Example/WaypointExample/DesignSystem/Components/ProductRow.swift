@@ -56,7 +56,7 @@ package struct ProductRowContent: View {
                 .frame(width: Size.productThumbnail, height: Size.productThumbnail)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.field))
             titles
-            Text(product.price, format: .currency(code: "USD").precision(.fractionLength(0)))
+            PriceText(product.price)
                 .font(Typography.callout.weight(.semibold))
             Image(systemName: "chevron.right")
                 .font(Typography.footnote.weight(.semibold))

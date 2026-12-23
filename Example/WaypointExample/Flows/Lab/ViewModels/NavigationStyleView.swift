@@ -22,9 +22,7 @@ package struct NavigationStyleView: View {
         List {
             Section("How screens navigate") {
                 picker
-                Text(style.sample)
-                    .font(Typography.code)
-                    .foregroundStyle(Palette.text.color)
+                OutputText(style.sample)
                     .accessibilityIdentifier(Identifiers.labStyleSample)
             }
             Section {

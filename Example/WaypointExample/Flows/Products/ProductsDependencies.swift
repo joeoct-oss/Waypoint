@@ -37,9 +37,10 @@ package struct ProductsDependencies {
     }
 }
 
-// What the cart pushed on Shop shows, and what its two buttons do.
+// What the cart pushed on Shop shows, and what the reader can do there.
 package struct ShopCartScreen {
     package let products: [Product]
+    package let onRemove: (Product) -> Void
     package let onCheckout: () -> Void
     package let onShopMore: () -> Void
 }

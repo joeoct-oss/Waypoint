@@ -12,6 +12,9 @@ import SwiftUI
 
 // Draws the Tabs story's tab container with the system tab bar, one tab for each tab the router
 // has now.
+//
+// Stand-in for Waypoint: drawn tabs. To port, delete this once Waypoint draws the tab bar from
+// the tab router.
 package struct TabsDemoFlowView: View {
     package let demo: TabsDemoCoordinator
 

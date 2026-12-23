@@ -79,10 +79,10 @@ package struct EventLogView: View {
     }
 
     private var emptyState: some View {
-        ContentUnavailableView(
-            "No calls yet",
-            systemImage: "list.bullet.rectangle",
-            description: Text("Move around the shop, then come back.")
+        StatusView(
+            symbolName: "list.bullet.rectangle",
+            title: "No calls yet",
+            message: "Move around the shop, then come back."
         )
     }
 

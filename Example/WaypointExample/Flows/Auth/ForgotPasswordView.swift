@@ -7,6 +7,7 @@
 //
 
 import ExampleCatalog
+import ExampleDesignSystem
 import SwiftUI
 
 // Reset password, as a sheet over Sign in: an email field and Send link. Send link reports the
@@ -51,10 +52,10 @@ package struct ForgotPasswordView: View {
     }
 
     private var sentMessage: some View {
-        ContentUnavailableView(
-            "Check your email",
-            systemImage: "envelope.badge",
-            description: Text("Open the link we sent to choose a new password.")
+        StatusView(
+            symbolName: "envelope.badge",
+            title: "Check your email",
+            message: "Open the link we sent to choose a new password."
         )
         .accessibilityIdentifier(Identifiers.resetSent)
     }

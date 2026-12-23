@@ -11,6 +11,9 @@ import SwiftUI
 import Waypoint
 
 // The accounts flow, drawn by its coordinator, with Reset password or the terms as a sheet over it.
+//
+// Stand-in for Waypoint: drawn presentations. To port, delete this once Waypoint draws what the
+// flow's router presents.
 package struct AuthFlowView: View {
     package let auth: AuthCoordinator
 

@@ -27,9 +27,7 @@ package struct PreviewHelpView: View {
     package var body: some View {
         List {
             Section("LabProductViews.swift") {
-                Text(Self.sample)
-                    .font(Typography.code)
-                    .foregroundStyle(Palette.text.color)
+                OutputText(Self.sample)
                     .accessibilityIdentifier(Identifiers.labPreviewSample)
             }
             Section {

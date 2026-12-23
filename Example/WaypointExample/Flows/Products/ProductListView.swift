@@ -107,9 +107,7 @@ package struct ShopSectionHeader: View {
 
     package var body: some View {
         Text(title)
-            .font(Typography.label)
-            .textCase(.uppercase)
-            .foregroundStyle(Palette.textTertiary.color)
+            .capsLabel()
             .padding(.horizontal, Spacing.extraSmall)
             .accessibilityAddTraits(.isHeader)
     }

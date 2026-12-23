@@ -9,8 +9,10 @@
 import ExampleAccount
 import ExampleAuth
 import ExampleCart
+import ExampleDesignSystem
 import ExampleNavigation
 import ExampleProducts
+import ExampleStore
 import Waypoint
 
 // Builds the main tabs from the app's services: the main coordinator, its tab router, the account
@@ -20,6 +22,8 @@ import Waypoint
 struct MainFactory {
     private let services: AppServices
     private let launch: LaunchOptions
+    // The window's toaster, which Cart and Account show their toasts on.
+    let toaster: Toaster
 
     init(
         services: AppServices,
@@ -27,6 +31,7 @@ struct MainFactory {
     ) {
         self.services = services
         self.launch = launch
+        toaster = Toaster()
     }
 
     // The main tabs. Clear all data runs `onClearAllData`.
@@ -85,13 +90,14 @@ struct MainFactory {
         )
     }
 
-    // The Cart tab. Keep shopping runs `onShopMore`.
+    // The Cart tab. Keep shopping runs `onShopMore`, and View order `onViewOrder`.
     func makeCart(
         gate: AccountGate,
-        onShopMore: @escaping () -> Void
+        onShopMore: @escaping () -> Void,
+        onViewOrder: @escaping (Order) -> Void
     ) -> CartCoordinator {
-        CartFactory(dependencies: services.cartDependencies(gate: gate))
-            .makeCoordinator(onShopMore: onShopMore)
+        CartFactory(dependencies: services.cartDependencies(gate: gate, toaster: toaster))
+            .makeCoordinator(onShopMore: onShopMore, onViewOrder: onViewOrder)
     }
 
     // The Account tab, with the Lab. `describeTree` gives the window's navigation tree as text, for
@@ -105,6 +111,7 @@ struct MainFactory {
         let dependencies = services.accountDependencies(
             gate: gate,
             rules: rules,
+            toaster: toaster,
             describeTree: describeTree
         )
         return AccountFactory(dependencies: dependencies).makeCoordinator(

@@ -14,10 +14,11 @@ import SwiftUI
 // Orders (MA-03): the reader's past orders, each with its number, status line and total. The screen
 // reports the order the reader picks.
 package struct OrdersView: View {
+    package let orders: [Order]
     package let onSelect: (Order) -> Void
 
     package var body: some View {
-        List(Order.all) { order in
+        List(orders) { order in
             Button {
                 onSelect(order)
             } label: {
@@ -45,7 +46,7 @@ package struct OrderRow: View {
                     .foregroundStyle(Palette.textTertiary.color)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text(order.total, format: .currency(code: "USD").precision(.fractionLength(0)))
+            PriceText(order.total)
                 .font(Typography.callout.weight(.semibold))
             Image(systemName: "chevron.right")
                 .font(Typography.footnote.weight(.semibold))

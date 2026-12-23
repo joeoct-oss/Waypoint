@@ -19,6 +19,7 @@ package struct AccountView: View {
     private static let needsAccount = "Needs an account"
 
     package let account: Account?
+    package let onTheirWayCount: Int
     package let wishlistCount: () -> Int
     package let onSignIn: () -> Void
     package let onShowOrders: () -> Void
@@ -31,7 +32,7 @@ package struct AccountView: View {
     @State private var savedCount = 0
 
     private var ordersDetail: String {
-        account == nil ? Self.needsAccount : "\(Order.onTheirWayCount) on its way"
+        account == nil ? Self.needsAccount : "\(onTheirWayCount) on its way"
     }
 
     private var wishlistDetail: String {

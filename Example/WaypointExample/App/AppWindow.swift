@@ -14,6 +14,9 @@ import SwiftUI
 // view: they call `AppCoordinator.makeWindow(services:launch:)`. Once the SwiftUI renderer is
 // built, `makeWindow` returns `WaypointRoot { AppCoordinator(...) }` instead and this file goes
 // away, with the same shape: one coordinator per window.
+//
+// Stand-in for Waypoint: app root. To port, delete this once `WaypointRoot` switches the
+// window's root.
 struct AppWindow: View {
     @State private var app: AppCoordinator
 
