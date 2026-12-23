@@ -24,7 +24,7 @@ KEYWORDS = frozenset((
 ))  # fmt: skip
 TOKEN = re.compile(
     r"(?P<comment>//[^\n]*|/\*.*?\*/)"
-    r'|(?P<string>"""(?:.|\n)*?"""|"(?:[^"\\\n]|\\.)*")'
+    r'|(?P<string>""".*?"""|"(?:[^"\\\n]|\\.)*")'
     r"|(?P<keyword>[@#][A-Za-z_]\w*)"
     r"|(?P<number>\b\d[\d_]*(?:\.\d+)?\b)"
     r"|(?P<word>[A-Za-z_]\w*)",
