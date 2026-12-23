@@ -15,7 +15,12 @@ import WaypointCore
 // Conformances:
 // - `LogHandler`, which requires `Sendable`.
 final class LineCollector: LogHandler {
-    var lines: [String] = []
+    // `var` because the handler adds each line it is given.
+    var lines: [String]
+
+    init() {
+        lines = []
+    }
 
     func isEnabled(level: LogLevel, category: LogCategory) -> Bool {
         true

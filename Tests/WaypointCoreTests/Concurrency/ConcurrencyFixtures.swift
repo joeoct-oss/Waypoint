@@ -39,10 +39,16 @@ struct ItemRoute: Route {
 /// something else first. It forces an order without sleeping.
 actor Gate {
     /// Whether the gate is open. `var` because the test opens it once.
-    private var isOpen = false
+    private var isOpen: Bool
 
     /// The work waiting for the gate. `var` because waiters arrive one by one.
-    private var waiters: [CheckedContinuation<Void, Never>] = []
+    private var waiters: [CheckedContinuation<Void, Never>]
+
+    /// Creates a closed gate with no work waiting.
+    init() {
+        isOpen = false
+        waiters = []
+    }
 
     /// Returns once the gate is open.
     func wait() async {

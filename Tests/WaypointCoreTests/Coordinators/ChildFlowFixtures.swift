@@ -36,10 +36,11 @@ final class PushingInInitFlowCoordinator: FlowCoordinating {
     typealias Output = Int
 
     /// What the push in `init` returned.
-    let outcomes = Spy<NavigationOutcome, Void>()
+    let outcomes: Spy<NavigationOutcome, Void>
 
     /// Creates the flow and pushes a product on its router.
     init() {
+        outcomes = Spy<NavigationOutcome, Void>()
         outcomes(router.push(ProductRoute(id: 1)))
     }
 }
@@ -55,10 +56,11 @@ final class OwnRouterFlowCoordinator: FlowCoordinating {
     typealias Output = Int
 
     /// What the push in `init` returned.
-    let outcomes = Spy<NavigationOutcome, Void>()
+    let outcomes: Spy<NavigationOutcome, Void>
 
     /// Creates the flow and pushes a product on its router.
     init() {
+        outcomes = Spy<NavigationOutcome, Void>()
         outcomes(router.push(ProductRoute(id: 1)))
     }
 

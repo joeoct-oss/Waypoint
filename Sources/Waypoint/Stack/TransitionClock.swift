@@ -29,11 +29,16 @@ protocol TransitionClock: AnyObject {
 @MainActor
 final class SystemTransitionClock: TransitionClock {
     /// When the clock was made.
-    private let start = ContinuousClock.now
+    private let start: ContinuousClock.Instant
 
     /// The time since the clock was made.
     var now: Duration {
         ContinuousClock.now - start
+    }
+
+    /// Creates a clock that starts now.
+    init() {
+        start = ContinuousClock.now
     }
 
     /// Sleeps for `delay` in a task, then runs `action`.

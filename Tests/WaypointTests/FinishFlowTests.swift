@@ -25,7 +25,7 @@ struct FinishFlowTests {
     private static let review = "Five stars"
 
     /// Where the wrapper in these tests is declared.
-    private let site = WrapperSite(file: "Lab/ReviewView.swift", line: 12)
+    private static let site = WrapperSite(file: "Lab/ReviewView.swift", line: 12)
 
     @Test("A view's finish action ends its presented flow with the value, and dismisses it")
     func finishFlowActionFinishesItsFlow() {
@@ -121,7 +121,7 @@ struct FinishFlowTests {
     @Test("With no stack above the view the action fails and reports the missing stack")
     func finishFlowWithNoStackIsReported() throws {
         let reported = Spy<NavigationIssue.Kind, Void>()
-        let finishFlow = NavigatorLookup.finishFlow(ReviewFlowCoordinator.self, nil, site: site) { issue in
+        let finishFlow = NavigatorLookup.finishFlow(ReviewFlowCoordinator.self, nil, site: Self.site) { issue in
             reported(issue.kind)
         }
 
@@ -158,7 +158,7 @@ struct FinishFlowTests {
 
     /// The action `@FinishFlow(ReviewFlowCoordinator.self)` gives a view whose stack is `router`.
     private func action(in router: StackRouter) -> FinishFlowAction<String> {
-        NavigatorLookup.finishFlow(ReviewFlowCoordinator.self, router, site: site) { _ in }
+        NavigatorLookup.finishFlow(ReviewFlowCoordinator.self, router, site: Self.site) { _ in }
     }
 }
 

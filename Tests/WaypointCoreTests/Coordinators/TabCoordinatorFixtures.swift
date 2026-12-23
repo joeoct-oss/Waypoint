@@ -31,10 +31,10 @@ final class MainTabsCoordinator: TabCoordinating {
     let stacks: TabStacks
 
     /// Each tab it was asked for, in order.
-    let asked = Spy<MainTab, Void>()
+    let asked: Spy<MainTab, Void>
 
     /// Each issue its tree reported.
-    let reported = Spy<NavigationIssue, Void>()
+    let reported: Spy<NavigationIssue, Void>
 
     /// Makes each tab's child.
     private let makeChild: ChildMaker
@@ -52,6 +52,8 @@ final class MainTabsCoordinator: TabCoordinating {
         stacks: TabStacks = .perTab,
         makeChild: @escaping ChildMaker = { _, _ in TabChildCoordinator() }
     ) {
+        asked = Spy<MainTab, Void>()
+        reported = Spy<NavigationIssue, Void>()
         self.tabs = tabs
         self.selection = selection
         self.stacks = stacks
@@ -215,10 +217,11 @@ final class StoredTabsCoordinator: TabCoordinating {
     let router: TabRouter<MainTab>
 
     /// Each tab it was asked for, in order.
-    let asked = Spy<MainTab, Void>()
+    let asked: Spy<MainTab, Void>
 
     /// Creates a coordinator that keeps `router`.
     init(router: TabRouter<MainTab>) {
+        asked = Spy<MainTab, Void>()
         self.router = router
     }
 
@@ -245,10 +248,11 @@ final class GivenTabsCoordinator: TabCoordinating {
     let given: TabRouter<MainTab>
 
     /// Each tab it was asked for, in order.
-    let asked = Spy<MainTab, Void>()
+    let asked: Spy<MainTab, Void>
 
     /// Creates a coordinator whose `makeRouter()` returns `given`.
     init(given: TabRouter<MainTab>) {
+        asked = Spy<MainTab, Void>()
         self.given = given
     }
 

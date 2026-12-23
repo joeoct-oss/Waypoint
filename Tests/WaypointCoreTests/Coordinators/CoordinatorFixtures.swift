@@ -56,10 +56,11 @@ final class StoredRouterCoordinator: StackCoordinating {
     let router: StackRouter
 
     /// Each router its destinations were registered on.
-    let registrations = Spy<StackRouter, Void>()
+    let registrations: Spy<StackRouter, Void>
 
     /// Creates a coordinator that keeps `router`.
     init(router: StackRouter) {
+        registrations = Spy<StackRouter, Void>()
         self.router = router
     }
 

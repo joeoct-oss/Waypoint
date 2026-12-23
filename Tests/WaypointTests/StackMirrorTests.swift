@@ -478,16 +478,22 @@ final class ManualTransitionClock: TransitionClock {
     /// The time since the clock started.
     ///
     /// `var` because the test moves it. Only ``advance(by:)`` changes it.
-    private(set) var now = Duration.zero
+    private(set) var now: Duration
 
     /// Work waiting for its time, in the order it was scheduled.
     ///
     /// `var` because work is added and run. Only ``run(after:_:)`` and ``advance(by:)`` change it.
-    private var scheduled: [Scheduled] = []
+    private var scheduled: [Scheduled]
 
     /// How much work is waiting.
     var scheduledCount: Int {
         scheduled.count
+    }
+
+    /// Creates a clock at zero with nothing scheduled.
+    init() {
+        now = Duration.zero
+        scheduled = []
     }
 
     /// Keeps `action` until the clock reaches `now + delay`.

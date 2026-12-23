@@ -97,7 +97,7 @@ public final class StackRouter: NavigationRouter {
     ///
     /// `var` because routers start forwarding to this one as they are replaced. Only
     /// `forward(to:)` changes it.
-    @ObservationIgnored private(set) var forwarders: [StackRouter] = []
+    @ObservationIgnored private(set) var forwarders: [StackRouter]
 
     /// The committed state and presented router, which renderers observe.
     ///
@@ -122,7 +122,7 @@ public final class StackRouter: NavigationRouter {
     /// `var` because an app may set them after creating the router. Only
     /// ``setPresentationDefaults(_:)``, ``setFallback(_:for:file:line:)`` and
     /// ``setDuplicatePushRule(_:)`` change it.
-    @ObservationIgnored private var settings = RouterSettings()
+    @ObservationIgnored private var settings: RouterSettings
 
     /// The route whose push the renderer is still animating, or `nil` when none is.
     ///
@@ -143,7 +143,7 @@ public final class StackRouter: NavigationRouter {
     ///
     /// `var` because a coordinator's view appears and disappears. Only
     /// `rendererDidStartDrawing(_:)` and `rendererDidStopDrawing(_:)` change it.
-    @ObservationIgnored var coordinatorDrawings: [ObjectIdentifier: Int] = [:]
+    @ObservationIgnored var coordinatorDrawings: [ObjectIdentifier: Int]
 
     /// The name of the stack's root screen when it has no root route, or `nil`.
     ///
@@ -168,7 +168,7 @@ public final class StackRouter: NavigationRouter {
     /// screen from another one showing the same route later.
     ///
     /// `var` because screens are pushed and popped. Only `commitWorkingCopy()` changes it.
-    @ObservationIgnored private(set) var screenIDs: [UInt64] = []
+    @ObservationIgnored private(set) var screenIDs: [UInt64]
 
     /// The screen a navigator is calling for, read once by the call it makes.
     ///
@@ -385,6 +385,10 @@ public final class StackRouter: NavigationRouter {
         file: StaticString,
         line: UInt
     ) {
+        forwarders = []
+        settings = RouterSettings()
+        coordinatorDrawings = [:]
+        screenIDs = []
         let tree = NavigationTreeContext(configuration: configuration)
         self.tree = tree
         self.flowID = tree.claimFlowName(flow.name)
@@ -400,6 +404,10 @@ public final class StackRouter: NavigationRouter {
     /// Creates a router for a flow presented by `parent`. It joins the tree when the
     /// transaction that presents it commits.
     init(presentedBy parent: any TreeNode, flow: FlowID, route: AnyRoute) {
+        forwarders = []
+        settings = RouterSettings()
+        coordinatorDrawings = [:]
+        screenIDs = []
         self.tree = parent.tree
         self.flowID = flow
         self.rootRoute = route
@@ -412,6 +420,10 @@ public final class StackRouter: NavigationRouter {
     /// parent's `tree` from the start, so calls from the child's `init` get the tree's settings.
     /// It joins its parent when the start commits.
     init(joining tree: NavigationTreeContext, flow name: String) {
+        forwarders = []
+        settings = RouterSettings()
+        coordinatorDrawings = [:]
+        screenIDs = []
         self.tree = tree
         self.flowID = tree.claimFlowName(name)
         self.rootRoute = nil
@@ -422,6 +434,10 @@ public final class StackRouter: NavigationRouter {
 
     /// Creates the router of one tab, inside a tab container.
     init(tabOf parent: any TreeNode, flow: FlowID, isAttached: Bool) {
+        forwarders = []
+        settings = RouterSettings()
+        coordinatorDrawings = [:]
+        screenIDs = []
         self.tree = parent.tree
         self.flowID = flow
         self.rootRoute = nil

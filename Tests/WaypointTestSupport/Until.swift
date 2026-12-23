@@ -39,14 +39,20 @@ package func until(_ condition: @escaping @MainActor () -> Bool) async {
 ///   continuation is read and cleared only under `lock`.
 private final class Wake: @unchecked Sendable {
     /// Guards `continuation` and `isWoken`.
-    private let lock = NSLock()
+    private let lock: NSLock
 
     /// The suspended call. `var` because it is set once and cleared when resumed.
     private var continuation: CheckedContinuation<Void, Never>?
 
     /// Whether a change or cancellation came. `var` because it is set once, maybe before the
     /// call suspends.
-    private var isWoken = false
+    private var isWoken: Bool
+
+    /// Creates a wake that hasn't come yet.
+    init() {
+        lock = NSLock()
+        isWoken = false
+    }
 
     /// Keeps the suspended call, or resumes it at once when it was already woken.
     func set(_ continuation: CheckedContinuation<Void, Never>) {
