@@ -29,7 +29,9 @@ from .source import BuildError
 CSS_IMPORT = re.compile(r'^@import "(parts/[a-z-]+\.css)";\n', re.MULTILINE)
 FILE_COMMENT = re.compile(r"\A\s*/\*.*?\*/\s*", re.DOTALL)
 # A comment, or a quoted string, which is the group: one can hold what looks like the other.
-CSS_COMMENT_OR_STRING = re.compile(r"""/\*.*?\*/|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')""", re.DOTALL)
+DOUBLE_QUOTED = r'"(?:\\.|[^"\\])*"'
+SINGLE_QUOTED = r"'(?:\\.|[^'\\])*'"
+CSS_COMMENT_OR_STRING = re.compile(rf"/\*.*?\*/|({DOUBLE_QUOTED}|{SINGLE_QUOTED})", re.DOTALL)
 OWN_FILE = re.compile(r'(?<=")/(?:fonts|css|js)/[^"?#]+(?=")')
 LINK = re.compile(r'<(?:a|link)\b[^>]*?\shref="([^"]*)"')
 ELEMENT_ID = re.compile(r'\sid="([^"]*)"')
@@ -106,6 +108,26 @@ def target_file(site: Path, address: str) -> Path:
     return path / "index.html" if address.endswith("/") else path
 
 
+def element_ids(page: Path, ids: dict[Path, set[str]]) -> set[str]:
+    """Returns the ids of a page's elements, read once for the whole check."""
+    if page not in ids:
+        ids[page] = {html.unescape(found) for found in ELEMENT_ID.findall(page.read_text(encoding="utf-8"))}
+    return ids[page]
+
+
+def link_fault(site: Path, page: Path, link: str, ids: dict[Path, set[str]]) -> str | None:
+    """Returns what is wrong with one link of a page to the site itself, or None."""
+    address, _, anchor = link.partition("#")
+    if address and not address.startswith("/"):
+        return "doesn't start at the site's root"
+    target = target_file(site, address) if address else page
+    if not target.is_file():
+        return "leads to no page"
+    if anchor and target.suffix == ".html" and html_id(anchor) not in element_ids(target, ids):
+        return "names no heading of its page"
+    return None
+
+
 def check_page_links(site: Path, page: Path, ids: dict[Path, set[str]]) -> int:
     """Checks the links of one page to the site itself.
 
@@ -115,26 +137,13 @@ def check_page_links(site: Path, page: Path, ids: dict[Path, set[str]]) -> int:
     Raises:
         BuildError: A link leads to no file, or to no element with the anchor's id.
     """
-    name = page.relative_to(site)
-    text = page.read_text(encoding="utf-8")
-    ids[page] = {html.unescape(found) for found in ELEMENT_ID.findall(text)}
-    count = 0
-    for link in {html.unescape(found) for found in LINK.findall(text)}:
-        address, _, anchor = link.partition("#")
-        if "://" in address or address.startswith("mailto:"):
-            continue
-        if address and not address.startswith("/"):
-            raise BuildError(f"{name}: the link {link} doesn't start at the site's root")
-        target = target_file(site, address) if address else page
-        if not target.is_file():
-            raise BuildError(f"{name}: the link {link} leads to no page")
-        if anchor and target.suffix == ".html":
-            if target not in ids:
-                ids[target] = {html.unescape(found) for found in ELEMENT_ID.findall(target.read_text(encoding="utf-8"))}
-            if html_id(anchor) not in ids[target]:
-                raise BuildError(f"{name}: the link {link} names no heading of its page")
-        count += 1
-    return count
+    links = {html.unescape(found) for found in LINK.findall(page.read_text(encoding="utf-8"))}
+    own = [link for link in links if "://" not in link and not link.startswith("mailto:")]
+    for link in own:
+        fault = link_fault(site, page, link, ids)
+        if fault:
+            raise BuildError(f"{page.relative_to(site)}: the link {link} {fault}")
+    return len(own)
 
 
 def html_id(anchor: str) -> str:

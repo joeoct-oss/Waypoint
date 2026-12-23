@@ -128,7 +128,7 @@ class Site:
         if page.path.endswith(".html"):
             target = self.folder / page.path.strip("/")
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text("<!doctype html>\n" + filled + "\n", encoding="utf-8")
+        target.write_text(filled + "\n", encoding="utf-8")
         self.pages.append(page)
 
     def page_title(self, page: str) -> str:

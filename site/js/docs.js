@@ -122,11 +122,17 @@
     if (!input || !tree || !results || !empty) {
       return;
     }
-    input.addEventListener("input", filter);
-    input.addEventListener("focus", loadPages, { once: true });
+    // A list that can't be read leaves the filter with nothing to show, which the tree covers.
+    const filterNow = () => {
+      filter().catch(() => {
+        tree.hidden = false;
+      });
+    };
+    input.addEventListener("input", filterNow);
+    input.addEventListener("focus", () => loadPages().catch(() => {}), { once: true });
     empty.querySelector("button")?.addEventListener("click", () => {
       input.value = "";
-      filter();
+      filterNow();
       input.focus();
     });
     document.addEventListener("keydown", (press) => {

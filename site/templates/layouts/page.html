@@ -9,9 +9,11 @@
   components/head.html asks for, {{content}} and {{mark}}; {{sky}} is wp-sky on the pages
   that stand under the night sky, and empty on the others.
 -->
+<!doctype html>
 <html lang="{{t:meta.language}}">
   <head>
 {{> components/head}}
+    <title>{{title}}</title>
   </head>
   <body class="wp-page wp-page-{{section}} {{sky}}">
     <a class="wp-skip-link" href="#content">{{t:top-bar.skip}}</a>

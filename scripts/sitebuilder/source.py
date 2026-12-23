@@ -33,7 +33,7 @@ SITE = REPOSITORY / "site"
 LANGUAGE = "en"
 SLOT = re.compile(r"\{\{(?:(t|c|icon):|(>)\s*)?([A-Za-z0-9_./-]+)\}\}")
 FILE_COMMENT = re.compile(r"\A\s*<!--.*?-->\s*", re.DOTALL)
-TOKEN = re.compile(r"^\s*(--wp-[a-z0-9-]+):\s*([^;]+);", re.MULTILINE)
+TOKEN = re.compile(r"^[ \t]*(--wp-[a-z0-9-]+):[ \t]*([^;\n]+);", re.MULTILINE)
 DAY_BLOCK = re.compile(r':root\[data-theme="day"\]\s*\{(.*?)\n\}', re.DOTALL)
 
 
