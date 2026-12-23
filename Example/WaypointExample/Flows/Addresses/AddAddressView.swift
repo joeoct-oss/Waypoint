@@ -43,34 +43,54 @@ package struct AddAddressView: View {
     }
 
     package var body: some View {
-        Form {
-            Section {
-                TextField("Label", text: $label, prompt: Text("Home, Work, Studio"))
-                    .accessibilityIdentifier(Identifiers.addressLabel)
-                TextField("Street", text: $street)
-                    .textContentType(.fullStreetAddress)
-                    .accessibilityIdentifier(Identifiers.addressStreet)
-                TextField("City", text: $city)
-                    .textContentType(.addressCity)
-                    .accessibilityIdentifier(Identifiers.addressCity)
-                TextField("Postcode", text: $postcode)
-                    .textContentType(.postalCode)
-                    .accessibilityIdentifier(Identifiers.addressPostcode)
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.large) {
+                fields
+                keepChoice
             }
-            keepSection
+            .padding(Spacing.large)
         }
-        .exampleForm()
+        .scrollDismissesKeyboard(.interactively)
+        .background(Palette.background.color)
         .bottomActionBar { saveButton }
     }
 
     @ViewBuilder
-    private var keepSection: some View {
+    private var fields: some View {
+        LabeledField(
+            title: "Label",
+            prompt: "Home, Work, Studio",
+            identifier: Identifiers.addressLabel,
+            text: $label
+        )
+        LabeledField(
+            title: "Street",
+            identifier: Identifiers.addressStreet,
+            text: $street
+        )
+        .textContentType(.fullStreetAddress)
+        LabeledField(
+            title: "City",
+            identifier: Identifiers.addressCity,
+            text: $city
+        )
+        .textContentType(.addressCity)
+        LabeledField(
+            title: "Postcode",
+            identifier: Identifiers.addressPostcode,
+            text: $postcode
+        )
+        .textContentType(.postalCode)
+    }
+
+    @ViewBuilder
+    private var keepChoice: some View {
         if asksToKeep {
-            Section {
-                Toggle("Save for next time", isOn: $keepsForNextTime)
-                    .tint(Palette.success.color)
-                    .accessibilityIdentifier(Identifiers.addressKeep)
-            }
+            Toggle("Save for next time", isOn: $keepsForNextTime)
+                .tint(Palette.success.color)
+                .padding(.vertical, Spacing.medium)
+                .rowsCard()
+                .accessibilityIdentifier(Identifiers.addressKeep)
         }
     }
 

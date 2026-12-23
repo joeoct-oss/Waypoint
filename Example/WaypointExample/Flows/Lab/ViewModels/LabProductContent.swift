@@ -49,7 +49,7 @@ package struct LabProductContent: View {
         VStack(alignment: .leading, spacing: Spacing.extraSmall) {
             Text(Self.product.name)
                 .font(Typography.title)
-            Text(Self.product.price, format: .currency(code: "USD").precision(.fractionLength(0)))
+            PriceText(Self.product.price)
                 .font(Typography.headline)
                 .foregroundStyle(Palette.accent.color)
             Text(Self.product.summary)
@@ -94,28 +94,17 @@ package struct LabNote: View {
     package let detail: String
 
     package var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.extraSmall) {
-            Text(title)
-                .font(Typography.callout.weight(.semibold))
-                .foregroundStyle(Palette.text.color)
-            Text(detail)
-                .font(Typography.footnote)
-                .foregroundStyle(Palette.textSecondary.color)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Spacing.medium)
-        .background(Palette.brandSubtle.color, in: RoundedRectangle(cornerRadius: Radius.field))
-        .accessibilityElement(children: .combine)
+        MessageBanner(tone: .info, title: title, detail: detail)
     }
 }
 
 // The demo cart the product pushes, in every style.
 package struct LabCartView: View {
     package var body: some View {
-        ContentUnavailableView(
-            "Added to cart",
-            systemImage: "cart.badge.plus",
-            description: Text("The same push, whichever style made it.")
+        StatusView(
+            symbolName: "cart.badge.plus",
+            title: "Added to cart",
+            message: "The same push, whichever style made it."
         )
         .accessibilityIdentifier(Identifiers.labDemoCart)
     }
@@ -124,10 +113,10 @@ package struct LabCartView: View {
 // The demo reviews the product's view model pushes once they load.
 package struct LabReviewsView: View {
     package var body: some View {
-        ContentUnavailableView(
-            "4.8 out of 5",
-            systemImage: "star.bubble",
-            description: Text("The reviews arrived while you were still here, so the model pushed them.")
+        StatusView(
+            symbolName: "star.bubble",
+            title: "4.8 out of 5",
+            message: "The reviews arrived while you were still here, so the model pushed them."
         )
         .accessibilityIdentifier(Identifiers.labDemoReviewsScreen)
     }

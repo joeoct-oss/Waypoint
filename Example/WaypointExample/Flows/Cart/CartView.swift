@@ -60,20 +60,18 @@ package struct CartView: View {
     }
 
     private var emptyState: some View {
-        ContentUnavailableView {
-            Label("Your cart is empty", systemImage: "cart")
-        } description: {
-            Text("Products you add show up here.")
-        } actions: {
-            Button("Browse the shop", action: onShopMore)
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .tint(Palette.brand.color)
-                .accessibilityIdentifier(Identifiers.browseShop)
-        }
+        let browse = StatusAction(
+            title: "Browse the shop",
+            identifier: Identifiers.browseShop,
+            onSelect: onShopMore
+        )
+        return StatusView(
+            symbolName: "cart",
+            title: "Your cart is empty",
+            message: "Products you add show up here.",
+            action: browse
+        )
         .background(Palette.background.color)
-        // Contains its children, so Browse the shop keeps its own identifier.
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier(Identifiers.cartEmpty)
     }
 
@@ -88,7 +86,7 @@ package struct CartView: View {
 
     private func makePriceLine(_ title: String, amount: Decimal) -> some View {
         LabeledContent(title) {
-            Text(amount, format: .currency(code: "USD"))
+            PriceText(amount, showsCents: true)
         }
     }
 }

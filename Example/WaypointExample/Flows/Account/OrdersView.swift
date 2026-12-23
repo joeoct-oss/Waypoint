@@ -45,7 +45,7 @@ package struct OrderRow: View {
                     .foregroundStyle(Palette.textTertiary.color)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text(order.total, format: .currency(code: "USD").precision(.fractionLength(0)))
+            PriceText(order.total)
                 .font(Typography.callout.weight(.semibold))
             Image(systemName: "chevron.right")
                 .font(Typography.footnote.weight(.semibold))

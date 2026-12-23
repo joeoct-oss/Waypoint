@@ -16,10 +16,10 @@ package struct OrderPlacedView: View {
     package let onContinueShopping: () -> Void
 
     package var body: some View {
-        ContentUnavailableView(
-            "Thanks for your order",
-            systemImage: "checkmark.seal",
-            description: Text("It arrives in 2 days. You can follow it in Account, under Orders.")
+        StatusView(
+            symbolName: "checkmark.seal",
+            title: "Thanks for your order",
+            message: "It arrives in 2 days. You can follow it in Account, under Orders."
         )
         .accessibilityIdentifier(Identifiers.orderPlaced)
         .toolbar(.hidden, for: .navigationBar)

@@ -93,7 +93,7 @@ package struct ProductDetailView<Related: View>: View {
             Text(product.name)
                 .font(Typography.title)
                 .foregroundStyle(Palette.text.color)
-            Text(product.price, format: .currency(code: "USD").precision(.fractionLength(0)))
+            PriceText(product.price)
                 .font(Typography.headline)
                 .foregroundStyle(Palette.accent.color)
         }
