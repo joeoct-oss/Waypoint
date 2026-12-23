@@ -30,7 +30,7 @@ struct LinkInboxTests {
     private static let orderReason: [SignInReason] = [
         .waitingOrder(1042)
     ]
-    private static let refused: [LinkSample] = [
+    private nonisolated static let refused: [LinkSample] = [
         .unknown,
         .badNumber,
         .missingProduct,

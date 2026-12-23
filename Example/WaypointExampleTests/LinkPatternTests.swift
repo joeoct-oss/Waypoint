@@ -14,7 +14,7 @@ import Testing
 // The links the app opens: what each pattern matches, what it refuses, and that a shared link leads
 // back to its product.
 struct LinkPatternTests {
-    private static let opened: [LinkSample: AppLink] = [
+    private nonisolated static let opened: [LinkSample: AppLink] = [
         .product: .product(1),
         .cart: .cart,
         .order: .order(1042),
