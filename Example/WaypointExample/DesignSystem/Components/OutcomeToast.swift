@@ -80,6 +80,20 @@ package struct OutcomeToast: View {
         )
     }
 
+    // A call strict mode counted as a failure, with its file and line.
+    package static func failed(
+        title: String,
+        outcome: String
+    ) -> OutcomeToast {
+        OutcomeToast(
+            symbolName: MessageTone.error.symbolName,
+            tint: Palette.toastError,
+            title: title,
+            outcome: outcome,
+            outcomeTint: Palette.toastError
+        )
+    }
+
     // A call a fallback recovered: amber, never red, because the call worked.
     package static func recovered(
         title: String,

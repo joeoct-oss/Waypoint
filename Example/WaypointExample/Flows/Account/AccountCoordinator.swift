@@ -69,7 +69,7 @@ package final class AccountCoordinator: StackCoordinator {
         addressBook = dependencies.addresses
         addressEditor = factory.makeAddressEditor()
         gate = dependencies.gate
-        links = dependencies.links
+        links = dependencies.tools.links
         ordersLoader = factory.makeOrdersLoader()
         self.factory = factory
         self.onClearAllData = onClearAllData
@@ -185,8 +185,8 @@ package final class AccountCoordinator: StackCoordinator {
         router.push(AccountRoute.labCapability(capability))
     }
 
-    // Each demo opens full screen on routers of its own, because stacks don't nest. The link and
-    // guard demos run in the shop itself, so they leave the Lab.
+    // Each demo opens full screen on routers of its own, because stacks don't nest. The link,
+    // guard and restoration demos run in the shop itself, so they leave the Lab.
     package func showLabExample(_ example: LabExample) {
         guard example.runsInTheShop else {
             labDemos.run(example)
@@ -194,6 +194,8 @@ package final class AccountCoordinator: StackCoordinator {
         }
         if let link = example.link {
             links.receive(link)
+        } else if let place = example.place {
+            factory.dependencies.tools.places.open(place)
         } else {
             openOrders()
         }

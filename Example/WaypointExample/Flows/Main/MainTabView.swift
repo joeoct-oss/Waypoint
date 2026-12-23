@@ -48,6 +48,7 @@ struct MainTabView: View {
         .modifier(CheckoutCover(cart: main.cart))
         .modifier(EditAddressSheet(account: main.account))
         .modifier(LabDemoCover(account: main.account))
+        .modifier(StrictModeToast(developer: main.developer, toaster: main.toaster))
         .overlay(alignment: .bottom) { pushedMessages }
         .noticeOverlay(main.tabsNotice)
         .sheet(

@@ -11,10 +11,10 @@ import Foundation
 
 // Everything the example app keeps between launches: the signed-in account, the accounts made on
 // this device, the cart, the wish list, the saved addresses, the orders placed, the stock alerts
-// asked for and the link that waits for sign in. It lives in its own `UserDefaults` domain, so
-// Clear all data in Settings removes all of it at once and leaves the system's own settings alone.
-// The app uses `appDomain`; a test passes a domain of its own, so it never reads or changes the
-// app's data.
+// asked for, the link that waits for sign in, the place to come back to and the developer settings.
+// It lives in its own `UserDefaults` domain, so Clear all data in Settings removes all of it at
+// once and leaves the system's own settings alone. The app uses `appDomain`; a test passes a domain
+// of its own, so it never reads or changes the app's data.
 package final class LocalStore {
     package static let appDomain = "dev.waypoint.example.data"
 
@@ -97,6 +97,25 @@ package final class LocalStore {
         }
     }
 
+    // Where the reader was when the app went to the background, as `SavedPlace` encodes it.
+    package var savedPlace: Data? {
+        get {
+            defaults.data(forKey: Key.savedPlace.rawValue)
+        }
+        set {
+            defaults.set(newValue, forKey: Key.savedPlace.rawValue)
+        }
+    }
+
+    package var developerPreferences: DeveloperPreferences {
+        get {
+            defaults.data(forKey: Key.developerPreferences.rawValue).flatMap(Self.decodePreferences) ?? .standard
+        }
+        set {
+            defaults.set(Self.encodePreferences(newValue), forKey: Key.developerPreferences.rawValue)
+        }
+    }
+
     package init(domain: String = LocalStore.appDomain) {
         self.domain = domain
         defaults = UserDefaults(suiteName: domain) ?? .standard
@@ -120,6 +139,14 @@ package final class LocalStore {
 
     private static func decodeOrders(_ data: Data) -> [Order]? {
         try? JSONDecoder().decode([Order].self, from: data)
+    }
+
+    private static func decodePreferences(_ data: Data) -> DeveloperPreferences? {
+        try? JSONDecoder().decode(DeveloperPreferences.self, from: data)
+    }
+
+    private static func encodePreferences(_ preferences: DeveloperPreferences) -> Data? {
+        try? JSONEncoder().encode(preferences)
     }
 
     private static func decodeHeldLink(_ data: Data) -> HeldLink? {
@@ -153,5 +180,7 @@ extension LocalStore {
         case placedOrders
         case stockAlerts
         case heldLink
+        case savedPlace
+        case developerPreferences
     }
 }

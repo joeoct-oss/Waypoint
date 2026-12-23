@@ -53,6 +53,16 @@ package enum AccountRoute: TrackableScreen {
         }
     }
 
+    // Whether a guest has to sign in before it shows.
+    package var needsAccount: Bool {
+        switch self {
+        case .orders, .order, .wishlist, .addresses, .addAddress:
+            return true
+        case .settings, .lab, .labCapability, .labStory, .labTool:
+            return false
+        }
+    }
+
     package var screenDisplayName: String? {
         title
     }

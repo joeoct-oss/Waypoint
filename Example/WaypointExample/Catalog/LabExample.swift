@@ -58,13 +58,15 @@ package nonisolated enum LabExample: String, CaseIterable, Codable {
         .badLink: [.swiftUI],
         .signInFirst: [.swiftUI],
         .featureOff: [.swiftUI],
+        .comeBack: [.swiftUI],
+        .partlyRestored: [.swiftUI],
     ]
 
     // Whether the demo runs in the shop itself, which leaves the Lab, rather than full screen over
-    // it. Links and guards belong to the window, so only the shop can show them.
+    // it. Links, guards and the saved place belong to the window, so only the shop can show them.
     package var runsInTheShop: Bool {
         switch self {
-        case .productLink, .waitingLink, .badLink, .signInFirst, .featureOff:
+        case .productLink, .waitingLink, .badLink, .signInFirst, .featureOff, .comeBack, .partlyRestored:
             return true
         default:
             return false

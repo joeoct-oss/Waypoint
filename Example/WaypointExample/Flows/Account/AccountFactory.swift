@@ -179,24 +179,12 @@ package struct AccountFactory {
             demos: demos,
             onSelectCapability: onSelectCapability,
             onSelectStory: onSelectStory,
-            eventCount: dependencies.events.entries.count,
+            eventCount: dependencies.tools.events.entries.count,
             onSelectTool: onSelectTool
         )
     }
 
-    // A Lab tool: the window's navigation tree as text, the event log, the link tester or the link
-    // catalog.
-    @ViewBuilder
     package func makeLabTool(_ tool: LabTool) -> some View {
-        switch tool {
-        case .navigationTree:
-            NavigationTreeView(tree: dependencies.describeTree())
-        case .eventLog:
-            EventLogView(entries: dependencies.events.entries)
-        case .linkTester:
-            LinkTesterView(links: dependencies.links)
-        case .linkCatalog:
-            LinkCatalogView()
-        }
+        dependencies.tools.makeTool(tool)
     }
 }

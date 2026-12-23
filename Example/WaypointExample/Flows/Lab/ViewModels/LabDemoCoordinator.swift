@@ -37,6 +37,7 @@ package final class LabDemoCoordinator {
     private let navigation: NavigationConfiguration
     private let reviewsDelay: Duration
     private let events: EventLog
+    private let flowWatch: FlowWatch
     // `var` because the Lab's switch sets it with `setKind(_:)`.
     package private(set) var kind: FlowKind
     // `var` because `run(_:)` starts a run and `releaseDemo()` ends it.
@@ -86,6 +87,7 @@ package final class LabDemoCoordinator {
         self.factory = factory
         navigation = dependencies.navigation
         events = dependencies.events
+        flowWatch = dependencies.flowWatch
         kind = .swiftUI
         lastRun = nil
         self.reviewsDelay = reviewsDelay ?? Self.defaultReviewsDelay
@@ -172,12 +174,12 @@ package final class LabDemoCoordinator {
     // Drops the closed demo's router and model, once the cover has gone.
     package func releaseDemo() {
         router = nil
-        productModel = nil
-        detailPush = nil
-        tabsDemo = nil
-        sheetDemo = nil
-        detailsSheet = nil
-        rootSwitch = nil
+        productModel = flowWatch.release(productModel)
+        detailPush = flowWatch.release(detailPush)
+        tabsDemo = flowWatch.release(tabsDemo)
+        sheetDemo = flowWatch.release(sheetDemo)
+        detailsSheet = flowWatch.release(detailsSheet)
+        rootSwitch = flowWatch.release(rootSwitch)
         lastRun = lastRun?.ending(at: Date())
     }
 

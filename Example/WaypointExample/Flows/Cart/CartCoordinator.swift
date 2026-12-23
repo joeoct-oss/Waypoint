@@ -44,6 +44,7 @@ package final class CartCoordinator: StackCoordinator {
     private let factory: CartFactory
     private let orders: OrderBook
     private let toaster: Toaster
+    private let flowWatch: FlowWatch
     private let reports: CartReports
     // `var` because `add(_:)` and `remove(_:)` change it and `placeOrder()` empties it.
     package private(set) var products: [Product]
@@ -76,6 +77,11 @@ package final class CartCoordinator: StackCoordinator {
         checkoutRouter ?? router
     }
 
+    // Whether checkout can open at once: there is something to check out and an account to do it.
+    package var canCheckOut: Bool {
+        !products.isEmpty && store.account != nil
+    }
+
     // The account gate's notice, such as "Signed in as" after a guest's Check out, which the
     // checkout cover would otherwise hide.
     package var accountNotice: Notice? {
@@ -92,6 +98,7 @@ package final class CartCoordinator: StackCoordinator {
         self.factory = factory
         orders = dependencies.orders
         toaster = dependencies.toaster
+        flowWatch = dependencies.flowWatch
         self.reports = reports
         products = dependencies.catalog.products(withIDs: dependencies.store.cartProductIDs)
         checkoutRouter = nil
@@ -261,7 +268,7 @@ package final class CartCoordinator: StackCoordinator {
     // Drops the checkout router and its draft once the cover has gone.
     package func releaseCheckout() {
         checkoutRouter = nil
-        checkout = nil
+        checkout = flowWatch.release(checkout)
         placedOrder = nil
     }
 

@@ -201,6 +201,7 @@ package final class AccountGate: SheetAccountGating, SessionAccountGating {
 
     // Once the sheet has gone: drops the flow, then runs the held action if the reader signed in.
     package func finishAuth() {
+        factory.dependencies.flowWatch.watch(presentedAuth)
         presentedAuth = nil
         authSheetOptions = nil
         authPresenter = nil

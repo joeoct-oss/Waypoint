@@ -8,7 +8,7 @@
 
 import XCTest
 
-// Launches the example app for a UI test, always from a fresh install: as a guest, signed in, or
+// Launches the example app for a UI test, from a fresh install: as a guest, signed in, or
 // straight into the Navigation Lab, or one of its demos. The splash is skipped, which saves a
 // second on every launch, unless a test holds it up to see it. `systemLinks` draws the product
 // page's related link as a system `NavigationLink`, and `missingDestination` makes it push a route
@@ -52,6 +52,17 @@ enum ExampleApp {
         app.launchArguments = values.flatMap { argument, value in argumentPair(argument, value) }
         app.launch()
         return app
+    }
+
+    // Goes to the Home Screen, which saves the reader's place, closes the app and opens it again as
+    // a plain launch that keeps its data.
+    @MainActor
+    static func closeAndReopen(_ app: XCUIApplication) {
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: UITestSteps.timeout), "the app stayed open")
+        app.terminate()
+        app.launchArguments = argumentPair(LaunchArgument.splashSeconds, "0")
+        app.launch()
     }
 
     private static func argumentPair(

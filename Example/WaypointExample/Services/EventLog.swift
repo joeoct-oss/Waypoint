@@ -17,15 +17,19 @@ import WaypointCore
 package final class EventLog {
     private static let capacity = 300
 
+    // What hears of each call after the log kept it, such as strict mode.
+    private let onRecord: ((EventLogEntry) -> Void)?
     // `var` because each logged call adds an entry at the front. Only `record(_:)` changes it.
     package private(set) var entries: [EventLogEntry]
 
-    package init() {
+    package init(onRecord: ((EventLogEntry) -> Void)? = nil) {
+        self.onRecord = onRecord
         entries = []
     }
 
     package func record(_ entry: EventLogEntry) {
         entries = Array(([entry] + entries).prefix(Self.capacity))
+        onRecord?(entry)
     }
 
     // Adds what the app did and no router reports, such as a sheet the reader resized or a link

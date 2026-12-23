@@ -313,7 +313,7 @@ package final class ProductsCoordinator: StackCoordinator {
             gate.finishAuth(over: sheetRouter)
         }
         sheet.release()
-        wishlist = nil
+        wishlist = factory.dependencies.flowWatch.release(wishlist)
     }
 
     private func showSheet<R: Route>(

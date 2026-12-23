@@ -44,6 +44,10 @@ final class MainCoordinator: TabCoordinator {
     let toaster: Toaster
     // The window's link inbox, which opens its links here.
     let links: LinkInbox
+    // Saves the window's place and brings the reader back to it.
+    let places: PlaceKeeper
+    // The Lab's developer settings, whose strict mode shows its failures over the tabs.
+    let developer: DeveloperSettings
 
     // `lazy var` because the gate presents over the tab router, which Waypoint makes from
     // `makeRouter()` when `init` reads it. Never set again.
@@ -71,8 +75,7 @@ final class MainCoordinator: TabCoordinator {
     private(set) lazy var account = factory.makeAccount(
         gate: gate,
         rules: rules,
-        links: links,
-        describeTree: { [weak self] in self?.router.debugTree() ?? "" },
+        tools: makeWindowTools(),
         onClearAllData: onClearAllData
     )
 
@@ -108,11 +111,14 @@ final class MainCoordinator: TabCoordinator {
         self.issues = issues
         toaster = factory.toaster
         links = factory.makeLinks()
+        places = factory.makePlaces()
+        developer = factory.developer
         self.onClearAllData = onClearAllData
         // Makes the tabs now, and with them every tab's coordinator, so each one joins the shared
         // stack before a screen reads it. Then a launch into the Lab opens it on that stack.
         _ = router
         links.connect(to: self)
+        places.connect(to: self)
         account.openLaunchPath()
     }
 
@@ -136,6 +142,14 @@ final class MainCoordinator: TabCoordinator {
     // The tab the reader picked in the tab bar.
     func selectTab(_ tab: MainTab) {
         router.select(tab)
+    }
+
+    private func makeWindowTools() -> WindowTools {
+        WindowTools(
+            links: links,
+            places: places,
+            describeTree: { [weak self] in self?.router.debugTree() ?? "" }
+        )
     }
 
     // What Shop and Search show of the cart, and where Add to cart and their cart buttons go.

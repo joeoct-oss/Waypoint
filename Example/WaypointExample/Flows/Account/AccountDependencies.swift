@@ -16,9 +16,9 @@ import SwiftUI
 // What the Account tab uses, from `AppServices.accountDependencies(gate:rules:describeTree:)`: the
 // catalog the wish list's products come from, the session and store for the profile, orders and
 // wish list, the orders, the saved addresses, the window's account gate and navigation rules, the
-// issue and event logs Settings and the Lab show, the window's link inbox, what the Navigation
-// Lab's demos use, the window's navigation tree as text, and the Products feature's wish list
-// screen. The app hands in the wish list screen, so this feature never names Products' types.
+// issue log Settings shows, what the Navigation Lab's demos use and its tools show, and the
+// Products feature's wish list screen. The app hands in the wish list screen, so this feature never
+// names Products' types.
 package struct AccountDependencies {
     package let catalog: any ProductCatalog
     package let session: Session
@@ -29,10 +29,8 @@ package struct AccountDependencies {
     package let gate: any SessionAccountGating
     package let rules: NavigationRules
     package let issues: IssueLog
-    package let events: EventLog
-    package let links: any LinkReceiving
     package let lab: LabDependencies
-    package let describeTree: () -> String
+    package let tools: LabToolbox
     package let wishlistScreen: ([Product]) -> AnyView
 
     package init(
@@ -45,10 +43,8 @@ package struct AccountDependencies {
         gate: any SessionAccountGating,
         rules: NavigationRules,
         issues: IssueLog,
-        events: EventLog,
-        links: any LinkReceiving,
         lab: LabDependencies,
-        describeTree: @escaping () -> String,
+        tools: LabToolbox,
         wishlistScreen: @escaping ([Product]) -> AnyView
     ) {
         self.catalog = catalog
@@ -60,10 +56,8 @@ package struct AccountDependencies {
         self.gate = gate
         self.rules = rules
         self.issues = issues
-        self.events = events
-        self.links = links
         self.lab = lab
-        self.describeTree = describeTree
+        self.tools = tools
         self.wishlistScreen = wishlistScreen
     }
 }

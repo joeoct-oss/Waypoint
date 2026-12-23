@@ -27,7 +27,7 @@ package final class OrdersLoader {
 
     package init(dependencies: AccountDependencies) {
         session = dependencies.session
-        events = dependencies.events
+        events = dependencies.tools.events
         toaster = dependencies.toaster
         gate = dependencies.gate
     }

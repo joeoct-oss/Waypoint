@@ -18,18 +18,31 @@ import SwiftUI
 // Stand-in for Waypoint: app root. To port, delete this once `WaypointRoot` switches the
 // window's root.
 struct AppWindow: View {
+    // `var` because SwiftUI sets it once, from `init`.
     @State private var app: AppCoordinator
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         app.makeFlow(for: app.root)
             .tint(Palette.brand.color)
             .trailStepTypes(TrailSteps.all)
+            .showsRouteTrail(app.showsRouteTrail)
             .onOpenURL { url in
                 app.open(url)
+            }
+            .onChange(of: scenePhase) { _, phase in
+                savePlace(in: phase)
             }
     }
 
     init(makeCoordinator: () -> AppCoordinator) {
         _app = State(initialValue: makeCoordinator())
+    }
+
+    private func savePlace(in phase: ScenePhase) {
+        guard phase == .background else {
+            return
+        }
+        app.savePlace()
     }
 }

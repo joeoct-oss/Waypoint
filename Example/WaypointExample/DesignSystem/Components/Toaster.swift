@@ -54,7 +54,8 @@ package final class Toaster {
 package struct ToastContent: Equatable {
     package let title: String
     package let outcome: String
-    // `success` for a change that went through, `warning` for one that was refused.
+    // `success` for a change that went through, `warning` for one that was refused and
+    // `error` for one that failed.
     package let tone: MessageTone
 
     package init(
@@ -94,7 +95,9 @@ package struct ToastView: View {
 
     private func makeToast(_ toast: ToastContent) -> OutcomeToast {
         switch toast.tone {
-        case .warning, .error:
+        case .error:
+            return .failed(title: toast.title, outcome: toast.outcome)
+        case .warning:
             return .refused(title: toast.title, outcome: toast.outcome)
         case .info, .success:
             return .success(title: toast.title, outcome: toast.outcome)
