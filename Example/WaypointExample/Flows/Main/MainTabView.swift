@@ -46,8 +46,9 @@ struct MainTabView: View {
         .modifier(ProductsSheet(products: main.shop))
         .modifier(ProductsSheet(products: main.search))
         .modifier(CheckoutCover(cart: main.cart))
+        .modifier(EditAddressSheet(account: main.account))
         .modifier(LabDemoCover(account: main.account))
-        .overlay(alignment: .bottom) { pushedIssue }
+        .overlay(alignment: .bottom) { pushedMessages }
         .noticeOverlay(main.tabsNotice)
         .sheet(
             isPresented: Binding(reading: main.gate.isShowingAuth, writing: main.gate.syncAuth),
@@ -60,19 +61,27 @@ struct MainTabView: View {
         }
     }
 
-    // The newest navigation issue, over whatever screen is pushed above a tab's root. A tab's root
-    // shows the same banner itself, above the tab bar, which this one would cover.
+    // The toast and the newest navigation issue, over whatever screen is pushed above a tab's root.
+    // A tab's root shows the same banner itself, above the tab bar, which this one would cover.
     @ViewBuilder
-    private var pushedIssue: some View {
+    private var pushedMessages: some View {
         if main.showsPushedScreen {
+            messages
+        }
+    }
+
+    // The window's toast over the newest navigation issue.
+    private var messages: some View {
+        VStack(spacing: 0) {
+            ToastView(toaster: main.toaster)
             IssueBanner(issues: main.issues)
         }
     }
 
-    // The newest navigation issue shows over every tab's root, above the tab bar.
+    // The toast and the newest navigation issue show over every tab's root, above the tab bar.
     private func tabContent(for tab: MainTab) -> some View {
         main.makeTabFlow(for: tab)
-            .overlay(alignment: .bottom) { IssueBanner(issues: main.issues) }
+            .overlay(alignment: .bottom) { messages }
             .tabItem { Label(tab.title, systemImage: tab.symbolName) }
             .badge(main.badge(for: tab))
             .tag(tab)

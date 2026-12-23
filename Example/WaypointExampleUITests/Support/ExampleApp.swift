@@ -12,7 +12,8 @@ import XCTest
 // straight into the Navigation Lab, one of its branches or one of its twenty entries. The splash is
 // skipped, which saves a second on every launch, unless a test holds it up to see it. `systemLinks`
 // draws the product page's related link as a system `NavigationLink`, and `missingDestination`
-// makes it push a route with no destination in its stack.
+// makes it push a route with no destination in its stack. `productFails` makes each product fail to
+// load until the reader tries again.
 enum ExampleApp {
     private static let yes = "YES"
 
@@ -28,7 +29,8 @@ enum ExampleApp {
         shopFollowUp: ShopFollowUp? = nil,
         systemLinks: Bool = false,
         missingDestination: Bool = false,
-        labReviewsSeconds: Int? = nil
+        labReviewsSeconds: Int? = nil,
+        productFails: Bool = false
     ) -> XCUIApplication {
         // A fresh launch has no offer from an earlier test's sign in.
         UITestSteps.savePasswordOfferMayCome = false
@@ -46,6 +48,9 @@ enum ExampleApp {
             missingDestination: missingDestination,
             labReviewsSeconds: labReviewsSeconds
         )
+        if productFails {
+            app.launchArguments += argumentPair(LaunchArgument.productFails, yes)
+        }
         app.launch()
         return app
     }

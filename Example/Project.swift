@@ -268,7 +268,8 @@ let exampleModuleTests: [Target] = [
         "ExampleServices",
         folder: "Services",
         dependencies: [
-            .target(name: "ExampleTestSupport")
+            .target(name: "ExampleStore"),
+            .target(name: "ExampleTestSupport"),
         ]
     ),
     moduleTests(
@@ -330,9 +331,7 @@ let uiTestDependencies: [TargetDependency] = [
     .target(name: "WaypointExample")
 ]
 
-let unitTestSources: SourceFilesList = [
-    "WaypointExampleTests/**"
-]
+let unitTestSources: SourceFilesList = ["WaypointExampleTests/**"]
 
 // The app's own unit tests run inside the app, so they reach its sources with `@testable import`.
 // They test what wires the modules together: the services, the main tabs and the account factory.
@@ -342,6 +341,7 @@ let unitTestDependencies: [TargetDependency] = [
     .target(name: "ExampleStore"),
     .target(name: "ExampleServices"),
     .target(name: "ExampleNavigation"),
+    .target(name: "ExampleAddresses"),
     .target(name: "ExampleAuth"),
     .target(name: "ExampleProducts"),
     .target(name: "ExampleCart"),

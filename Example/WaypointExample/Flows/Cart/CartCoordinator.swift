@@ -27,7 +27,9 @@ import Waypoint
 // address step and chooses the new address; with Save for next time on, the address book keeps it
 // for Account too. Placing the order empties the cart and replaces checkout's steps with Order
 // placed in one change (`setPath`), so Back can't return to Review; Continue shopping there closes
-// checkout and reports to the main tabs, which open Shop, as Keep shopping in the cart does. The
+// checkout and reports to the main tabs, which open Shop, as Keep shopping in the cart does, and
+// View order reports the order, which they open in Account in one change. Close on any step leaves
+// checkout with the cart as it was, and a toast says so. The
 // local store keeps the cart between launches. The full-screen cover itself is still SwiftUI's,
 // bound to the router's presented flow, until Waypoint draws presentations itself.
 //
@@ -40,8 +42,10 @@ package final class CartCoordinator: StackCoordinator {
     private let store: LocalStore
     private let gate: any AccountGating
     private let factory: CartFactory
-    private let onShopMore: () -> Void
-    // `var` because `add(_:)` adds to it and `placeOrder()` empties it.
+    private let orders: OrderBook
+    private let toaster: Toaster
+    private let reports: CartReports
+    // `var` because `add(_:)` and `remove(_:)` change it and `placeOrder()` empties it.
     package private(set) var products: [Product]
     // `var` because `showCheckout()` keeps the checkout flow's router that the cart's router
     // presents, and `releaseCheckout()` drops it once the cover has gone, so the cover still draws
@@ -49,6 +53,8 @@ package final class CartCoordinator: StackCoordinator {
     package private(set) var checkoutRouter: StackRouter?
     // `var` for the same reason as `checkoutRouter`: the open checkout's draft.
     package private(set) var checkout: CheckoutBuilder?
+    // `var` because `placeOrder()` keeps the order it placed, and `releaseCheckout()` drops it.
+    package private(set) var placedOrder: Order?
 
     // The tab's root: the cart.
     package var root: some View {
@@ -79,15 +85,18 @@ package final class CartCoordinator: StackCoordinator {
     package init(
         dependencies: CartDependencies,
         factory: CartFactory,
-        onShopMore: @escaping () -> Void
+        reports: CartReports
     ) {
         store = dependencies.store
         gate = dependencies.gate
         self.factory = factory
-        self.onShopMore = onShopMore
+        orders = dependencies.orders
+        toaster = dependencies.toaster
+        self.reports = reports
         products = dependencies.catalog.products(withIDs: dependencies.store.cartProductIDs)
         checkoutRouter = nil
         checkout = nil
+        placedOrder = nil
     }
 
     // Registers checkout, which this stack presents rather than pushes.
@@ -98,6 +107,7 @@ package final class CartCoordinator: StackCoordinator {
     package func makeCartFlow() -> some View {
         factory.makeCart(
             products: products,
+            onRemove: { product in self.remove(product) },
             onCheckout: { self.checkOut() },
             onShopMore: { self.showShop() }
         )
@@ -150,7 +160,7 @@ package final class CartCoordinator: StackCoordinator {
     }
 
     package func showShop() {
-        onShopMore()
+        reports.onShopMore()
     }
 
     package func showAddAddress() {
@@ -185,11 +195,23 @@ package final class CartCoordinator: StackCoordinator {
         saveCart()
     }
 
+    // Remove in the cart, once the reader confirmed it.
+    package func remove(_ product: Product) {
+        products.removeAll { kept in kept == product }
+        saveCart()
+        let toast = ToastContent(
+            title: "Removed \(product.name)",
+            outcome: "result .remove · CartCoordinator"
+        )
+        toaster.show(toast)
+    }
+
     // Payment and Review leave the path in the same change that shows Order placed.
     package func placeOrder() {
-        guard checkout?.placeOrder() != nil else {
+        guard let order = checkout?.placeOrder() else {
             return
         }
+        placedOrder = orders.place(order.products)
         products = []
         checkoutRouter?.setPath {
             OrderPlacedRoute()
@@ -199,6 +221,24 @@ package final class CartCoordinator: StackCoordinator {
     package func continueShopping() {
         dismissCheckout()
         showShop()
+    }
+
+    // View order on Order placed: the main tabs close checkout and open the order in one change.
+    package func viewOrder() {
+        guard let placedOrder else {
+            return
+        }
+        reports.onViewOrder(placedOrder)
+    }
+
+    // Close on a checkout step, once the reader confirmed it: the cart stays as it is.
+    package func leaveCheckout() {
+        dismissCheckout()
+        let toast = ToastContent(
+            title: "Checkout closed",
+            outcome: "the flow returned .cancelled · cart unchanged"
+        )
+        toaster.show(toast)
     }
 
     package func dismissCheckout() {
@@ -217,13 +257,14 @@ package final class CartCoordinator: StackCoordinator {
     package func releaseCheckout() {
         checkoutRouter = nil
         checkout = nil
+        placedOrder = nil
     }
 
     private func makeAddressStepFlow(_ checkout: CheckoutBuilder) -> some View {
         checkout.makeAddressStep(
             onAddAddress: { self.showAddAddress() },
             onContinue: { self.showPayment() },
-            onClose: { self.dismissCheckout() }
+            onClose: { self.leaveCheckout() }
         )
         .screenChrome(
             title: "Checkout",
@@ -235,6 +276,7 @@ package final class CartCoordinator: StackCoordinator {
 
     private func makePaymentStepFlow(_ checkout: CheckoutBuilder) -> some View {
         checkout.makePaymentStep(onContinue: { self.showReview() })
+            .leaveCheckoutItem(onLeave: { self.leaveCheckout() })
             .screenChrome(
                 title: "Payment",
                 kind: nil,
@@ -245,6 +287,7 @@ package final class CartCoordinator: StackCoordinator {
 
     private func makeReviewStepFlow(_ checkout: CheckoutBuilder) -> some View {
         checkout.makeReview(onPlaceOrder: { self.placeOrder() })
+            .leaveCheckoutItem(onLeave: { self.leaveCheckout() })
             .screenChrome(
                 title: "Review",
                 kind: nil,
@@ -263,14 +306,21 @@ package final class CartCoordinator: StackCoordinator {
             )
     }
 
+    @ViewBuilder
     private func makeOrderPlacedFlow() -> some View {
-        factory.makeOrderPlaced(onContinueShopping: { self.continueShopping() })
+        if let placedOrder {
+            factory.makeOrderPlaced(
+                placedOrder,
+                onContinueShopping: { self.continueShopping() },
+                onViewOrder: { self.viewOrder() }
+            )
             .screenChrome(
                 title: "Order placed",
                 kind: nil,
                 router: checkoutStack,
                 route: AnyRoute(OrderPlacedRoute())
             )
+        }
     }
 
     private func saveCart() {

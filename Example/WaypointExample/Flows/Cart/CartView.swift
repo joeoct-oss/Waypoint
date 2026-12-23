@@ -12,18 +12,38 @@ import ExampleStore
 import SwiftUI
 
 // The cart (MA-02): its products, the subtotal, shipping and total, with Check out at the bottom.
-// An empty cart says so and offers Browse the shop instead. The screen reports each choice.
+// A swipe on a product offers Remove, which asks first (AL-01). An empty cart says so and offers
+// Browse the shop instead. The screen reports each choice.
+//
+// Stand-in for Waypoint: alerts. To port, delete `removal` and ask the cart's router to present the
+// alert and return what the reader picked.
 package struct CartView: View {
     package let products: [Product]
+    package let onRemove: (Product) -> Void
     package let onCheckout: () -> Void
     package let onShopMore: () -> Void
 
+    // `var` because Remove sets the product to ask about, and the alert clears it.
+    @State private var removal: Product?
+
+    private var isAskingToRemove: Binding<Bool> {
+        Binding(reading: removal != nil) { isAsking in
+            removal = isAsking ? removal : nil
+        }
+    }
+
+    private var removalTitle: String {
+        "Remove \(removal?.name ?? "this product") from your cart?"
+    }
+
     package init(
         products: [Product],
+        onRemove: @escaping (Product) -> Void,
         onCheckout: @escaping () -> Void,
         onShopMore: @escaping () -> Void
     ) {
         self.products = products
+        self.onRemove = onRemove
         self.onCheckout = onCheckout
         self.onShopMore = onShopMore
     }
@@ -45,6 +65,7 @@ package struct CartView: View {
                         detail: "Qty 1",
                         onSelect: onShopMore
                     )
+                    .swipeActions { makeRemoveButton(for: product) }
                 }
             }
             Section {
@@ -57,6 +78,10 @@ package struct CartView: View {
         }
         .exampleList()
         .bottomActionBar { checkoutButton }
+        .alert(removalTitle, isPresented: isAskingToRemove, presenting: removal) { product in
+            Button("Remove", role: .destructive) { onRemove(product) }
+            Button("Cancel", role: .cancel) { }
+        }
     }
 
     private var emptyState: some View {
@@ -82,6 +107,13 @@ package struct CartView: View {
             action: onCheckout
         )
         .padding(Spacing.large)
+    }
+
+    // Not a destructive role, which would take the row away before the reader confirmed.
+    private func makeRemoveButton(for product: Product) -> some View {
+        Button("Remove", systemImage: "trash") { removal = product }
+            .tint(Palette.error.color)
+            .accessibilityIdentifier(Identifiers.removeFromCart)
     }
 
     private func makePriceLine(_ title: String, amount: Decimal) -> some View {

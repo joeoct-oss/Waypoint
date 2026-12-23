@@ -14,17 +14,18 @@ import ExampleStore
 import SwiftUI
 import Waypoint
 
-// The account tab, which `AccountFactory` builds with its screens: the profile at the root (or
-// Sign in for a guest), orders, the wish list, addresses and settings pushed above it, and the
+// The account tab, which `AccountFactory` builds with its screens: the profile at the root (or Sign
+// in for a guest), orders, the wish list, addresses and settings pushed above it, and the
 // Navigation Lab under settings with the twenty demo entries and its tools: the whole tree and the
 // event log. Orders, the wish list and Addresses need an account, so the account gate asks a guest
 // to sign in first. Add a new address pushes the form; saving keeps the address in the address
-// book, which checkout shares, and goes back to the list. Sign out, in Settings, ends the session
-// and goes back to Account, which then shows the guest prompt; the reader stays in the app.
-// Settings also shows the app's navigation rules, and tries the two calls their fallbacks recover:
-// going back to a screen that isn't in the stack, and opening sign in while it is up, and one no
-// fallback covers, closing the tab's stack, which `onNavigationFailure` counts. Clear all data
-// reports to the app coordinator, which clears the store and starts the window over.
+// book, which checkout shares, and goes back to the list. Editing one opens the form as a sheet
+// this stack's router presents, and deleting one says so in a toast. Sign out, in Settings, ends
+// the session and goes back to Account, which then shows the guest prompt; the reader stays in the
+// app. Settings also shows the app's navigation rules, and tries the two calls their fallbacks
+// recover: going back to a screen that isn't in the stack, and opening sign in while it is up, and
+// one no fallback covers, closing the tab's stack, which `onNavigationFailure` counts. Clear all
+// data reports to the app coordinator, which clears the store and starts the window over.
 //
 // The stack runs on Waypoint: `router`, which Waypoint makes and the main tabs make the one stack
 // every tab shares, is drawn by `MainTabView` with `WaypointStack` around the tabs. `root` draws
@@ -47,6 +48,8 @@ package final class AccountCoordinator: StackCoordinator {
     private let onClearAllData: () -> Void
     // Runs the Lab's view and view-model demos, each full screen on a Waypoint stack of its own.
     package let labDemos: LabDemoCoordinator
+    // Edits and deletes a saved address, with its form in a sheet over Addresses.
+    package let addressEditor: AddressEditor
 
     // The tab's root: the profile, or Sign in for a guest.
     package var root: some View {
@@ -61,6 +64,7 @@ package final class AccountCoordinator: StackCoordinator {
     ) {
         let dependencies = factory.dependencies
         addressBook = dependencies.addresses
+        addressEditor = factory.makeAddressEditor()
         gate = dependencies.gate
         self.factory = factory
         self.onClearAllData = onClearAllData
@@ -72,6 +76,7 @@ package final class AccountCoordinator: StackCoordinator {
     // a launch into the Lab pushes them first.
     package func registerDestinations(on router: StackRouter) {
         router.register(AccountRoute.self)
+        router.register(EditAddressRoute.self)
     }
 
     // A launch that opens the Lab starts on it, or on one of its branches or entries. The main tabs
@@ -157,6 +162,10 @@ package final class AccountCoordinator: StackCoordinator {
     package func addAddress(_ address: Address) {
         addressBook.add(address)
         router.pop()
+    }
+
+    package func showEditAddress(_ address: Address) {
+        addressEditor.showForm(for: address, over: router)
     }
 
     package func showSettings() {
@@ -250,7 +259,7 @@ package final class AccountCoordinator: StackCoordinator {
         case .wishlist:
             factory.makeWishlist()
         case .addresses:
-            factory.makeAddresses(onAddAddress: { self.showAddAddress() })
+            makeAddressesFlow()
         case .addAddress:
             factory.makeAddAddress(onSave: { self.addAddress($0) })
         case .settings:
@@ -266,6 +275,14 @@ package final class AccountCoordinator: StackCoordinator {
         case .labTool(let tool):
             factory.makeLabTool(tool)
         }
+    }
+
+    private func makeAddressesFlow() -> some View {
+        factory.makeAddresses(
+            onAddAddress: { self.showAddAddress() },
+            onEdit: { address in self.showEditAddress(address) },
+            onDelete: { address in self.addressEditor.delete(address) }
+        )
     }
 
     private func makeSettingsFlow() -> some View {
