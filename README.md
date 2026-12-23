@@ -216,7 +216,7 @@ targets: [
 
 ## Documentation
 
-The API is written in DocC articles, one per topic. Articles for built parts match the code; the rest are the design the code will follow.
+The API is written in DocC articles, one per topic, which you can also read on [the website](https://waypoint.yousefmohamed.com/documentation/). Articles for built parts match the code; the rest are the design the code will follow.
 
 **Core** (`WaypointCore`)
 

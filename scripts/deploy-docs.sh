@@ -64,10 +64,16 @@ echo "==> Deploying $SITE_DIR to $PROJECT"
     --branch main \
     --commit-dirty=true
 
-# Pages adds a suffix when the project name is taken as a subdomain, so ask for the real one.
-SUBDOMAIN=$(curl -fsS \
+# The site's own domain when the project has one, else its pages.dev address, which Pages gives a
+# suffix when the project name is taken.
+DOMAIN=$(curl -fsS \
     -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
     "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT" |
-    python3 -c 'import json, sys; print(json.load(sys.stdin)["result"]["subdomain"])')
+    python3 -c '
+import json, sys
+project = json.load(sys.stdin)["result"]
+own = [domain for domain in project["domains"] if not domain.endswith(".pages.dev")]
+print((own or [project["subdomain"]])[0])
+')
 
-echo "Documentation is live at https://$SUBDOMAIN/documentation"
+echo "Documentation is live at https://$DOMAIN/documentation/"

@@ -29,7 +29,7 @@ The type is one lowercase word that names the kind of work. The list is open: `f
 
 ## Documentation site
 
-The DocC documentation is published as a static site on Cloudflare Pages at <https://waypoint-docs-9zj.pages.dev/documentation>. Build it on a Mac, so the SwiftUI and UIKit pages have their symbols, then upload it:
+The DocC documentation is published as a static site on Cloudflare Pages at <https://waypoint.yousefmohamed.com/documentation/>. Build it on a Mac, so the SwiftUI and UIKit pages have their symbols, then upload it:
 
 ```sh
 scripts/build-docs.sh
