@@ -46,6 +46,10 @@ package struct ScreenChrome: ViewModifier {
         RouterTrail.isRoot(on: router, at: route)
     }
 
+    private var announcement: ScreenAnnouncement {
+        ScreenAnnouncement(title: title, isRoot: isRoot)
+    }
+
     private var titleDisplayMode: NavigationBarItem.TitleDisplayMode {
         isRoot ? .large : .inline
     }
@@ -78,8 +82,10 @@ package struct ScreenChrome: ViewModifier {
     package func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
             makeGlassChrome(content)
+                .modifier(announcement)
         } else {
             makeClassicChrome(content)
+                .modifier(announcement)
         }
     }
 

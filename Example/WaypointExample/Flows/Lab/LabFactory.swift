@@ -16,7 +16,7 @@ import Waypoint
 // navigation configuration, and every Lab screen the Account tab and those coordinators show. The
 // coordinators pass in what each screen reports, so navigation stays in the coordinators.
 package struct LabFactory {
-    private let dependencies: LabDependencies
+    let dependencies: LabDependencies
 
     package init(dependencies: LabDependencies) {
         self.dependencies = dependencies

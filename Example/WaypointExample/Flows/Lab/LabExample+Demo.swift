@@ -33,6 +33,20 @@ extension LabExample {
             return .rootSwitch(.signOut)
         case .expiredSession:
             return .rootSwitch(.expiredSession)
+        case .popover:
+            return .own(.popover)
+        case .unsavedChanges:
+            return .own(.dialog(.unsavedChanges))
+        case .confirm:
+            return .own(.dialog(.confirm))
+        case .inform:
+            return .own(.dialog(.inform))
+        case .uiKitInSwiftUI:
+            return .own(.sizeGuide)
+        case .swiftUIInUIKit:
+            return .own(.uiKitStack)
+        case .existingScreen:
+            return .own(.existingScreen)
         default:
             return nil
         }

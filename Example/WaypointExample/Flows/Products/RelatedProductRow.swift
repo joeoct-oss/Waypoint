@@ -25,7 +25,7 @@ package struct RelatedProductRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             PriceText(product.price)
                 .font(Typography.callout.weight(.semibold))
-            Image(systemName: "chevron.right")
+            Image(systemName: "chevron.forward")
                 .font(Typography.footnote.weight(.semibold))
                 .foregroundStyle(Palette.textTertiary.color)
                 .accessibilityHidden(true)

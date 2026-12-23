@@ -39,8 +39,10 @@ package nonisolated enum LabExample: String, CaseIterable, Codable {
     case inform
     case uiKitInSwiftUI
     case swiftUIInUIKit
+    case existingScreen
 
-    // The demos that run, with the kinds they are built in. The others are Soon.
+    // The demos that run, with the kinds they are built in. The others are Soon. A demo that mixes
+    // the two runs in both.
     private static let readyKinds: [LabExample: [FlowKind]] = [
         .goBack: [.swiftUI],
         .pushFlow: [.swiftUI],
@@ -60,6 +62,13 @@ package nonisolated enum LabExample: String, CaseIterable, Codable {
         .featureOff: [.swiftUI],
         .comeBack: [.swiftUI],
         .partlyRestored: [.swiftUI],
+        .popover: [.swiftUI],
+        .unsavedChanges: [.swiftUI],
+        .confirm: [.swiftUI],
+        .inform: [.swiftUI],
+        .uiKitInSwiftUI: FlowKind.allCases,
+        .swiftUIInUIKit: FlowKind.allCases,
+        .existingScreen: FlowKind.allCases,
     ]
 
     // Whether the demo runs in the shop itself, which leaves the Lab, rather than full screen over
@@ -123,6 +132,8 @@ package nonisolated enum LabExample: String, CaseIterable, Codable {
             return .mixed
         case .swiftUIInUIKit:
             return .mixed
+        case .existingScreen:
+            return .mixed
         }
     }
 
@@ -176,6 +187,8 @@ package nonisolated enum LabExample: String, CaseIterable, Codable {
             return "UIKit screen in a SwiftUI stack"
         case .swiftUIInUIKit:
             return "SwiftUI screen in a UIKit stack"
+        case .existingScreen:
+            return "Start a flow from an existing UIKit screen"
         }
     }
 
@@ -230,6 +243,8 @@ package nonisolated enum LabExample: String, CaseIterable, Codable {
             return "Product, Size guide"
         case .swiftUIInUIKit:
             return "Not in the shop, which is SwiftUI"
+        case .existingScreen:
+            return "Not in the shop, which has no older screens"
         }
     }
 

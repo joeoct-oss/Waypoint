@@ -66,6 +66,7 @@ package struct ProductsFactory {
         for route: ProductRoute,
         onAddToCart: @escaping (Product) -> Void,
         onSave: @escaping (Product) -> Void,
+        onShowSizeGuide: @escaping () -> Void = { },
         related: @escaping (Product) -> Related
     ) -> ProductDetailView<Related>? {
         guard let product = route.preview ?? dependencies.catalog.product(id: route.id) else {
@@ -76,8 +77,14 @@ package struct ProductsFactory {
             stock: makeStock(for: product),
             onAddToCart: { onAddToCart(product) },
             onSave: { onSave(product) },
+            onShowSizeGuide: onShowSizeGuide,
             related: { related(product) }
         )
+    }
+
+    // The size guide, which is UIKit.
+    package func makeSizeGuide(onDone: @escaping () -> Void) -> SizeGuideView {
+        SizeGuideView(onDone: onDone)
     }
 
     // A product page that loads with `makeDetail`, or says it didn't and tries again.

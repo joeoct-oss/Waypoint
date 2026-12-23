@@ -117,6 +117,8 @@ package final class LabDemoCoordinator {
             makeDetailsSheetFlow()
         case .rootSwitch:
             makeRootSwitchFlow()
+        case .own(let demo):
+            factory.makeOwnDemo(demo, onClose: { self.dismissDemo() })
         case .style(let style):
             makeShopFlow { self.makeStyleFlow(style) }
         case .lateResult:

@@ -47,8 +47,8 @@ package final class ProductsCoordinator: StackCoordinator {
 
     private let start: ProductsStart
     private let store: LocalStore
-    private let gate: any SheetAccountGating
-    private let factory: ProductsFactory
+    let gate: any SheetAccountGating
+    let factory: ProductsFactory
     private let launchSteps: ShopLaunchSteps
     private let cart: ProductsCart
     // `var` because Search's view model is made the first time Search's root draws, on the router
@@ -93,6 +93,11 @@ package final class ProductsCoordinator: StackCoordinator {
         sheet.isShowing(over: router)
     }
 
+    // Whether that sheet is the filters, which a wide window shows as a popover.
+    package var showsFilters: Bool {
+        isShowingSheet && sheet.sheet == .filters
+    }
+
     // `ProductsFactory` makes it, and hands it the feature's dependencies.
     package init(
         factory: ProductsFactory,
@@ -120,6 +125,7 @@ package final class ProductsCoordinator: StackCoordinator {
         router.register(ShopCartRoute.self)
         router.register(FilterRoute.self)
         router.register(SavedRoute.self)
+        router.register(SizeGuideRoute.self)
     }
 
     @ViewBuilder
@@ -164,6 +170,7 @@ package final class ProductsCoordinator: StackCoordinator {
             for: route,
             onAddToCart: { self.addToCart($0) },
             onSave: { self.save($0) },
+            onShowSizeGuide: { self.showSizeGuide() },
             related: { self.factory.makeRelatedLink(to: $0.related) }
         )
     }
@@ -185,36 +192,6 @@ package final class ProductsCoordinator: StackCoordinator {
         )
     }
 
-    // The presented sheet, with the accounts flow over it when the wish list asked a guest to sign
-    // in.
-    @ViewBuilder
-    package func makeSheetFlow() -> some View {
-        if let sheetRouter = sheet.router, let presentedSheet = sheet.sheet {
-            WaypointStack(sheetRouter) {
-                makeSheetScreen(for: presentedSheet)
-            }
-            .sheetOptions(sheet.options)
-            .sheet(
-                isPresented: Binding(reading: gate.isShowingAuth(over: sheetRouter), writing: gate.syncAuth),
-                onDismiss: { self.gate.finishAuth(over: sheetRouter) }
-            ) {
-                self.makeAuthFlow(over: sheetRouter)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func makeSheetScreen(for sheet: ProductSheet) -> some View {
-        switch sheet {
-        case .filters:
-            makeFiltersFlow()
-        case .saved:
-            makeSavedFlow()
-        case .wishlist:
-            makeWishlistFlow()
-        }
-    }
-
     package func showProduct(_ product: Product) {
         let route = ProductRoute(
             id: product.id,
@@ -229,30 +206,6 @@ package final class ProductsCoordinator: StackCoordinator {
             preview: collection
         )
         router.push(route)
-    }
-
-    // Shop's Filter and Wish list, for the main tabs' navigation bar.
-    package func makeShopToolbar() -> ShopToolbar {
-        ShopToolbar(
-            onFilter: { self.showFilters() },
-            onWishlist: { self.openWishlist() }
-        )
-    }
-
-    package func showFilters() {
-        showSheet(
-            .filters,
-            route: FilterRoute(),
-            style: AppSheets.filters
-        )
-    }
-
-    package func showSaved() {
-        showSheet(
-            .saved,
-            route: SavedRoute(),
-            style: AppSheets.saved
-        )
     }
 
     // Shop's Wish list button: starts the wish list's flow as a sheet.
@@ -316,7 +269,7 @@ package final class ProductsCoordinator: StackCoordinator {
         wishlist = factory.dependencies.flowWatch.release(wishlist)
     }
 
-    private func showSheet<R: Route>(
+    func showSheet<R: Route>(
         _ sheet: ProductSheet,
         route: R,
         style: PresentationStyle
@@ -392,28 +345,5 @@ package final class ProductsCoordinator: StackCoordinator {
                 router: router,
                 route: nil
             )
-    }
-
-    private func makeFiltersFlow() -> some View {
-        factory.makeFilters(onApply: { self.dismissSheet() })
-    }
-
-    private func makeSavedFlow() -> some View {
-        factory.makeSaved(onViewWishlist: { self.showWishlist() })
-    }
-
-    @ViewBuilder
-    private func makeWishlistFlow() -> some View {
-        if let wishlist {
-            wishlist.root
-        }
-    }
-
-    @ViewBuilder
-    private func makeAuthFlow(over sheetRouter: StackRouter) -> some View {
-        if let authFlow = gate.authFlow(over: sheetRouter) {
-            authFlow
-                .sheetOptions(gate.authSheetOptions)
-        }
     }
 }

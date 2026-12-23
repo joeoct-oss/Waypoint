@@ -17,6 +17,15 @@ package struct ProductRow: View {
     package let detail: String
     package let onSelect: () -> Void
 
+    package var body: some View {
+        RowButton(onOpen: onSelect) {
+            ProductRowContent(product: product, detail: detail)
+        }
+        .foregroundStyle(Palette.text.color)
+        .accessibilityIdentifier(Identifiers.product(id: product.id))
+        .exampleRow()
+    }
+
     package init(
         product: Product,
         detail: String? = nil,
@@ -26,31 +35,26 @@ package struct ProductRow: View {
         self.detail = detail ?? product.category
         self.onSelect = onSelect
     }
-
-    package var body: some View {
-        Button(action: onSelect) {
-            ProductRowContent(product: product, detail: detail)
-        }
-        .foregroundStyle(Palette.text.color)
-        .accessibilityIdentifier(Identifiers.product(id: product.id))
-        .exampleRow()
-    }
 }
 
-// What a product row shows, shared by lists and the cards of Shop's sections.
+// What a product row shows, shared by lists and the cards of Shop's sections. At the largest text
+// sizes its parts stack instead of squeezing, and the picture gives its room to the name (AX-03).
 package struct ProductRowContent: View {
     package let product: Product
     package let detail: String
 
-    package init(
-        product: Product,
-        detail: String
-    ) {
-        self.product = product
-        self.detail = detail
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    @ViewBuilder
+    package var body: some View {
+        if typeSize.isAccessibilitySize {
+            stackedParts
+        } else {
+            sideBySideParts
+        }
     }
 
-    package var body: some View {
+    private var sideBySideParts: some View {
         HStack(spacing: Spacing.medium) {
             ProductIllustration(artwork: product.artwork, drawsBackdrop: true)
                 .frame(width: Size.productThumbnail, height: Size.productThumbnail)
@@ -58,11 +62,26 @@ package struct ProductRowContent: View {
             titles
             PriceText(product.price)
                 .font(Typography.callout.weight(.semibold))
-            Image(systemName: "chevron.right")
+            Image(systemName: "chevron.forward")
                 .font(Typography.footnote.weight(.semibold))
                 .foregroundStyle(Palette.textTertiary.color)
                 .accessibilityHidden(true)
         }
+        .padding(.vertical, Spacing.small)
+        .contentShape(Rectangle())
+    }
+
+    private var stackedParts: some View {
+        VStack(alignment: .leading, spacing: Spacing.extraSmall) {
+            Text(product.name)
+                .font(Typography.headline)
+            PriceText(product.price)
+                .font(Typography.callout.weight(.semibold))
+            Text(detail)
+                .font(Typography.footnote)
+                .foregroundStyle(Palette.textTertiary.color)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, Spacing.small)
         .contentShape(Rectangle())
     }
@@ -77,5 +96,13 @@ package struct ProductRowContent: View {
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    package init(
+        product: Product,
+        detail: String
+    ) {
+        self.product = product
+        self.detail = detail
     }
 }

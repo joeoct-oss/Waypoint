@@ -100,7 +100,7 @@ private struct NavigationTreeNode: View {
     @ViewBuilder
     private func makeStep(_ step: String, isCurrent: Bool) -> some View {
         if isCurrent {
-            Label(step, systemImage: "arrow.right")
+            Label(step, systemImage: "arrow.forward")
                 .font(Typography.code.weight(.bold))
                 .foregroundStyle(Palette.brand.color)
                 .accessibilityIdentifier(Identifiers.currentTreeStep)

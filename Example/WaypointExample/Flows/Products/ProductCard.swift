@@ -18,7 +18,7 @@ package struct ProductCard: View {
     package let onSelect: () -> Void
 
     package var body: some View {
-        Button(action: onSelect) {
+        RowButton(onOpen: onSelect) {
             content
         }
         .buttonStyle(.plain)

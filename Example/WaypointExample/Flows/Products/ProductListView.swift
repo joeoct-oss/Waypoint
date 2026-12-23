@@ -23,6 +23,16 @@ package struct ProductListView: View {
     package let onSelect: (Product) -> Void
     package let onSelectCollection: (ProductCollection) -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    // The two cards side by side, or one under the other when the text is too large for that.
+    private var pickedLayout: AnyLayout {
+        guard typeSize.isAccessibilitySize else {
+            return AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.medium))
+        }
+        return AnyLayout(VStackLayout(spacing: Spacing.medium))
+    }
+
     private var picked: [Product] {
         Array(products.prefix(Self.pickedCount))
     }
@@ -64,7 +74,7 @@ package struct ProductListView: View {
     private var pickedSection: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             ShopSectionHeader(title: "Picked for you")
-            HStack(alignment: .top, spacing: Spacing.medium) {
+            pickedLayout {
                 ForEach(picked) { product in
                     ProductCard(product: product) { onSelect(product) }
                 }
@@ -81,13 +91,15 @@ package struct ProductListView: View {
 }
 
 // Shop's Wish list and Filter buttons. The main tabs show them in the navigation bar while Shop is
-// selected, since the tab roots share the bar of the one stack around the tabs.
+// selected, since the tab roots share the bar of the one stack around the tabs. On a wide window
+// the filters open as a popover from the Filter button (SH-09).
 //
 // Conformances:
 // - `ToolbarContent`, so the main tabs can put it in their toolbar.
 package struct ShopToolbar: ToolbarContent {
     package let onFilter: () -> Void
     package let onWishlist: () -> Void
+    package let filters: FilterPopover
 
     package var body: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
@@ -97,6 +109,7 @@ package struct ShopToolbar: ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             Button("Filter", systemImage: "line.3.horizontal.decrease", action: onFilter)
                 .accessibilityIdentifier(Identifiers.filterButton)
+                .modifier(filters)
         }
     }
 }
@@ -137,7 +150,7 @@ package struct ProductRowCard: View {
 
     @ViewBuilder
     private func makeRow(for product: Product) -> some View {
-        Button {
+        RowButton {
             onSelect(product)
         } label: {
             ProductRowContent(product: product, detail: product.category)

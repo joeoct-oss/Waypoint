@@ -37,6 +37,7 @@ package struct ProductDetailView<Related: View>: View {
     package let stock: ProductStock
     package let onAddToCart: () -> Void
     package let onSave: () -> Void
+    package let onShowSizeGuide: () -> Void
     package let related: Related
 
     // `var` because Add to cart sets it when the product is gone, and the alert clears it.
@@ -60,6 +61,7 @@ package struct ProductDetailView<Related: View>: View {
                     .font(Typography.body)
                     .foregroundStyle(Palette.textSecondary.color)
                 reviewsRow
+                sizeGuideButton
                 relatedSection
             }
             .padding(Spacing.large)
@@ -140,6 +142,12 @@ package struct ProductDetailView<Related: View>: View {
         .accessibilityIdentifier(Identifiers.productReviews)
     }
 
+    private var sizeGuideButton: some View {
+        Button("Size guide", systemImage: "ruler", action: onShowSizeGuide)
+            .font(Typography.callout)
+            .accessibilityIdentifier(Identifiers.productSizeGuide)
+    }
+
     private var relatedSection: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             Text("You might also like")
@@ -186,12 +194,14 @@ package struct ProductDetailView<Related: View>: View {
         stock: ProductStock,
         onAddToCart: @escaping () -> Void,
         onSave: @escaping () -> Void,
+        onShowSizeGuide: @escaping () -> Void,
         @ViewBuilder related: () -> Related
     ) {
         self.product = product
         self.stock = stock
         self.onAddToCart = onAddToCart
         self.onSave = onSave
+        self.onShowSizeGuide = onShowSizeGuide
         self.related = related()
     }
 

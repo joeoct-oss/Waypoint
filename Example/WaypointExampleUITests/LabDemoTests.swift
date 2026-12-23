@@ -31,8 +31,16 @@ final class LabDemoTests: XCTestCase {
         }
 
         app.buttons[Identifiers.labCapability(.mixed)].tapWhenReady()
+        app.buttons["UIKit"].firstMatch.tapWhenReady()
+        let mixed = app.buttons[Identifiers.labExample(.swiftUIInUIKit)]
+        XCTAssertTrue(mixed.waitForExistence(timeout: UITestSteps.timeout))
+        XCTAssertTrue(mixed.isEnabled, "a mixed demo runs whichever kind is picked")
+        app.goBack()
+        let guards = app.buttons[Identifiers.labCapability(.guards)]
+        XCTAssertTrue(app.reveal(guards), "missing the guards")
+        guards.tapWhenReady()
 
-        let soon = app.buttons[Identifiers.labExample(.swiftUIInUIKit)]
+        let soon = app.buttons[Identifiers.labExample(.unsavedChanges)]
         XCTAssertTrue(soon.waitForExistence(timeout: UITestSteps.timeout))
         XCTAssertFalse(soon.isEnabled, "a demo marked Soon can be run")
     }

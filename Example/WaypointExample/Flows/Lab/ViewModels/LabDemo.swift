@@ -8,7 +8,8 @@
 
 // A demo the Lab presents: the product in one navigation style, the product whose reviews arrive
 // late, a view whose navigation wrapper has no router above it, the Detail push flow from one of
-// its screens, the Tabs or Sheet story, the details sheet, or the root switch.
+// its screens, the Tabs or Sheet story, the details sheet, the root
+// switch, or one that keeps its own coordinator.
 //
 // Conformances:
 // - `Hashable`, so `.fullScreenCover(item:)` can tell one demo from another.
@@ -24,6 +25,7 @@ package enum LabDemo: Hashable, Identifiable {
     case sheet
     case detailsSheet
     case rootSwitch(RootSwitchStart)
+    case own(LabOwnDemo)
 
     package var id: Self {
         self

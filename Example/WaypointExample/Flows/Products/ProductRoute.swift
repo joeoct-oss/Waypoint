@@ -156,6 +156,14 @@ package struct SavedRoute: TrackableScreen {
     package static let screenName = "Saved"
 }
 
+// The size guide, a UIKit screen a product page opens as a sheet.
+//
+// Conformances:
+// - `TrackableScreen`, a `Route` the journey log names "Size guide".
+package struct SizeGuideRoute: TrackableScreen {
+    package static let screenName = "Size guide"
+}
+
 // A sheet a products stack can present: the filters over the shop, or, over a product, the saved
 // sheet and the wish list that replaces it. The sheet's router draws one of these until the sheet
 // has slid away.
@@ -163,4 +171,5 @@ package enum ProductSheet {
     case filters
     case saved
     case wishlist
+    case sizeGuide
 }

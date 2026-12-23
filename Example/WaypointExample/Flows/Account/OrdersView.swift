@@ -73,7 +73,7 @@ package struct OrderRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             PriceText(order.total)
                 .font(Typography.callout.weight(.semibold))
-            Image(systemName: "chevron.right")
+            Image(systemName: "chevron.forward")
                 .font(Typography.footnote.weight(.semibold))
                 .foregroundStyle(Palette.textTertiary.color)
                 .accessibilityHidden(true)
