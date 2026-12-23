@@ -25,6 +25,6 @@ fi
 # Exactly the packages of the lock file, with none of their install scripts (site/.npmrc), and
 # no usage report sent from the checks.
 export ASTRO_TELEMETRY_DISABLED=1
-npm --prefix site ci
+npm --prefix site ci --ignore-scripts
 npm --prefix site run check
 npm --prefix site test

@@ -56,7 +56,7 @@ if ! command -v npm > /dev/null; then
     exit 1
 fi
 # Exactly the packages of the lock file, and no usage report sent from the build.
-npm --prefix site ci
+npm --prefix site ci --ignore-scripts
 WAYPOINT_DOCS_ARCHIVE="$PWD/$WORK_DIR/Waypoint.doccarchive" ASTRO_TELEMETRY_DISABLED=1 \
     npm --prefix site run build -- --outDir "$PWD/$SITE_DIR"
 

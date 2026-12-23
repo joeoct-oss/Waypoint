@@ -11,16 +11,23 @@ export const DOCS_ROOT = "/documentation";
 /** What a browser leaves as it is in the path of an address, besides letters and digits. */
 const unsafe = /[^A-Za-z0-9/:@!$&'()*+,;=\-._~]/g;
 
+/** Returns an address without the slashes at its end. */
+function withoutEndSlashes(address: string): string {
+  let end = address.length;
+  while (end > 0 && address[end - 1] === "/") end -= 1;
+  return address.slice(0, end);
+}
+
 /** Returns a page's address as a link, with the slash the site serves it under. */
 export function pageHref(path: string): string {
   const [address = "", anchor] = path.split("#", 2);
-  const link = address.replace(/\/+$/, "").replace(unsafe, encodeURIComponent) + "/";
+  const link = withoutEndSlashes(address).replace(unsafe, encodeURIComponent) + "/";
   return anchor === undefined ? link : `${link}#${anchor}`;
 }
 
 /** Returns DocC's address of a page from its link: no slash at its end, nothing encoded. */
 export function pagePath(href: string): string {
-  return decodeURIComponent(href.split("#", 1)[0] ?? "").replace(/\/+$/, "");
+  return withoutEndSlashes(decodeURIComponent(href.split("#", 1)[0] ?? ""));
 }
 
 /** Returns an id as a link to it on the same page. */

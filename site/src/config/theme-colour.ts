@@ -11,7 +11,7 @@ import night from "@/styles/theme.css?raw";
 
 /** Returns the page colour a stylesheet sets, which the tokens are the one home of. */
 function pageColour(stylesheet: string): string {
-  const found = /--color-page:\s*([^;]+);/.exec(stylesheet)?.[1];
+  const found = /--color-page:\s*([^;\s][^;]*);/.exec(stylesheet)?.[1];
   if (!found) throw new Error("the tokens name no --color-page");
   return found;
 }
