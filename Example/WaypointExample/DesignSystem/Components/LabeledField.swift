@@ -15,6 +15,8 @@ package struct LabeledField: View {
     package let title: String
     package let prompt: String?
     package let identifier: String
+    // Whether the field hides what the reader types, as a password.
+    package let isSecure: Bool
     @Binding package var text: String
     // `var` because SwiftUI moves focus in and out of the field.
     @FocusState private var isFocused: Bool
@@ -37,7 +39,7 @@ package struct LabeledField: View {
     }
 
     private var field: some View {
-        TextField(title, text: $text, prompt: promptText)
+        input
             .font(Typography.body)
             .foregroundStyle(Palette.text.color)
             .focused($isFocused)
@@ -46,6 +48,15 @@ package struct LabeledField: View {
             .background(Palette.surface.color, in: RoundedRectangle(cornerRadius: Radius.field))
             .overlay(border)
             .accessibilityIdentifier(identifier)
+    }
+
+    @ViewBuilder
+    private var input: some View {
+        if isSecure {
+            SecureField(title, text: $text, prompt: promptText)
+        } else {
+            TextField(title, text: $text, prompt: promptText)
+        }
     }
 
     private var border: some View {
@@ -58,11 +69,13 @@ package struct LabeledField: View {
         title: String,
         prompt: String? = nil,
         identifier: String,
+        isSecure: Bool = false,
         text: Binding<String>
     ) {
         self.title = title
         self.prompt = prompt
         self.identifier = identifier
+        self.isSecure = isSecure
         _text = text
     }
 }

@@ -27,6 +27,24 @@ package final class EventLog {
     package func record(_ entry: EventLogEntry) {
         entries = Array(([entry] + entries).prefix(Self.capacity))
     }
+
+    // Adds a change the app saw on the screen and no router reports, such as a sheet the reader
+    // resized.
+    package func note(
+        _ text: String,
+        file: StaticString = #fileID,
+        line: UInt = #line
+    ) {
+        let entry = EventLogEntry(
+            id: UUID(),
+            date: Date(),
+            level: .debug,
+            outcome: .applied,
+            text: text,
+            callSite: EventLogHandler.callSite(file: file, line: line)
+        )
+        record(entry)
+    }
 }
 
 // One navigation call in the event log.
@@ -163,7 +181,7 @@ package nonisolated struct EventLogHandler: LogHandler {
         line.split(separator: " ").map(String.init)
     }
 
-    private static func callSite(file: StaticString, line: UInt) -> String {
+    fileprivate static func callSite(file: StaticString, line: UInt) -> String {
         let path = "\(file)"
         let name = path.split(separator: "/").last.map(String.init) ?? path
         return "\(name):\(line)"

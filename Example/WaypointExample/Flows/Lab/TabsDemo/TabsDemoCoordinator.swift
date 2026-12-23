@@ -12,7 +12,9 @@ import Waypoint
 // The Tabs story (TX-04): a tab container whose tabs change at run time. It starts with Shop and
 // Search; Show all four tabs brings back Cart and Account, and Show two tabs takes them away again,
 // each with one `TabRouter.setTabs(_:)` call. The selection stays when its tab stays, and falls
-// back to the first tab, Shop, when its tab goes.
+// back to the first tab, Shop, when its tab goes. Each tab can push a screen on its own stack,
+// under the tab bar, and a second tap on the tab pops back to its root (TX-01), which `TabRouter`
+// does by default and the shop turns off.
 //
 // It stores no router: `TabCoordinator` makes one with `makeRouter()` the first time it is read,
 // and asks `tabCoordinator(for:)` for each tab's coordinator then, so each tab's stack is that
@@ -124,10 +126,17 @@ package final class TabsDemoTabCoordinator: StackCoordinator {
                 tab: tab,
                 selection: demo.router.selection,
                 showsAllTabs: demo.showsAllTabs,
-                onChangeTabs: { demo.toggleTabs() },
-                onClose: { demo.close() }
+                actions: TabsDemoActions(
+                    onChangeTabs: { demo.toggleTabs() },
+                    onPush: { self.showProduct() },
+                    onClose: { demo.close() }
+                )
             )
         }
+    }
+
+    package var destinations: some Destinations {
+        Destination(TabsDemoProductRoute.self) { _ in self.factory.makeTabsDemoProduct(in: self.tab) }
     }
 
     // `LabFactory` makes it, and builds its screen.
@@ -140,6 +149,19 @@ package final class TabsDemoTabCoordinator: StackCoordinator {
         self.demo = demo
         self.factory = factory
     }
+
+    // Pushes a product on this tab's own stack, under the tab bar.
+    package func showProduct() {
+        router.push(TabsDemoProductRoute())
+    }
+}
+
+// The product each tab of the Tabs story can push on its own stack.
+//
+// Conformances:
+// - `Route`, so the tab's stack router can push it and find its destination.
+package struct TabsDemoProductRoute: Route {
+    package init() { }
 }
 
 // A tab of the Tabs story.

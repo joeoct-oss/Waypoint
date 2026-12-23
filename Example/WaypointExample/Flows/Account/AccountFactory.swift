@@ -159,12 +159,14 @@ package struct AccountFactory {
     }
 
     package func makeLab(
-        onSelectBranch: @escaping (Branch) -> Void,
+        demos: LabDemoCoordinator,
+        onSelectCapability: @escaping (LabCapability) -> Void,
         onSelectStory: @escaping (ViewModelStory) -> Void,
         onSelectTool: @escaping (LabTool) -> Void
     ) -> LabView {
         LabView(
-            onSelectBranch: onSelectBranch,
+            demos: demos,
+            onSelectCapability: onSelectCapability,
             onSelectStory: onSelectStory,
             eventCount: dependencies.events.entries.count,
             onSelectTool: onSelectTool

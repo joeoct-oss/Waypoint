@@ -10,11 +10,11 @@ import ExampleCatalog
 import Foundation
 
 // What the launch arguments ask for: start from a fresh install, start signed in, open the
-// Navigation Lab, open one of its entries, skip the splash or keep it up longer, push products onto
+// Navigation Lab, open one of its demos, skip the splash or keep it up longer, push products onto
 // the shop with a change mid-push, draw the product page's related link as a system link, make it
 // push a route with no destination in its stack, or make the Lab's demo reviews load slower,
 // or make a product fail to load until the reader tries again. UI
-// tests use them to start a journey or open any Lab entry directly. `startingOver()` gives the
+// tests use them to start a journey or open any Lab demo directly. `startingOver()` gives the
 // options for starting a window over after Clear all data: the same splash, and no screen opened
 // directly. Plain values read once, so `nonisolated`: a route, which is nonisolated, reads them
 // from another module to build the Lab's launch path.
@@ -24,8 +24,7 @@ package nonisolated struct LaunchOptions {
     package let clearsData: Bool
     package let signsIn: Bool
     package let opensLab: Bool
-    package let branch: Branch?
-    package let entry: FlowEntry?
+    package let labExample: LabExample?
     package let splashDuration: Duration
     package let shopSteps: ShopLaunchSteps
     package let usesSystemLinks: Bool
@@ -35,19 +34,11 @@ package nonisolated struct LaunchOptions {
     package let failsFirstProductLoad: Bool
 
     package init(defaults: UserDefaults) {
-        let branch = Self.value(Branch.self, for: .branch, in: defaults)
-        let flow = Self.value(ExampleFlow.self, for: .flow, in: defaults)
-        let kind = Self.value(FlowKind.self, for: .kind, in: defaults)
-        let opensLab = defaults.bool(forKey: LaunchArgument.lab.rawValue) || branch != nil
+        let labExample = Self.value(LabExample.self, for: .labExample, in: defaults)
         clearsData = defaults.bool(forKey: LaunchArgument.clearData.rawValue)
         signsIn = defaults.bool(forKey: LaunchArgument.signedIn.rawValue)
-        self.opensLab = opensLab
-        self.branch = branch
-        entry = Self.makeEntry(
-            branch: branch,
-            flow: flow,
-            kind: kind
-        )
+        opensLab = defaults.bool(forKey: LaunchArgument.lab.rawValue) || labExample != nil
+        self.labExample = labExample
         splashDuration = Self.makeSplashDuration(in: defaults)
         shopSteps = ShopLaunchSteps(
             productIDs: Self.makeProductIDs(in: defaults),
@@ -63,8 +54,7 @@ package nonisolated struct LaunchOptions {
         clearsData = false
         signsIn = false
         opensLab = false
-        branch = nil
-        entry = nil
+        labExample = nil
         self.splashDuration = splashDuration
         shopSteps = .none
         usesSystemLinks = false
@@ -105,21 +95,6 @@ package nonisolated struct LaunchOptions {
     private static func makeProductIDs(in defaults: UserDefaults) -> [Int] {
         let text = defaults.string(forKey: LaunchArgument.shopPath.rawValue) ?? ""
         return text.split(separator: ",").compactMap { Int($0) }
-    }
-
-    private static func makeEntry(
-        branch: Branch?,
-        flow: ExampleFlow?,
-        kind: FlowKind?
-    ) -> FlowEntry? {
-        guard let branch, let flow, let kind else {
-            return nil
-        }
-        return FlowEntry(
-            branch: branch,
-            flow: flow,
-            kind: kind
-        )
     }
 
     package func startingOver() -> LaunchOptions {

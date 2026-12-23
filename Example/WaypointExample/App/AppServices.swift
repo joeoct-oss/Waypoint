@@ -175,7 +175,8 @@ final class AppServices {
     func labDependencies() -> LabDependencies {
         LabDependencies(
             catalog: catalog,
-            navigation: navigation
+            navigation: navigation,
+            events: events
         )
     }
 

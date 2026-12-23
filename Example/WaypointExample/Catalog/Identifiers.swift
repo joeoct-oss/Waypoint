@@ -7,8 +7,8 @@
 //
 
 // Accessibility identifiers shared by the app and its UI tests. Journey screens use
-// `<flow>.<screen>`, and the Navigation Lab uses `root.<branch>`, `<branch>.<flow>.<kind>` for an
-// entry, and `placeholder.<flow>.<kind>` for the screen it opens.
+// `<flow>.<screen>`, and the Navigation Lab uses `lab.capability.<name>` for a capability
+// and `lab.example.<name>` for a demo in it.
 package nonisolated enum Identifiers {
     package static let splash = "splash"
     package static let signIn = "auth.signIn"
@@ -109,6 +109,25 @@ package nonisolated enum Identifiers {
     package static let settingsButton = "account.settings"
     package static let labButton = "settings.lab"
     package static let lab = "lab"
+    package static let labKind = "lab.kind"
+    package static let labFinished = "lab.finished"
+    package static let labFinishedLog = "lab.finished.eventLog"
+    package static let tabsDemoPush = "lab.tabs.push"
+    package static let tabsDemoPushed = "lab.tabs.pushed"
+    package static let detailsOpen = "lab.details.open"
+    package static let details = "lab.details"
+    package static let detailsSize = "lab.details.size"
+    package static let rootLogin = "lab.root.login"
+    package static let rootLoginEmail = "lab.root.login.email"
+    package static let rootLoginPassword = "lab.root.login.password"
+    package static let rootLoginSubmit = "lab.root.login.submit"
+    package static let rootLoginDemoAccount = "lab.root.login.demoAccount"
+    package static let rootLoginError = "lab.root.login.error"
+    package static let rootTabs = "lab.root.tabs"
+    package static let rootSignOut = "lab.root.signOut"
+    package static let rootExpire = "lab.root.expire"
+    package static let whatsNewContinue = "lab.root.whatsNew.continue"
+    package static let queuedOutcome = "lab.root.queuedOutcome"
     package static let labStylePicker = "lab.style.picker"
     package static let labStyleSample = "lab.style.sample"
     package static let labTryStyle = "lab.style.try"
@@ -183,12 +202,12 @@ package nonisolated enum Identifiers {
         "order.\(id)"
     }
 
-    package static func branch(_ branch: Branch) -> String {
-        "root.\(branch.rawValue)"
+    package static func labCapability(_ capability: LabCapability) -> String {
+        "lab.capability.\(capability.rawValue)"
     }
 
-    package static func entry(_ entry: FlowEntry) -> String {
-        "\(entry.branch.rawValue).\(entry.flow.rawValue).\(entry.kind.rawValue)"
+    package static func labExample(_ example: LabExample) -> String {
+        "lab.example.\(example.rawValue)"
     }
 
     package static func labStory(_ story: ViewModelStory) -> String {
@@ -201,9 +220,5 @@ package nonisolated enum Identifiers {
 
     package static func eventLogEntry(_ outcome: String) -> String {
         "lab.eventLog.\(outcome)"
-    }
-
-    package static func placeholder(_ entry: FlowEntry) -> String {
-        "placeholder.\(entry.flow.rawValue).\(entry.kind.rawValue)"
     }
 }

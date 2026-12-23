@@ -8,9 +8,8 @@
 
 import XCTest
 
-// The Navigation Lab's entry points: both branches, a placeholder on each, the launch arguments
-// that open an entry directly, the Detail push flow, which runs for real, and the Lab tools: the
-// event log and the navigation tree.
+// The Navigation Lab's Detail push and Tabs demos, and the Lab tools: the event log and the
+// navigation tree.
 @MainActor
 final class LabTests: XCTestCase {
     private static let lampID = 1
@@ -28,39 +27,6 @@ final class LabTests: XCTestCase {
     private static let accountTab = "Account"
     private static let fewTabs = 2
     private static let allTabs = 4
-
-    // The launch arguments open an entry directly: the UIKit branch's UIKit-kind sheet placeholder,
-    // the one entry here that draws `PlaceholderViewController`. Back walks to the Lab, which shows
-    // both branches, and on each branch the first entry that isn't built yet, a SwiftUI-kind one,
-    // opens its placeholder from a tap. That every unbuilt entry has a placeholder and only the
-    // runnable ones have a demo is `FlowEntryCatalogTests`.
-    func testBranchesOpenTheirPlaceholders() throws {
-        let entry = FlowEntry(
-            branch: .uiKit,
-            flow: .sheet,
-            kind: .uiKit
-        )
-        let app = ExampleApp.launch(
-            branch: entry.branch,
-            flow: entry.flow,
-            kind: entry.kind
-        )
-        let placeholder = app.otherElements[Identifiers.placeholder(entry)]
-        XCTAssertTrue(placeholder.waitForExistence(timeout: UITestSteps.timeout), "the launch opened nothing")
-        app.goBack()
-        app.goBack()
-
-        for branch in Branch.allCases {
-            let card = app.buttons[Identifiers.branch(branch)]
-            XCTAssertTrue(card.waitForExistence(timeout: UITestSteps.timeout), "missing \(branch.rawValue) branch")
-        }
-        for branch in Branch.allCases {
-            open(branch, in: app)
-            let unbuilt = FlowEntry.entries(in: branch).first { !$0.isRunnable }
-            assertEntryOpensPlaceholder(try XCTUnwrap(unbuilt), in: app)
-            app.goBack()
-        }
-    }
 
     func testEventLogListsOutcomes() {
         let app = ExampleApp.launch(
@@ -89,8 +55,8 @@ final class LabTests: XCTestCase {
     func testNavigationTreeShowsCurrentRoute() {
         let app = ExampleApp.launch(lab: true)
 
-        // The Lab tools sit below the branches and the stories, so the row is scrolled into view
-        // before the tap.
+        // The Lab tools sit below the capabilities and the stories, so the row is scrolled into
+        // view before the tap.
         let row = app.buttons[Identifiers.labTool(.navigationTree)]
         XCTAssertTrue(app.reveal(row), "missing \(Identifiers.labTool(.navigationTree))")
         row.tap()
@@ -147,7 +113,7 @@ final class LabTests: XCTestCase {
     // TX-04: the Tabs story's tabs change at run time. Search stays selected when it stays, and
     // removing the selected Account tab falls back to Shop.
     func testTabsChangeAtRunTime() {
-        let app = openEntry(.tabs)
+        let app = openExample(.changeTabs)
         let change = app.buttons[Identifiers.tabsDemoChange]
         assertTabs(count: Self.fewTabs, selected: Self.shopTab, in: app)
 
@@ -194,20 +160,19 @@ final class LabTests: XCTestCase {
         return product
     }
 
-    // Opens the SwiftUI branch's Detail push entry and waits for its shop list.
+    // Opens the Detail push demo and waits for its shop list.
     private func openDetailPush() -> XCUIApplication {
-        let app = openEntry(.detailPush)
+        let app = openExample(.goBack)
         let firstProduct = app.buttons[Identifiers.product(id: 1)]
         XCTAssertTrue(firstProduct.waitForExistence(timeout: UITestSteps.timeout))
         return app
     }
 
-    private func openEntry(_ entry: FlowEntry) -> XCUIApplication {
+    // Opens a demo from its capability's screen.
+    private func openExample(_ example: LabExample) -> XCUIApplication {
         let app = ExampleApp.launch(lab: true)
-        open(entry.branch, in: app)
-        let button = app.buttons[Identifiers.entry(entry)]
-        XCTAssertTrue(app.reveal(button), "missing \(Identifiers.entry(entry))")
-        button.tap()
+        app.buttons[Identifiers.labCapability(example.capability)].tapWhenReady()
+        app.buttons[Identifiers.labExample(example)].tapWhenReady()
         return app
     }
 
@@ -222,30 +187,5 @@ final class LabTests: XCTestCase {
         XCTAssertEqual(app.tabBars.buttons.count, count, line: line)
         let text = selection.label + " " + (selection.value as? String ?? "")
         XCTAssertTrue(text.contains(tab), text, line: line)
-    }
-
-    private func assertEntryOpensPlaceholder(
-        _ entry: FlowEntry,
-        in app: XCUIApplication
-    ) {
-        let button = app.buttons[Identifiers.entry(entry)]
-        XCTAssertTrue(app.reveal(button), "missing \(Identifiers.entry(entry))")
-        button.tap()
-
-        let placeholder = app.otherElements[Identifiers.placeholder(entry)]
-        XCTAssertTrue(
-            placeholder.waitForExistence(timeout: UITestSteps.timeout),
-            "\(Identifiers.entry(entry)) opened nothing"
-        )
-        app.goBack()
-    }
-
-    private func open(
-        _ branch: Branch,
-        in app: XCUIApplication
-    ) {
-        let card = app.buttons[Identifiers.branch(branch)]
-        XCTAssertTrue(card.waitForExistence(timeout: UITestSteps.timeout))
-        card.tap()
     }
 }
