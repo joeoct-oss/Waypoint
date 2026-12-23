@@ -44,7 +44,7 @@ never_reused = true
 
 # The DocC catalogs, the site folder and the site build: only the docs build reads them.
 [[rules]]
-pattern = 'Sources/[^/]+/[^/]+\.docc/.*|site/.*|scripts/sitebuilder/.*|scripts/(build-docs\.sh|build-site-pages\.py)'
+pattern = 'Sources/[^/]+/[^/]+\.docc/.*|site/.*|scripts/build-docs\.sh'
 legs = ["docs"]
 
 # Read by no leg: Markdown outside a DocC catalog, licence, review tool and service config, and
@@ -254,7 +254,7 @@ paths = ["Sources/WaypointCore/WaypointCore.docc/Resources/step.swift"]
 legs = ["docs"]
 
 [[cases]]
-paths = ["site/css/waypoint.css", "scripts/sitebuilder/docs.py", "scripts/build-docs.sh"]
+paths = ["site/src/styles/theme.css", "site/package.json", "scripts/build-docs.sh"]
 legs = ["docs"]
 
 [[cases]]

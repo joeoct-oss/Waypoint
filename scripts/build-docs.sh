@@ -7,15 +7,15 @@
 #  Copyright © 2026 Yousef Mohamed. MIT License.
 #
 # Builds the website: the WaypointCore and Waypoint catalogs, built for iOS so the renderer
-# pages have their symbols and merged into one archive, then every page of the site written
-# from that archive and from the site folder by scripts/build-site-pages.py: the start page,
-# the documentation, the tutorials overview, the examples, the page a wrong address gets,
-# sitemap.xml, robots.txt and llms.txt. site/README.md is the map of the site folder.
+# pages have their symbols and merged into one archive, then every page of the site built from
+# that archive by the project in the site folder: the start page, the documentation, the
+# tutorials overview, the examples, the page a wrong address gets, the sitemap, robots.txt and
+# llms.txt. site/README.md is the map of the site folder.
 #
 # Usage: scripts/build-docs.sh
 # Output: .build/docs-site (upload it with scripts/deploy-docs.sh).
-# Runs on a Mac with Xcode and Python 3.12 or later. On Linux the renderers compile empty, so
-# the site would have no SwiftUI or UIKit symbols.
+# Runs on a Mac with Xcode and the Node.js that site/package.json names. On Linux the renderers
+# compile empty, so the site would have no SwiftUI or UIKit symbols.
 
 set -euo pipefail
 
@@ -51,6 +51,13 @@ xcrun docc merge "${ARCHIVES[@]}" \
     --output-path "$WORK_DIR/Waypoint.doccarchive"
 
 echo "==> site pages"
-python3 -I scripts/build-site-pages.py "$WORK_DIR/Waypoint.doccarchive" "$SITE_DIR"
+if ! command -v npm > /dev/null; then
+    echo "error: npm is missing; install the Node.js that site/package.json names" >&2
+    exit 1
+fi
+# Exactly the packages of the lock file, and no usage report sent from the build.
+npm --prefix site ci
+WAYPOINT_DOCS_ARCHIVE="$PWD/$WORK_DIR/Waypoint.doccarchive" ASTRO_TELEMETRY_DISABLED=1 \
+    npm --prefix site run build -- --outDir "$PWD/$SITE_DIR"
 
 echo "Website built in $SITE_DIR"

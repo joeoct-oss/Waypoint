@@ -25,8 +25,8 @@ reviews:
     # nitpicks, where no thread has to be resolved.
     profile: chill
     # Generated or build output, never written by hand: nothing in it to review. Tuist
-    # generates the example app's projects, workspaces and Derived folder. The vendored docs
-    # site scripts are third-party code copied as released.
+    # generates the example app's projects, workspaces and Derived folder. The website's
+    # fonts are third-party files copied as released, and npm writes its lock file.
     path_filters:
       - "!**/Package.resolved"
       - "!**/.build/**"
@@ -34,7 +34,8 @@ reviews:
       - "!Example/Derived/**"
       - "!**/*.xcodeproj/**"
       - "!**/*.xcworkspace/**"
-      - "!site/fonts/**"
+      - "!site/src/assets/fonts/**"
+      - "!site/package-lock.json"
     # CodeRabbit approves a PR once no finding of major severity or worse is open and no
     # pre-merge check in error mode fails, and requests changes otherwise. Main's ruleset
     # requires one approving review and dismisses it when new commits are pushed, so a PR

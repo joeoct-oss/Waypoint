@@ -634,7 +634,7 @@ detect_changes() {
     local file
     while IFS= read -r file; do
         case "$file" in
-            *.md | *.docc/* | site/* | scripts/sitebuilder/* | scripts/build-site-pages.py) continue ;;
+            *.md | *.docc/* | site/*) continue ;;
         esac
         case "$file" in
             Sources/Waypoint/* | Sources/WaypointUIKit/* | Example/*) CHANGED_UI=true ;;
