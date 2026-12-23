@@ -23,6 +23,9 @@ import Waypoint
 // newest navigation issue from Shop or Search shows over their pushed screens, and above the tab
 // bar on their roots. The gate runs the action it held once the sheet has closed, and its notices
 // show over the tabs.
+//
+// Stand-in for Waypoint: drawn tabs. To port, delete this once Waypoint draws the tab bar from
+// the tab router.
 struct MainTabView: View {
     let main: MainCoordinator
 
