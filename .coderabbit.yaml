@@ -1,7 +1,10 @@
 # yaml-language-server: $schema=https://docs.coderabbit.ai/schema/schema.v3.json
-# CodeRabbit reviews every pull request here on its free open-source plan. It adds to the
-# existing review and replaces nothing: nothing writes commits, edits the PR description or
-# comments on issues. V3 layout: this file holds settings only. What to look for in each kind of
+# CodeRabbit reviews every pull request here but Dependabot's, which its free open-source plan
+# skips, so Gitar's approval alone is enough for one whose commits are all Dependabot's own; the
+# header of scripts/check-reviewer-approvals.py holds the rule, and scripts/auto-merge.sh still
+# leaves a major update for the owner. It adds to the existing review and replaces nothing:
+# nothing writes commits, edits the PR description or comments on issues. V3 layout: this file
+# holds settings only. What to look for in each kind of
 # file lives in .coderabbit/instructions/, and the pre-merge checks live in
 # .coderabbit/pre-merge-checks/, one Markdown file each. CodeRabbit owns the written style rules;
 # Gitar (.gitar/) owns bugs, security and logic. Settings V3 keeps out of the file (finishing
