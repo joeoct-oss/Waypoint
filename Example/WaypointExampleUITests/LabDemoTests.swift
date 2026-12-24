@@ -19,6 +19,8 @@ final class LabDemoTests: XCTestCase {
     private static let menuPress: TimeInterval = 1.2
     private static let queued = "queued"
     private static let large = "Large"
+    // How long a drag waits for the demo to name the new size before it drags again.
+    private static let settleTimeout: TimeInterval = 3
     private static let byReader = NSPredicate(format: "label CONTAINS 'by user'")
 
     // HB-03: every capability is listed, its demos say whether they run, and one that is Soon can't
@@ -91,15 +93,9 @@ final class LabDemoTests: XCTestCase {
         let bar = app.navigationBars["Details"]
         XCTAssertTrue(bar.waitForExistence(timeout: UITestSteps.timeout))
 
-        bar.swipeUp(velocity: .fast)
-
         let size = app.descendants(matching: .any)[Identifiers.detailsSize]
         XCTAssertTrue(size.waitForExistence(timeout: UITestSteps.timeout))
-        let isLarge = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", Self.large, Self.large)
-        let expected = [
-            expectation(for: isLarge, evaluatedWith: size)
-        ]
-        XCTAssertEqual(XCTWaiter().wait(for: expected, timeout: UITestSteps.timeout), .completed)
+        XCTAssertTrue(dragToLarge(bar, showing: size, in: app), "the demo didn't say the sheet is large")
     }
 
     // LG-01 and LG-02: a wrong password says so, and signing in replaces the login with the tabs.
@@ -154,5 +150,24 @@ final class LabDemoTests: XCTestCase {
         XCTAssertTrue(outcome.waitForExistence(timeout: UITestSteps.timeout))
         let text = outcome.label + " " + (outcome.value as? String ?? "")
         XCTAssertTrue(text.contains(Self.queued), text)
+    }
+
+    // Drags the sheet up until the demo names its large size, at most `maxTaps` times.
+    private func dragToLarge(
+        _ bar: XCUIElement,
+        showing size: XCUIElement,
+        in app: XCUIApplication
+    ) -> Bool {
+        let isLarge = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", Self.large, Self.large)
+        for _ in 0..<UITestSteps.maxTaps {
+            bar.dragSheetUp(in: app)
+            let expected = [
+                XCTNSPredicateExpectation(predicate: isLarge, object: size)
+            ]
+            if XCTWaiter().wait(for: expected, timeout: Self.settleTimeout) == .completed {
+                return true
+            }
+        }
+        return false
     }
 }
