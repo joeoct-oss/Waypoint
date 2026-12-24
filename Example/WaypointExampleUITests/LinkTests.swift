@@ -21,6 +21,9 @@ final class LinkTests: XCTestCase {
     private static let sessionEnded = "Your session ended"
     private static let email = "nova@example.com"
     private static let password = "orbit123"
+    private static let dragPress: TimeInterval = 0.1
+    // The share sheet's Close button, by the identifier iOS gives it or by its label.
+    private static let closeButton = NSPredicate(format: "identifier == 'header.closeButton' OR label == 'Close'")
 
     // DL-01: a product link from the Lab opens the product in Shop, and Back goes to Shop.
     func testProductLinkOpensInShop() {
@@ -102,7 +105,7 @@ final class LinkTests: XCTestCase {
 
         let waiting = app.descendants(matching: .any)[Identifiers.linkWaiting]
         XCTAssertTrue(waiting.waitForExistence(timeout: UITestSteps.timeout), "the link didn't wait")
-        sheet.swipeDown(velocity: .fast)
+        XCTAssertTrue(close(sheet, in: app), "the share sheet stayed open")
         XCTAssertTrue(app.navigationBars[Self.order].waitForExistence(timeout: UITestSteps.timeout))
     }
 
@@ -124,6 +127,23 @@ final class LinkTests: XCTestCase {
         app.closeSavePasswordOffer()
         let ended = app.descendants(matching: .any)[Identifiers.sessionEnded]
         XCTAssertTrue(ended.waitForNonExistence(timeout: UITestSteps.timeout), "Orders still says it ended")
+    }
+
+    // Closes the share sheet by its Close button, or by a drag from its top where it has none. A
+    // swipe on its content only scrolls it.
+    private func close(
+        _ sheet: XCUIElement,
+        in app: XCUIApplication
+    ) -> Bool {
+        let button = app.buttons.matching(Self.closeButton).firstMatch
+        if button.exists, button.isHittable {
+            button.tap()
+        } else {
+            let top = sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02))
+            let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98))
+            top.press(forDuration: Self.dragPress, thenDragTo: bottom)
+        }
+        return sheet.waitForNonExistence(timeout: UITestSteps.timeout)
     }
 
     private func open(
