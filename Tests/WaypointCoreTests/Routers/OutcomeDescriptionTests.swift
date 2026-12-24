@@ -14,7 +14,7 @@ import WaypointTestSupport
 /// Pins how outcomes, issues and failures print (see the Descriptions article).
 @Suite("Outcome descriptions")
 struct OutcomeDescriptionTests {
-    let issue = NavigationIssue(
+    static let issue = NavigationIssue(
         kind: .routeNotInPath,
         flow: FlowID("shop"),
         message: "HomeRoute is not in the path [].",
@@ -28,19 +28,19 @@ struct OutcomeDescriptionTests {
         #expect(NavigationOutcome.alreadyThere.description == "alreadyThere")
         #expect(NavigationOutcome.queued.description == "queued")
         #expect(NavigationOutcome.ignored.description == "ignored")
-        #expect(NavigationOutcome.failed(NavigationFailure(issue: issue)).description == "failed routeNotInPath")
+        #expect(NavigationOutcome.failed(NavigationFailure(issue: Self.issue)).description == "failed routeNotInPath")
     }
 
     @Test("An issue's description names its flow and call site")
     func issueDescriptionNamesFlowAndCallSite() {
-        #expect(issue.description == "routeNotInPath flow=shop at=ShopCoordinator.swift:42")
+        #expect(Self.issue.description == "routeNotInPath flow=shop at=ShopCoordinator.swift:42")
         let expected = "routeNotInPath flow=shop at=ShopCoordinator.swift:42\n  HomeRoute is not in the path []."
-        #expect(issue.debugDescription == expected)
+        #expect(Self.issue.debugDescription == expected)
     }
 
     @Test("A failure's description names its issue, flow and call site")
     func failureDescription() {
-        let failure = NavigationFailure(issue: issue)
+        let failure = NavigationFailure(issue: Self.issue)
 
         #expect(failure.description == "failed routeNotInPath flow=shop at=ShopCoordinator.swift:42")
     }
@@ -50,20 +50,20 @@ struct OutcomeDescriptionTests {
         let same = NavigationIssue(
             kind: .routeNotInPath,
             flow: FlowID("shop"),
-            message: issue.message,
+            message: Self.issue.message,
             file: "Shop/ShopCoordinator.swift",
             line: 42
         )
         let other = NavigationIssue(
             kind: .routeNotInPath,
             flow: FlowID("shop"),
-            message: issue.message,
+            message: Self.issue.message,
             file: "Shop/ShopCoordinator.swift",
             line: 43
         )
 
-        #expect(issue != other)
-        #expect(issue == same)
+        #expect(Self.issue != other)
+        #expect(Self.issue == same)
     }
 
     @Test("Issue messages keep route fields private")
@@ -80,10 +80,10 @@ struct OutcomeDescriptionTests {
 
     @Test("didChange is true only for applied and recovered outcomes")
     func didChangeMatchesEveryOutcome() {
-        let failure = NavigationFailure(issue: issue)
+        let failure = NavigationFailure(issue: Self.issue)
 
         #expect(NavigationOutcome.applied.didChange)
-        #expect(NavigationOutcome.recovered(issue, by: .popToRoot).didChange)
+        #expect(NavigationOutcome.recovered(Self.issue, by: .popToRoot).didChange)
         #expect(!NavigationOutcome.alreadyThere.didChange)
         #expect(!NavigationOutcome.queued.didChange)
         #expect(!NavigationOutcome.ignored.didChange)
@@ -92,11 +92,11 @@ struct OutcomeDescriptionTests {
 
     @Test("failure is set only for a failed outcome")
     func failureMatchesEveryOutcome() {
-        let failure = NavigationFailure(issue: issue)
+        let failure = NavigationFailure(issue: Self.issue)
 
         #expect(NavigationOutcome.failed(failure).failure == failure)
         #expect(NavigationOutcome.applied.failure == nil)
-        #expect(NavigationOutcome.recovered(issue, by: .popToRoot).failure == nil)
+        #expect(NavigationOutcome.recovered(Self.issue, by: .popToRoot).failure == nil)
         #expect(NavigationOutcome.alreadyThere.failure == nil)
         #expect(NavigationOutcome.queued.failure == nil)
         #expect(NavigationOutcome.ignored.failure == nil)
@@ -111,7 +111,7 @@ struct OutcomeDescriptionTests {
             file: "Shop/ShopCoordinator.swift",
             line: 42
         )
-        let failure = NavigationFailure(issue: issue, fallback: .push, fallbackIssue: fallbackIssue)
+        let failure = NavigationFailure(issue: Self.issue, fallback: .push, fallbackIssue: fallbackIssue)
 
         let lines = failure.debugDescription(revealingPrivateValues: false).split(separator: "\n")
 

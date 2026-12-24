@@ -174,13 +174,18 @@
     /// - `StackCoordinator`, so its root is built with the screen builder.
     private final class ScreensOptionalCoordinator: StackCoordinator {
         /// Whether the root shows the cart.
-        let showsCart = true
+        let showsCart: Bool
 
         /// The cart, when `showsCart`.
         var root: some View {
             if showsCart {
                 ScreensCartView()
             }
+        }
+
+        /// Creates a coordinator whose root shows the cart.
+        init() {
+            showsCart = true
         }
     }
 

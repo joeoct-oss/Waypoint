@@ -62,7 +62,7 @@ final class StackMirror {
     /// something the router refused.
     ///
     /// `var` because each refused change adds one. Only ``screenDidShow(count:)`` changes it.
-    private(set) var redrawCount = 0
+    private(set) var redrawCount: Int
 
     /// When the last transition started, or `nil` before the first.
     ///
@@ -76,37 +76,37 @@ final class StackMirror {
     ///
     /// `var` because each change shown waits for its drawing. Only `show(_:)` and
     /// `restartTransitionAfterDrawing(_:)` change it.
-    @ObservationIgnored private var isAwaitingDrawing = false
+    @ObservationIgnored private var isAwaitingDrawing: Bool
 
     /// Whether a held change waits for the running transition to end.
     ///
     /// `var` because a hold starts and ends. Only `hold(for:)` and `endHold()` change it.
-    @ObservationIgnored private var isHolding = false
+    @ObservationIgnored private var isHolding: Bool
 
     /// Goes up by one with each push shown, so only the newest push reports its end.
     ///
     /// `var` because each push shown adds one. Only `reportPush(of:)` changes it.
-    @ObservationIgnored private var pushCount = 0
+    @ObservationIgnored private var pushCount: Int
 
     /// The route types whose destination a screen inside this stack registered.
     ///
     /// `var` because destinations register as screens are drawn. Only
     /// ``registerDestination(_:)`` changes it. Not observed, so registering while drawing is safe.
-    @ObservationIgnored private var destinations: Set<RouteKey> = []
+    @ObservationIgnored private var destinations: Set<RouteKey>
 
     /// The issue reported for each route type with no destination in this stack, kept so each
     /// type is reported once.
     ///
     /// `var` because a type is added when first found missing. Only `checkDestinations()` changes
     /// it.
-    @ObservationIgnored private var reportedMissing: [RouteKey: NavigationIssue] = [:]
+    @ObservationIgnored private var reportedMissing: [RouteKey: NavigationIssue]
 
     /// The route types on screen with no destination in this stack, with the issue reported for
     /// each. The stack shows its missing-destination screen for these.
     ///
     /// `var` because it follows what is shown and what registers. Only `checkDestinations()`
     /// changes it.
-    private(set) var missingDestinations: [RouteKey: NavigationIssue] = [:]
+    private(set) var missingDestinations: [RouteKey: NavigationIssue]
 
     /// Whether a change is waiting for the running transition to end.
     var isHoldingChange: Bool {
@@ -115,9 +115,16 @@ final class StackMirror {
 
     /// A mirror that shows the router's path as it is now.
     init(router: StackRouter, holdsTransitions: Bool, clock: any TransitionClock) {
+        isAwaitingDrawing = false
+        isHolding = false
+        pushCount = 0
+        destinations = []
+        reportedMissing = [:]
         self.router = router
         self.holdsTransitions = holdsTransitions
         self.clock = clock
+        redrawCount = 0
+        missingDestinations = [:]
         self.shown = router.drawnPath
     }
 

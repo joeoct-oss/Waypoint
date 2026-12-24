@@ -39,10 +39,11 @@ final class RouterTable {
         ///
         /// `var` because tabs are added and removed. Only `keepChild(_:for:)` and
         /// `takeChild(for:)` change it.
-        private(set) var children: [AnyHashable: AnyObject] = [:]
+        private(set) var children: [AnyHashable: AnyObject]
 
         /// Creates an entry for `coordinator`.
         init(coordinator: AnyObject, router: any TreeNode, ownsRouter: Bool) {
+            children = [:]
             self.coordinator = coordinator
             self.router = router
             self.ownsRouter = ownsRouter
@@ -74,12 +75,12 @@ final class RouterTable {
     /// Each coordinator's entry, by the coordinator's identity.
     ///
     /// `var` because coordinators come and go. Only `store(_:as:)` and `sweep()` change it.
-    private var entries: [ObjectIdentifier: Entry] = [:]
+    private var entries: [ObjectIdentifier: Entry]
 
     /// Whether a sweep is removing entries, so a sweep started meanwhile does nothing.
     ///
     /// `var` because it is set for the length of one sweep. Only `sweep()` changes it.
-    private var isSweeping = false
+    private var isSweeping: Bool
 
     /// While a lazy start builds its child: the parent's tree, and the child type whose first
     /// default `makeRouter()` makes its router inside that tree. `nil` otherwise, and once taken.
@@ -96,7 +97,10 @@ final class RouterTable {
     private var markedRouter: StackRouter?
 
     /// Creates an empty table. The app uses ``shared``; tests make their own.
-    init() { }
+    init() {
+        entries = [:]
+        isSweeping = false
+    }
 
     /// The root name a coordinator type gets by default: its name without `Coordinator`.
     static func typeRootName(of type: Any.Type) -> String {

@@ -58,10 +58,11 @@ final class ChildFlow<Output: Sendable>: ChildFlowRecord {
     /// Whether the start that made it was committed.
     ///
     /// `var` because the start commits after the record is made. Only `start()` changes it.
-    private(set) var isStarted = false
+    private(set) var isStarted: Bool
 
     /// A record for `coordinator`, whose parent gets the result in `onFinish`.
     init(coordinator: AnyObject, onFinish: @escaping (FlowResult<Output>) -> Void) {
+        isStarted = false
         self.coordinator = coordinator
         self.coordinatorType = ObjectIdentifier(type(of: coordinator))
         self.onFinish = onFinish

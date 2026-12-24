@@ -128,7 +128,11 @@ private enum OtherFlow: NavigationFlow {
 // - `Sendable`, because a handler can be called from any thread; its one stored value is a spy of
 //   strings, which is `Sendable`.
 private final class IssueRecorder: LogHandler, Sendable {
-    let logged = Spy<String, Void>()
+    let logged: Spy<String, Void>
+
+    init() {
+        logged = Spy<String, Void>()
+    }
 
     func isEnabled(level: LogLevel, category: LogCategory) -> Bool {
         category == .issues

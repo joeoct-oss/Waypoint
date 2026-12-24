@@ -126,20 +126,20 @@ struct IssueDraft {
 final class TransactionStore {
     /// Every router changed so far, in the order it was first changed. `var` because routers
     /// join as steps change them, through ``enlist(_:)``.
-    private var participants: [any TransactionParticipant] = []
+    private var participants: [any TransactionParticipant]
 
     /// The routers already in `participants`. `var` because routers join as steps change them,
     /// through ``enlist(_:)``.
-    private var enlisted: Set<ObjectIdentifier> = []
+    private var enlisted: Set<ObjectIdentifier>
 
     /// The changes so far, in order. `var` because each step adds its changes, through
     /// ``record(_:in:)``.
-    private(set) var changes: [AppliedChange] = []
+    private(set) var changes: [AppliedChange]
 
     /// Issues to report when the transaction ends, in order, with the level to log them at:
     /// `.error` for a recovered call, `.fault` for a failed one. `var` because steps add them,
     /// through ``keep(_:level:)``.
-    private(set) var issues: [(issue: NavigationIssue, level: LogLevel)] = []
+    private(set) var issues: [(issue: NavigationIssue, level: LogLevel)]
 
     /// The first failed step of a transaction, if any. Later steps are skipped. `var` because a
     /// step can fail, through ``note(_:)``, and a custom fallback runs with it set aside, through
@@ -152,11 +152,11 @@ final class TransactionStore {
 
     /// Whether any step of a transaction changed something. `var` because steps change things,
     /// through ``note(_:)``.
-    private var hasChanged = false
+    private var hasChanged: Bool
 
     /// Who the changes being recorded now come from. `var` because a fallback's changes are
     /// marked as its own, through ``asFallback(_:)``.
-    private(set) var origin = ChangeOrigin.app
+    private(set) var origin: ChangeOrigin
 
     /// The route of a push skipped because the same route was still being pushed, if any.
     /// `var` because a push step can skip, through ``noteSkippedPush(_:)``.
@@ -178,6 +178,13 @@ final class TransactionStore {
 
     /// A store for one call, with the call's `trigger:`, if any.
     init(trigger: String? = nil) {
+        participants = []
+        enlisted = []
+        changes = []
+        issues = []
+        hasChanged = false
+        origin = ChangeOrigin.app
+        isClosed = false
         self.trigger = trigger
     }
 
@@ -244,7 +251,7 @@ final class TransactionStore {
     /// transaction value kept past its call, changes nothing.
     ///
     /// `var` because a transaction ends once. Only ``commit()`` and ``rollback()`` change it.
-    private(set) var isClosed = false
+    private(set) var isClosed: Bool
 
     /// Writes every working copy back.
     func commit() {

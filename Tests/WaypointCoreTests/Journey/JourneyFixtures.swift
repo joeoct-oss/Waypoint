@@ -97,7 +97,12 @@ enum JourneyFixtures {
         /// The time now.
         ///
         /// `var` because the test moves it. Only ``advance(by:)`` changes it.
-        private(set) var now = Duration.zero
+        private(set) var now: Duration
+
+        /// Creates a clock at zero.
+        init() {
+            now = Duration.zero
+        }
 
         /// Moves the clock forward.
         func advance(by duration: Duration) {

@@ -20,7 +20,7 @@ import WaypointTestSupport
 @MainActor
 struct NavigatorLookupTests {
     /// Where the wrappers in these tests are declared.
-    let site = WrapperSite(file: "Shop/ProductView.swift", line: 12)
+    static let site = WrapperSite(file: "Shop/ProductView.swift", line: 12)
 
     @Test("A flow navigator finds the nearest stack of its flow")
     func flowNavigationFindsTheNearestStackOfItsFlow() {
@@ -33,7 +33,12 @@ struct NavigatorLookupTests {
         let routers = FlowRouters().adding(shop).adding(settings).adding(undeclared)
         let reported = Spy<NavigationIssue, Void>()
 
-        let navigation = NavigatorLookup.flow(ShopFlow.self, in: routers, site: site, report: { reported($0) })
+        let navigation = NavigatorLookup.flow(
+            ShopFlow.self,
+            in: routers,
+            site: Self.site,
+            report: { issue in reported(issue) }
+        )
         navigation.push(CartRoute())
 
         let expected = [AnyRoute(CartRoute())]
@@ -59,7 +64,7 @@ struct NavigatorLookupTests {
     @Test("A navigator with no router in scope reports an issue")
     func missingRouterReportsIssue() throws {
         let reported = Spy<NavigationIssue, Void>()
-        let navigation = NavigatorLookup.stack(nil, site: site, report: { reported($0) })
+        let navigation = NavigatorLookup.stack(nil, site: Self.site, report: { issue in reported(issue) })
 
         let outcome = navigation.push(HomeRoute())
 
@@ -79,7 +84,12 @@ struct NavigatorLookupTests {
         shop.declareFlow(ShopFlow.self)
         let routers = FlowRouters().adding(shop)
         let reported = Spy<NavigationIssue, Void>()
-        let navigation = NavigatorLookup.flow(SettingsFlow.self, in: routers, site: site, report: { reported($0) })
+        let navigation = NavigatorLookup.flow(
+            SettingsFlow.self,
+            in: routers,
+            site: Self.site,
+            report: { issue in reported(issue) }
+        )
 
         let outcome = navigation.push(PrivacyRoute())
 
@@ -130,7 +140,7 @@ struct NavigatorLookupTests {
     func wrapperNavigatorsLiveAsLongAsTheFlow() {
         let router = StackRouter(configuration: .permissive)
         router.push(ProductRoute(id: 1))
-        let navigation = NavigatorLookup.stack(router, site: site, report: { _ in })
+        let navigation = NavigatorLookup.stack(router, site: Self.site, report: { _ in })
 
         router.popToRoot()
         navigation.push(HomeRoute())
@@ -158,7 +168,7 @@ struct NavigatorLookupTests {
         router.present(SettingsRoute())
         let settings = try #require(router.presented)
         let reported = Spy<NavigationIssue, Void>()
-        let dismissFlow = NavigatorLookup.dismissFlow(settings, site: site, report: { reported($0) })
+        let dismissFlow = NavigatorLookup.dismissFlow(settings, site: Self.site, report: { issue in reported(issue) })
 
         let outcome = dismissFlow()
 
@@ -171,7 +181,7 @@ struct NavigatorLookupTests {
     @Test("DismissFlow on the first stack fails as not presented")
     func dismissFlowOnTheFirstStackFails() throws {
         let router = StackRouter(configuration: .permissive)
-        let dismissFlow = NavigatorLookup.dismissFlow(router, site: site) { _ in
+        let dismissFlow = NavigatorLookup.dismissFlow(router, site: Self.site) { _ in
             Issue.record("A router was in scope.")
         }
 
@@ -184,7 +194,7 @@ struct NavigatorLookupTests {
     @Test("DismissFlow with no stack reports an issue naming its call site")
     func dismissFlowWithNoStackReportsIssue() throws {
         let reported = Spy<NavigationIssue, Void>()
-        let dismissFlow = NavigatorLookup.dismissFlow(nil, site: site, report: { reported($0) })
+        let dismissFlow = NavigatorLookup.dismissFlow(nil, site: Self.site, report: { issue in reported(issue) })
 
         let outcome = dismissFlow()
 

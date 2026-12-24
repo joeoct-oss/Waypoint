@@ -15,13 +15,13 @@ import WaypointTestSupport
 /// Descriptions article).
 @Suite("Navigation state")
 struct StateTests {
-    let filter = Presentation(style: .sheet, flow: FlowID("filter"), route: AnyRoute(SettingsRoute()))
+    static let filter = Presentation(style: .sheet, flow: FlowID("filter"), route: AnyRoute(SettingsRoute()))
 
     @Test("Stack and tab state round-trip through Codable")
     func stateRoundTripsThroughCodable() throws {
         let path = [AnyRoute(HomeRoute()), AnyRoute(ProductRoute(id: 4))]
-        let stack = StackState(path: path, presentation: filter)
-        let tabs = TabState(tabs: MainTab.homeAndShop, selection: .shop, presentation: filter)
+        let stack = StackState(path: path, presentation: Self.filter)
+        let tabs = TabState(tabs: MainTab.homeAndShop, selection: .shop, presentation: Self.filter)
 
         #expect(try roundTrip(stack) == stack)
         #expect(try roundTrip(tabs) == tabs)
@@ -67,7 +67,7 @@ struct StateTests {
 
         #expect(state.description == "[HomeRoute, ProductRoute(id: <private>)]")
         #expect(state.debugDescription(revealingPrivateValues: true) == "[HomeRoute, ProductRoute(id: 4)]")
-        #expect(StackState(presentation: filter).description == "[] + sheet SettingsRoute flow=filter")
+        #expect(StackState(presentation: Self.filter).description == "[] + sheet SettingsRoute flow=filter")
     }
 
     @Test("Tab state's description marks the selection")
@@ -85,7 +85,7 @@ struct StateTests {
         let resizable = PresentationStyle.sheet(detents: mediumAndLarge)
         let sized = PresentationStyle.sheet(detents: sizes)
 
-        #expect(filter.description == "sheet SettingsRoute flow=filter")
+        #expect(Self.filter.description == "sheet SettingsRoute flow=filter")
         #expect(cover.description == "fullScreenCover flow=login")
         #expect(resizable.description == "sheet(detents: [medium, large])")
         #expect(sized.description == "sheet(detents: [fraction(0.5), height(200.0)])")
@@ -105,14 +105,14 @@ struct StateTests {
         #expect(replaced.description == "replaced [] -> [ProductRoute(id: <private>)]")
         #expect(NavigationChange.tabSelected(from: "home", to: "shop").description == "tabSelected home -> shop")
         #expect(NavigationChange.dismissed(FlowID("filter")).description == "dismissed flow=filter")
-        #expect(NavigationChange.presented(filter).description == "presented sheet SettingsRoute flow=filter")
+        #expect(NavigationChange.presented(Self.filter).description == "presented sheet SettingsRoute flow=filter")
         #expect(pushed.debugDescription(revealingPrivateValues: true) == "pushed [ProductRoute(id: 4)]")
     }
 
     @Test("The tree describes every flow")
     func treeDescription() {
         let shopPath = [AnyRoute(ProductRoute(id: 1))]
-        let shopState = StackState(path: shopPath, presentation: filter)
+        let shopState = StackState(path: shopPath, presentation: Self.filter)
         let shop = NavigationTree(root: .stack(FlowID("shop"), shopState))
         let tabTrees = ["shop": shop]
         let main = NavigationTree(root: .tabs(FlowID("main"), selection: "shop", tabs: tabTrees))

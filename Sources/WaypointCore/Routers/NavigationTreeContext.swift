@@ -28,39 +28,39 @@ final class NavigationTreeContext {
     ///
     /// `var` because it follows each call through the main-actor turn. Only `start`, `apply`,
     /// `enqueue` and `drainQueue` change it.
-    private var turn = Turn.idle
+    private var turn: Turn
 
     /// Work to run once the current call and the calls it queued are done, such as asking a tab
     /// coordinator for the children of tabs a call added.
     ///
     /// `var` because commits add work and the end of a turn runs it. Only `runAfterTurn(_:)` and
     /// `drainQueue` change it, and `runWhenIdle(_:)` through `runAfterTurn(_:)`.
-    private var afterTurn: [() -> Void] = []
+    private var afterTurn: [() -> Void]
 
     /// Flow names used by routers in the tree.
     ///
     /// `var` because flows come and go. Only ``claimFlowName(_:)`` and ``releaseFlowName(_:)``
     /// change it.
-    private var flowNames: Set<String> = []
+    private var flowNames: Set<String>
 
     /// How many transaction intervals were measured, for each interval's id.
     ///
     /// `var` because each measured transaction takes the next id. Only ``claimIntervalID()``
     /// changes it.
-    private var intervalCount: UInt64 = 0
+    private var intervalCount: UInt64
 
     /// How many pushed screens were given an id, for each screen's id.
     ///
     /// `var` because each pushed screen takes the next id. Only ``claimScreenID()`` and
     /// `takeOver(_:)` change it.
-    private var screenCount: UInt64 = 0
+    private var screenCount: UInt64
 
     /// How many child flows were pushed in this tree, so each push's marker differs from every
     /// other, also from one of the same flow pushed again after it ended.
     ///
     /// `var` because each pushed child flow takes the next number. Only ``claimFlowPushID()``
     /// and `takeOver(_:)` change it.
-    private var flowPushCount: UInt64 = 0
+    private var flowPushCount: UInt64
 
     /// The time on the tree's clock, for the journey's durations and duplicate window.
     ///
@@ -71,7 +71,7 @@ final class NavigationTreeContext {
     let configurationProblem: String?
 
     /// The screen on display and the journey that led to it.
-    let journey = JourneyTracker()
+    let journey: JourneyTracker
 
     /// A presentation's box, held until the presented stack is drawn, or `nil`.
     ///
@@ -84,14 +84,14 @@ final class NavigationTreeContext {
     /// `var` because it turns on when a renderer first names a view. Only
     /// `StackRouter.setRootViewName(_:)`, `registerViewName(_:for:)` and `takeOver(_:)` change
     /// it.
-    var namesViews = false
+    var namesViews: Bool
 
     /// The name of the view that draws each route type, as renderers registered them, for the
     /// journey box.
     ///
     /// `var` because renderers register destinations as they draw. Only
     /// `StackRouter.registerViewName(_:for:)` and `takeOver(_:)` change it.
-    var viewNames: [RouteKey: String] = [:]
+    var viewNames: [RouteKey: String]
 
     /// Route types registered for decoding and as having a destination.
     var registry: RouteRegistry {
@@ -111,6 +111,15 @@ final class NavigationTreeContext {
     /// A tree with these settings. A setting that can't be used is replaced by its default, and
     /// ``configurationProblem`` says why, so the root router can report it once it exists.
     init(configuration: NavigationConfiguration) {
+        turn = Turn.idle
+        afterTurn = []
+        flowNames = []
+        intervalCount = 0
+        screenCount = 0
+        flowPushCount = 0
+        journey = JourneyTracker()
+        namesViews = false
+        viewNames = [:]
         let checked = configuration.validated()
         self.configuration = checked.configuration
         self.configurationProblem = checked.problem

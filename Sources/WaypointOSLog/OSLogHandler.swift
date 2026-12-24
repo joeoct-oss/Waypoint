@@ -117,15 +117,15 @@
         let subsystem: String
 
         /// Guards `built` and `running`.
-        private let lock = NSLock()
+        private let lock: NSLock
 
         /// The channels built so far, by category name. `var` because a category's channel is
         /// built the first time it is used. Only ``channel(for:)`` changes it.
-        private var built: [String: Channel] = [:]
+        private var built: [String: Channel]
 
         /// The state of each running interval, to end it. `var` because intervals start and end.
         /// Only ``begin(_:)`` and ``end(_:)`` change it.
-        private var running: [LogInterval: OSSignpostIntervalState] = [:]
+        private var running: [LogInterval: OSSignpostIntervalState]
 
         /// How many channels were built, one per category used.
         var builtCount: Int {
@@ -143,6 +143,9 @@
 
         /// Channels under `subsystem`, none built yet.
         init(subsystem: String) {
+            lock = NSLock()
+            built = [:]
+            running = [:]
             self.subsystem = subsystem
         }
 

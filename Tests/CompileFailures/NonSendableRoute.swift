@@ -17,7 +17,12 @@ import WaypointCore
 // Conformances:
 // - `Hashable` and `Codable`, as a route's fields must be.
 final class Cart: Hashable, Codable {
-    var itemCount = 0
+    // `var` because items are added to the cart.
+    var itemCount: Int
+
+    init() {
+        itemCount = 0
+    }
 
     static func == (lhs: Cart, rhs: Cart) -> Bool {
         lhs === rhs

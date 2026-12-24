@@ -97,14 +97,14 @@ public final class TabRouter<Tab: NavigationTab>: NavigationRouter {
     ///
     /// `var` because a router leaves the tree when its flow is dismissed. Only `markAttached()`
     /// and `markDetached()` change it.
-    @ObservationIgnored private(set) var isAttached = true
+    @ObservationIgnored private(set) var isAttached: Bool
 
     /// Presentation defaults and fallbacks set on this router.
     ///
     /// `var` because an app may set them after creating the router. Only
     /// ``setPresentationDefaults(_:)``, ``setFallback(_:for:file:line:)`` and
     /// ``setDuplicatePushRule(_:)`` change it.
-    @ObservationIgnored private var settings = RouterSettings()
+    @ObservationIgnored private var settings: RouterSettings
 
     /// The name of the coordinator that owns this container, or `nil`.
     ///
@@ -117,7 +117,7 @@ public final class TabRouter<Tab: NavigationTab>: NavigationRouter {
     ///
     /// `var` because tab coordinators name their children as they join. Only
     /// `nameTabCoordinator(_:for:)` and `forgetTabCoordinator(for:)` change it.
-    @ObservationIgnored private var tabCoordinatorNames: [Tab: String] = [:]
+    @ObservationIgnored private var tabCoordinatorNames: [Tab: String]
 
     /// What the tab coordinator runs when tabs are added or removed, so it asks for the new
     /// tabs' children and lets the removed ones go, or `nil` without a tab coordinator.
@@ -255,6 +255,9 @@ public final class TabRouter<Tab: NavigationTab>: NavigationRouter {
         file: StaticString = #fileID,
         line: UInt = #line
     ) {
+        isAttached = true
+        settings = RouterSettings()
+        tabCoordinatorNames = [:]
         let tree = NavigationTreeContext(configuration: configuration)
         let state = TabState(tabs: tabs, selection: selection)
         self.tree = tree

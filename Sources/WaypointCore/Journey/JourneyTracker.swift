@@ -65,12 +65,18 @@ final class JourneyTracker {
     /// When each screen last came on display, by flow and route, for the duplicate warning.
     ///
     /// `var` because each visit updates it. Only ``track(_:in:)`` changes it.
-    private var lastSeen: [DuplicateKey: Duration] = [:]
+    private var lastSeen: [DuplicateKey: Duration]
 
     /// The presented flows still on display, by flow.
     ///
     /// `var` because flows start and end. Only ``track(_:in:)`` changes it.
-    private var openFlows: [FlowID: OpenFlow] = [:]
+    private var openFlows: [FlowID: OpenFlow]
+
+    /// Creates a tracker that has seen no screen and no flow yet.
+    init() {
+        lastSeen = [:]
+        openFlows = [:]
+    }
 
     /// What the journey writes for `change` in the tree that `root` starts, in order: ended
     /// flows, the tab switch, started flows, then the visit and its duplicate warning.
