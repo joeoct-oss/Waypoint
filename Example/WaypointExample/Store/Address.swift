@@ -44,6 +44,20 @@ package nonisolated struct Address: Codable, Hashable, Identifiable {
         "\(city) \(postcode)"
     }
 
+    package init(
+        id: String,
+        label: String,
+        street: String,
+        city: String,
+        postcode: String
+    ) {
+        self.id = id
+        self.label = label
+        self.street = street
+        self.city = city
+        self.postcode = postcode
+    }
+
     // Makes a new address with an id of its own, from what the reader typed in the form.
     package static func new(
         label: String,

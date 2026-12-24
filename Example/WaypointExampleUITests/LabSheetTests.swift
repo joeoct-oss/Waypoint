@@ -89,11 +89,8 @@ final class LabSheetTests: XCTestCase {
 
     private func openSheetStory() -> XCUIApplication {
         let app = ExampleApp.launch(lab: true)
-        let entry = FlowEntry.sheet
-        app.buttons[Identifiers.branch(entry.branch)].tapWhenReady()
-        let button = app.buttons[Identifiers.entry(entry)]
-        XCTAssertTrue(app.reveal(button), "missing \(Identifiers.entry(entry))")
-        button.tap()
+        app.buttons[Identifiers.labCapability(.sheets)].tapWhenReady()
+        app.buttons[Identifiers.labExample(.sheetStack)].tapWhenReady()
         XCTAssertTrue(app.buttons[Identifiers.sheetDemoPresent].waitForExistence(timeout: UITestSteps.timeout))
         return app
     }

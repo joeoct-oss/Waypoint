@@ -13,6 +13,9 @@ import Waypoint
 // The Lab's view and view-model demos, full screen. `MainTabView` gives it to the stack around the
 // tabs, since the Lab is pushed and a cover on the tab's root doesn't show under a pushed screen.
 //
+// Stand-in for Waypoint: drawn presentations. To port, delete this once a router presents the
+// demo, and Waypoint draws it.
+//
 // Conformances:
 // - `ViewModifier`, so `MainTabView` gives it to the stack.
 package struct LabDemoCover: ViewModifier {

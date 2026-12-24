@@ -9,10 +9,11 @@
 import XCTest
 
 // Launches the example app for a UI test, always from a fresh install: as a guest, signed in, or
-// straight into the Navigation Lab, one of its branches or one of its twenty entries. The splash is
-// skipped, which saves a second on every launch, unless a test holds it up to see it. `systemLinks`
-// draws the product page's related link as a system `NavigationLink`, and `missingDestination`
-// makes it push a route with no destination in its stack.
+// straight into the Navigation Lab, or one of its demos. The splash is skipped, which saves a
+// second on every launch, unless a test holds it up to see it. `systemLinks` draws the product
+// page's related link as a system `NavigationLink`, and `missingDestination` makes it push a route
+// with no destination in its stack. `productFails` makes each product fail to load until the reader
+// tries again, and `link` opens the app from that link.
 enum ExampleApp {
     private static let yes = "YES"
 
@@ -20,65 +21,37 @@ enum ExampleApp {
     static func launch(
         signedIn: Bool = false,
         lab: Bool = false,
-        branch: Branch? = nil,
-        flow: ExampleFlow? = nil,
-        kind: FlowKind? = nil,
+        labExample: LabExample? = nil,
         splashSeconds: Int = 0,
         shopPath: [Int] = [],
         shopFollowUp: ShopFollowUp? = nil,
         systemLinks: Bool = false,
         missingDestination: Bool = false,
-        labReviewsSeconds: Int? = nil
+        labReviewsSeconds: Int? = nil,
+        productFails: Bool = false,
+        link: LinkSample? = nil
     ) -> XCUIApplication {
         // A fresh launch has no offer from an earlier test's sign in.
         UITestSteps.savePasswordOfferMayCome = false
         let app = XCUIApplication()
-        app.launchArguments = arguments(
-            signedIn: signedIn,
-            lab: lab,
-            branch: branch,
-            flow: flow,
-            kind: kind,
-            splashSeconds: splashSeconds,
-            shopPath: shopPath,
-            shopFollowUp: shopFollowUp,
-            systemLinks: systemLinks,
-            missingDestination: missingDestination,
-            labReviewsSeconds: labReviewsSeconds
-        )
-        app.launch()
-        return app
-    }
-
-    private static func arguments(
-        signedIn: Bool,
-        lab: Bool,
-        branch: Branch?,
-        flow: ExampleFlow?,
-        kind: FlowKind?,
-        splashSeconds: Int,
-        shopPath: [Int],
-        shopFollowUp: ShopFollowUp?,
-        systemLinks: Bool,
-        missingDestination: Bool,
-        labReviewsSeconds: Int?
-    ) -> [String] {
         let path = shopPath.isEmpty ? nil : shopPath.map(String.init).joined(separator: ",")
         let values: [(LaunchArgument, String?)] = [
             (LaunchArgument.clearData, yes),
             (LaunchArgument.signedIn, signedIn ? yes : nil),
             (LaunchArgument.lab, lab ? yes : nil),
-            (LaunchArgument.branch, branch?.rawValue),
-            (LaunchArgument.flow, flow?.rawValue),
-            (LaunchArgument.kind, kind?.rawValue),
+            (LaunchArgument.labExample, labExample?.rawValue),
             (LaunchArgument.splashSeconds, String(splashSeconds)),
             (LaunchArgument.shopPath, path),
             (LaunchArgument.shopFollowUp, shopFollowUp?.rawValue),
             (LaunchArgument.systemLinks, systemLinks ? yes : nil),
             (LaunchArgument.missingDestination, missingDestination ? yes : nil),
             (LaunchArgument.labReviewsSeconds, labReviewsSeconds.map(String.init)),
+            (LaunchArgument.productFails, productFails ? yes : nil),
+            (LaunchArgument.link, link.map { sample in "\"\(sample.link)\"" }),
         ]
-        return values.flatMap { argumentPair($0.0, $0.1) }
+        app.launchArguments = values.flatMap { argument, value in argumentPair(argument, value) }
+        app.launch()
+        return app
     }
 
     private static func argumentPair(

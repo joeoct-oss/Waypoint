@@ -11,7 +11,7 @@ import ExampleDesignSystem
 import SwiftUI
 
 // The reason a form's last request failed, such as a wrong password, shown as its own section in
-// the design system's error color.
+// the design system's error banner.
 package struct FormErrorSection: View {
     package let message: String?
 
@@ -23,8 +23,8 @@ package struct FormErrorSection: View {
 
     private func makeSection(_ message: String) -> some View {
         Section {
-            Label(message, systemImage: "exclamationmark.circle")
-                .foregroundStyle(Palette.error.color)
+            MessageBanner(tone: .error, title: message)
+                .listRowInsets(EdgeInsets())
                 .accessibilityIdentifier(Identifiers.authError)
         }
     }

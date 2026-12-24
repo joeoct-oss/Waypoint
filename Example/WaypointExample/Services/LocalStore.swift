@@ -10,28 +10,13 @@ import ExampleStore
 import Foundation
 
 // Everything the example app keeps between launches: the signed-in account, the accounts made on
-// this device, the cart, the wish list and the saved addresses. It lives in its own `UserDefaults`
-// domain, so Clear all data in Settings removes all of it at once and leaves the system's own
-// settings alone. The app uses `appDomain`; a test passes a domain of its own, so it never reads or
-// changes the app's data.
+// this device, the cart, the wish list, the saved addresses, the orders placed, the stock alerts
+// asked for and the link that waits for sign in. It lives in its own `UserDefaults` domain, so
+// Clear all data in Settings removes all of it at once and leaves the system's own settings alone.
+// The app uses `appDomain`; a test passes a domain of its own, so it never reads or changes the
+// app's data.
 package final class LocalStore {
     package static let appDomain = "dev.waypoint.example.data"
-
-    private static func decodeAccount(_ data: Data) -> Account? {
-        try? JSONDecoder().decode(Account.self, from: data)
-    }
-
-    private static func encodeAccount(_ account: Account) -> Data? {
-        try? JSONEncoder().encode(account)
-    }
-
-    private static func decodeAddresses(_ data: Data) -> [Address]? {
-        try? JSONDecoder().decode([Address].self, from: data)
-    }
-
-    private static func encodeAddresses(_ addresses: [Address]) -> Data? {
-        try? JSONEncoder().encode(addresses)
-    }
 
     private let domain: String
     private let defaults: UserDefaults
@@ -72,6 +57,26 @@ package final class LocalStore {
         }
     }
 
+    // The orders placed on this device, newest first.
+    package var placedOrders: [Order] {
+        get {
+            defaults.data(forKey: Key.placedOrders.rawValue).flatMap(Self.decodeOrders) ?? []
+        }
+        set {
+            defaults.set(Self.encodeOrders(newValue), forKey: Key.placedOrders.rawValue)
+        }
+    }
+
+    // The sold-out products the reader asked to hear about.
+    package var stockAlertProductIDs: [Int] {
+        get {
+            defaults.array(forKey: Key.stockAlerts.rawValue) as? [Int] ?? []
+        }
+        set {
+            defaults.set(newValue, forKey: Key.stockAlerts.rawValue)
+        }
+    }
+
     // `nil` until the reader saves an address, so a fresh install starts with the samples.
     package var addresses: [Address]? {
         get {
@@ -82,9 +87,51 @@ package final class LocalStore {
         }
     }
 
+    // The link a guest opened that waits for them to sign in.
+    package var heldLink: HeldLink? {
+        get {
+            defaults.data(forKey: Key.heldLink.rawValue).flatMap(Self.decodeHeldLink)
+        }
+        set {
+            defaults.set(newValue.flatMap(Self.encodeHeldLink), forKey: Key.heldLink.rawValue)
+        }
+    }
+
     package init(domain: String = LocalStore.appDomain) {
         self.domain = domain
         defaults = UserDefaults(suiteName: domain) ?? .standard
+    }
+
+    private static func decodeAccount(_ data: Data) -> Account? {
+        try? JSONDecoder().decode(Account.self, from: data)
+    }
+
+    private static func encodeAccount(_ account: Account) -> Data? {
+        try? JSONEncoder().encode(account)
+    }
+
+    private static func decodeAddresses(_ data: Data) -> [Address]? {
+        try? JSONDecoder().decode([Address].self, from: data)
+    }
+
+    private static func encodeAddresses(_ addresses: [Address]) -> Data? {
+        try? JSONEncoder().encode(addresses)
+    }
+
+    private static func decodeOrders(_ data: Data) -> [Order]? {
+        try? JSONDecoder().decode([Order].self, from: data)
+    }
+
+    private static func decodeHeldLink(_ data: Data) -> HeldLink? {
+        try? JSONDecoder().decode(HeldLink.self, from: data)
+    }
+
+    private static func encodeHeldLink(_ link: HeldLink) -> Data? {
+        try? JSONEncoder().encode(link)
+    }
+
+    private static func encodeOrders(_ orders: [Order]) -> Data? {
+        try? JSONEncoder().encode(orders)
     }
 
     package func clearAll() {
@@ -103,5 +150,8 @@ extension LocalStore {
         case cart
         case wishlist
         case addresses
+        case placedOrders
+        case stockAlerts
+        case heldLink
     }
 }

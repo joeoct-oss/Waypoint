@@ -9,7 +9,8 @@
 import Foundation
 
 // A past order, shown in Account: its number, what was in it, a status line and how far it has
-// come. Fixed sample data, like the products.
+// come. The samples are fixed data, like the products;
+// `placed(id:products:)` makes the ones the reader places.
 //
 // Conformances:
 // - `Hashable`, so an order can sit in a navigation path.
@@ -48,10 +49,8 @@ package nonisolated struct Order: Hashable, Codable, Identifiable {
         3
     ]
 
-    // How many orders are still on their way, for Account's Orders row.
-    package static var onTheirWayCount: Int {
-        all.filter { $0.stage != .delivered }.count
-    }
+    // The number the first order the reader places takes: one above the newest sample.
+    package static let firstPlacedID = 1043
 
     package let id: Int
     package let productIDs: [Int]
@@ -64,6 +63,19 @@ package nonisolated struct Order: Hashable, Codable, Identifiable {
 
     package var total: Decimal {
         Product.total(of: products)
+    }
+
+    // An order the reader just placed, before it ships.
+    package static func placed(
+        id: Int,
+        products: [Product]
+    ) -> Order {
+        Order(
+            id: id,
+            productIDs: products.map(\.id),
+            statusLine: "Placed · arrives in 2 days",
+            stage: .placed
+        )
     }
 }
 

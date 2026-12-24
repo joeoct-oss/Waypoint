@@ -32,7 +32,7 @@ package struct ProductCard: View {
             Text(product.name)
                 .font(Typography.callout.weight(.semibold))
                 .foregroundStyle(Palette.text.color)
-            Text(product.price, format: .currency(code: "USD").precision(.fractionLength(0)))
+            PriceText(product.price)
                 .font(Typography.footnote)
                 .foregroundStyle(Palette.textTertiary.color)
         }

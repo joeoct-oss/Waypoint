@@ -19,11 +19,11 @@ import Waypoint
 
 // The one container: the services every window shares, made once by the `App` and handed to each
 // window's app coordinator. It holds the product catalog, the local store, the session, the saved
-// addresses, the auth service, and the navigation configuration each stack router gets, which logs
-// to the unified log, logs navigation issues to `issues` and every call to `events`, and counts in
-// `issues` each call that failed with no fallback to recover it (`onNavigationFailure`). When a UI
-// test links to a route with no destination, the configuration's registry lists that route, so the
-// router lets the push through and the stack shows its missing-destination screen.
+// addresses, the orders, the auth service, and the navigation configuration each stack router gets,
+// which logs to the unified log, logs navigation issues to `issues` and every call to `events`, and
+// counts in `issues` each call that failed with no fallback to recover it (`onNavigationFailure`).
+// When a UI test links to a route with no destination, the configuration's registry lists that
+// route, so the router lets the push through and the stack shows its missing-destination screen.
 //
 // Each feature's dependency struct comes from one method here, so a feature's needs are listed in
 // one place and a test passes fakes the same way. The coordinators still take their services one
@@ -35,6 +35,7 @@ final class AppServices {
     let store: LocalStore
     let session: Session
     let addresses: AddressBook
+    let orders: OrderBook
     let auth: any AuthService
     let issues: IssueLog
     let events: EventLog
@@ -43,7 +44,7 @@ final class AppServices {
     init(
         launch: LaunchOptions,
         store: LocalStore = LocalStore(),
-        catalog: any ProductCatalog = SampleCatalog()
+        catalog: (any ProductCatalog)? = nil
     ) {
         if launch.clearsData {
             store.clearAll()
@@ -52,10 +53,11 @@ final class AppServices {
         if launch.signsIn {
             session.signIn(.sample)
         }
-        self.catalog = catalog
+        self.catalog = catalog ?? Self.makeCatalog(for: launch)
         self.store = store
         self.session = session
         addresses = AddressBook(store: store)
+        orders = OrderBook(store: store)
         auth = MockAuthService(store: store)
         let issues = IssueLog()
         let events = EventLog()
@@ -88,6 +90,11 @@ final class AppServices {
         #endif
     }
 
+    // The sample products, or the ones that don't load at first when a UI test asks for them.
+    private static func makeCatalog(for launch: LaunchOptions) -> any ProductCatalog {
+        launch.failsFirstProductLoad ? UnsteadyCatalog() : SampleCatalog()
+    }
+
     private static func makeRegistry(for launch: LaunchOptions) -> RouteRegistry {
         guard launch.linksToMissingDestination else {
             return .strict
@@ -116,20 +123,28 @@ final class AppServices {
     }
 
     // What the Cart tab and checkout use.
-    func cartDependencies(gate: any AccountGating) -> CartDependencies {
+    func cartDependencies(
+        gate: any AccountGating,
+        toaster: Toaster = Toaster()
+    ) -> CartDependencies {
         CartDependencies(
             catalog: catalog,
             store: store,
             addresses: addresses,
-            gate: gate
+            gate: gate,
+            orders: orders,
+            toaster: toaster
         )
     }
 
     // What the Account tab uses, the Navigation Lab's included. `describeTree` gives the window's
-    // navigation tree as text, for the Lab's tree tool.
+    // navigation tree as text, for the Lab's tree tool, and `links` is the window's inbox, for its
+    // link tester.
     func accountDependencies(
         gate: AccountGate,
         rules: NavigationRules,
+        toaster: Toaster = Toaster(),
+        links: (any LinkReceiving)? = nil,
         describeTree: @escaping () -> String
     ) -> AccountDependencies {
         let lab = labDependencies()
@@ -138,13 +153,31 @@ final class AppServices {
             session: session,
             store: store,
             addresses: addresses,
+            orders: orders,
+            toaster: toaster,
             gate: gate,
             rules: rules,
             issues: issues,
             events: events,
+            links: links ?? makeLinkInbox(toaster: toaster),
             lab: lab,
             describeTree: describeTree,
             wishlistScreen: { FeatureScreens.wishlist($0) }
+        )
+    }
+
+    // A window's link inbox, which shows what each link did on that window's `toaster`.
+    func makeLinkInbox(toaster: Toaster) -> LinkInbox {
+        let linkServices = LinkInboxServices(
+            session: session,
+            store: store,
+            orders: orders,
+            catalog: catalog,
+            events: events
+        )
+        return LinkInbox(
+            services: linkServices,
+            toaster: toaster
         )
     }
 
@@ -160,7 +193,8 @@ final class AppServices {
     func labDependencies() -> LabDependencies {
         LabDependencies(
             catalog: catalog,
-            navigation: navigation
+            navigation: navigation,
+            events: events
         )
     }
 
@@ -168,5 +202,6 @@ final class AppServices {
         store.clearAll()
         session.signOut()
         addresses.reload()
+        orders.reload()
     }
 }

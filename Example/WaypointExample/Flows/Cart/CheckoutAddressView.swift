@@ -100,37 +100,14 @@ package struct CheckoutAddressView: View {
     }
 }
 
-// The dark toast that says a new address was saved and chosen, with the result the form handed back
-// in Waypoint's log style.
+// The toast that says a new address was saved and chosen, with the result the form handed back in
+// Waypoint's log style.
 package struct SavedAddressToast: View {
     package let address: Address
 
     package var body: some View {
-        HStack(spacing: Spacing.medium) {
-            Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(ToastColor.success)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Address saved")
-                    .font(Typography.callout.weight(.semibold))
-                Text("AddAddress .saved(\(address.label)) · selected")
-                    .font(Typography.code)
-                    .foregroundStyle(ToastColor.detail)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .foregroundStyle(ToastColor.text)
-        .padding(Spacing.medium)
-        .background(ToastColor.background, in: RoundedRectangle(cornerRadius: Radius.card))
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(Identifiers.addressSaved)
+        OutcomeToast
+            .success(title: "Address saved", outcome: "AddAddress .saved(\(address.label)) · selected")
+            .accessibilityIdentifier(Identifiers.addressSaved)
     }
-}
-
-// The toast's colors. The toast is always dark, so it reads over any screen in both appearances.
-package enum ToastColor {
-    package static let background = Color(artHex: 0x151A3D)
-    package static let text = Color(artHex: 0xEEF0FF)
-    package static let detail = Color(artHex: 0xB4BADB)
-    package static let success = Color(artHex: 0x4FD1A1)
 }

@@ -31,8 +31,10 @@ package nonisolated enum Palette {
     package static let error = ColorToken(light: 0xB8203A, dark: 0xFF7A8C)
     package static let errorSubtle = ColorToken(light: 0xFDECEE, dark: 0x3E1A26)
     package static let onBrand = ColorToken(light: 0xFFFFFF, dark: 0x0B0F2A)
-    // The recovered toast is dark in both appearances, with amber for the outcome.
+    // Toasts are dark in both appearances: green for a call that worked, amber for a recovered one.
     package static let toast = ColorToken(light: 0x151A3D, dark: 0x232A5E)
     package static let onToast = ColorToken(light: 0xEEF0FF, dark: 0xEEF0FF)
     package static let toastAmber = ColorToken(light: 0xF2B451, dark: 0xF2B451)
+    package static let toastSuccess = ColorToken(light: 0x4FD1A1, dark: 0x4FD1A1)
+    package static let toastDetail = ColorToken(light: 0xB4BADB, dark: 0xB4BADB)
 }

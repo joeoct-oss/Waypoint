@@ -31,6 +31,7 @@ import Waypoint
 package final class DetailPushCoordinator: StackCoordinator {
     private static let flowID = FlowID("detailPush")
     private static let toastDuration = Duration.seconds(4)
+    private static let startProductID = 1
     private static let missingCartTitle = "Cart wasn't in the stack"
 
     private let factory: LabFactory
@@ -115,6 +116,19 @@ package final class DetailPushCoordinator: StackCoordinator {
                 router: router,
                 route: AnyRoute(route)
             )
+        }
+    }
+
+    // Opens the flow part way in, in one change, for the demos that start on a pushed screen.
+    package func open(at start: DetailPushStart) {
+        guard start != .list else {
+            return
+        }
+        router.push {
+            DetailProductRoute(productID: Self.startProductID)
+            if start == .cart {
+                DetailCartRoute(productID: Self.startProductID)
+            }
         }
     }
 

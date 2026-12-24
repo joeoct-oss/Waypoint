@@ -27,10 +27,14 @@ let baseSettings: SettingsDictionary = [
     "SWIFT_PACKAGE_NAME": "WaypointExample",
 ]
 
+// The app opens `myshop://` links, such as `myshop://product/1`.
+let urlTypes: Plist.Value = [["CFBundleURLName": "dev.waypoint.example", "CFBundleURLSchemes": ["myshop"]]]
+
 let infoPlistValues: [String: Plist.Value] = [
     "CFBundleDisplayName": "Waypoint",
     "UILaunchScreen": [:],
     "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"],
+    "CFBundleURLTypes": urlTypes,
 ]
 
 // The app's own folders. The shared folders and the features are modules of their own
@@ -268,7 +272,8 @@ let exampleModuleTests: [Target] = [
         "ExampleServices",
         folder: "Services",
         dependencies: [
-            .target(name: "ExampleTestSupport")
+            .target(name: "ExampleStore"),
+            .target(name: "ExampleTestSupport"),
         ]
     ),
     moduleTests(
@@ -330,9 +335,7 @@ let uiTestDependencies: [TargetDependency] = [
     .target(name: "WaypointExample")
 ]
 
-let unitTestSources: SourceFilesList = [
-    "WaypointExampleTests/**"
-]
+let unitTestSources: SourceFilesList = ["WaypointExampleTests/**"]
 
 // The app's own unit tests run inside the app, so they reach its sources with `@testable import`.
 // They test what wires the modules together: the services, the main tabs and the account factory.
@@ -342,6 +345,7 @@ let unitTestDependencies: [TargetDependency] = [
     .target(name: "ExampleStore"),
     .target(name: "ExampleServices"),
     .target(name: "ExampleNavigation"),
+    .target(name: "ExampleAddresses"),
     .target(name: "ExampleAuth"),
     .target(name: "ExampleProducts"),
     .target(name: "ExampleCart"),
@@ -385,9 +389,7 @@ let unitTests = Target.target(
     settings: .settings(base: unitTestSettings)
 )
 
-let schemeBuildTargets: [TargetReference] = [
-    "WaypointExample"
-]
+let schemeBuildTargets: [TargetReference] = ["WaypointExample"]
 
 let schemeTestTargets: [TestableTarget] = [
     "WaypointExampleTests",

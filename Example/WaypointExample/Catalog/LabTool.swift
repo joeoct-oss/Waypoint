@@ -6,8 +6,8 @@
 //  Copyright © 2026 Yousef Mohamed. MIT License.
 //
 
-// The developer tools under the Lab's branches: the whole navigation tree as text, and the event
-// log of every call and its outcome.
+// The developer tools under the Lab's capabilities: the whole navigation tree as text, the
+// event log of every call and its outcome, the link tester and the catalog of link patterns.
 //
 // Conformances:
 // - `String` raw values, so each tool has a stable name in accessibility identifiers.
@@ -17,6 +17,8 @@
 package nonisolated enum LabTool: String, CaseIterable, Codable {
     case navigationTree
     case eventLog
+    case linkTester
+    case linkCatalog
 
     package var title: String {
         switch self {
@@ -24,6 +26,10 @@ package nonisolated enum LabTool: String, CaseIterable, Codable {
             return "Navigation tree"
         case .eventLog:
             return "Event log"
+        case .linkTester:
+            return "Link tester"
+        case .linkCatalog:
+            return "Link catalog"
         }
     }
 
@@ -33,6 +39,10 @@ package nonisolated enum LabTool: String, CaseIterable, Codable {
             return "Every router and route in the app, as text"
         case .eventLog:
             return "Every call and what it did"
+        case .linkTester:
+            return "Send a link through the inbox"
+        case .linkCatalog:
+            return "Every pattern the app opens"
         }
     }
 
@@ -42,6 +52,10 @@ package nonisolated enum LabTool: String, CaseIterable, Codable {
             return "point.3.connected.trianglepath.dotted"
         case .eventLog:
             return "list.bullet.rectangle"
+        case .linkTester:
+            return "link"
+        case .linkCatalog:
+            return "book.closed"
         }
     }
 }
