@@ -29,6 +29,7 @@ enum TrailSteps {
         AddAddressRoute.self,
         OrderPlacedRoute.self,
         AccountRoute.self,
+        EditAddressRoute.self,
         CreateAccountRoute.self,
         TermsRoute.self,
         SignedInRoute.self,
@@ -59,6 +60,8 @@ extension AddAddressRoute: TrailStep { }
 extension OrderPlacedRoute: TrailStep { }
 
 extension AccountRoute: TrailStep { }
+
+extension EditAddressRoute: TrailStep { }
 
 extension CreateAccountRoute: TrailStep { }
 

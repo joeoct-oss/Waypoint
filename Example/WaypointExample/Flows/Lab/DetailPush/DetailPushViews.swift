@@ -75,7 +75,7 @@ package struct DetailPushProductView: View {
         VStack(alignment: .leading, spacing: Spacing.extraSmall) {
             Text(product.name)
                 .font(Typography.title)
-            Text(product.price, format: .currency(code: "USD").precision(.fractionLength(0)))
+            PriceText(product.price)
                 .font(Typography.headline)
                 .foregroundStyle(Palette.accent.color)
             Text(product.summary)
@@ -143,7 +143,7 @@ package struct DetailPushCartView: View {
             }
             Section {
                 LabeledContent("Total") {
-                    Text(product.price, format: .currency(code: "USD"))
+                    PriceText(product.price, showsCents: true)
                 }
                 .font(Typography.headline)
             }

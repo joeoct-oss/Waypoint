@@ -6,8 +6,8 @@
 //  Copyright © 2026 Yousef Mohamed. MIT License.
 //
 
-// The developer tools under the Lab's branches: the whole navigation tree as text, and the event
-// log of every call and its outcome.
+// The developer tools under the Lab's capabilities: the whole navigation tree as text, and the
+// event log of every call and its outcome.
 //
 // Conformances:
 // - `String` raw values, so each tool has a stable name in accessibility identifiers.

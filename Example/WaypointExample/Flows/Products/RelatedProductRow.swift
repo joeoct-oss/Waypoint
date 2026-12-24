@@ -23,7 +23,7 @@ package struct RelatedProductRow: View {
             Text(product.name)
                 .font(Typography.headline)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text(product.price, format: .currency(code: "USD").precision(.fractionLength(0)))
+            PriceText(product.price)
                 .font(Typography.callout.weight(.semibold))
             Image(systemName: "chevron.right")
                 .font(Typography.footnote.weight(.semibold))

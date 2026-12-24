@@ -133,17 +133,16 @@ package final class ProductsCoordinator: StackCoordinator {
     }
 
     // Shows the product the list handed over at once, or looks it up by id after a link or a
-    // restore.
-    @ViewBuilder
+    // restore. One that didn't load says so and offers Try again, with the path as it was.
     package func makeProductFlow(for route: ProductRoute) -> some View {
-        if let detail = makeProductDetail(for: route) {
-            detail.screenChrome(
-                title: detail.product.name,
+        let title = route.screenDisplayName ?? "Product"
+        return factory.makeProductLoad(makeDetail: { self.makeProductDetail(for: route) })
+            .screenChrome(
+                title: title,
                 kind: nil,
                 router: router,
                 route: AnyRoute(route)
             )
-        }
     }
 
     // Shows the collection the banner handed over, or looks it up by id after a restore.
@@ -174,6 +173,7 @@ package final class ProductsCoordinator: StackCoordinator {
     package func makeCartFlow() -> some View {
         factory.makeCart(
             products: cart.products(),
+            onRemove: cart.onRemove,
             onCheckout: { self.cart.onCheckout() },
             onShopMore: { self.showShop() }
         )

@@ -24,11 +24,6 @@ final class SheetTests: XCTestCase {
     private static let mediumTopShare: CGFloat = 0.35
     private static let largeTopShare: CGFloat = 0.25
     private static let pollInterval: TimeInterval = 0.25
-    // A drag to large starts this far above the sheet's navigation bar, on its grabber, and ends
-    // at this share of the screen's height.
-    private static let grabberOffset: CGFloat = -12
-    private static let dragEndShare: CGFloat = 0.08
-    private static let dragPress: TimeInterval = 0.1
     // How long a drag waits for the sheet to settle at large before it drags again.
     private static let settleTimeout: TimeInterval = 2
     // How the event log writes the filters' presentation, with the sizes the router gave it.
@@ -102,20 +97,13 @@ final class SheetTests: XCTestCase {
     }
 
     // Drags a medium sheet up by its grabber until its top sits above `largeTopShare`, at most
-    // `maxTaps` times, and says whether it got there. On iOS 27.2 one `swipeUp()`
-    // on the sheet's navigation bar often leaves the sheet at medium, since the bar takes the
-    // swipe.
+    // `maxTaps` times, and says whether it got there.
     private func growToLarge(
         _ bar: XCUIElement,
         in app: XCUIApplication
     ) -> Bool {
         for _ in 0..<UITestSteps.maxTaps {
-            let grabber =
-                bar
-                .coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
-                .withOffset(CGVector(dx: 0, dy: Self.grabberOffset))
-            let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: Self.dragEndShare))
-            grabber.press(forDuration: Self.dragPress, thenDragTo: top)
+            bar.dragSheetUp(in: app)
             if waitForTop(of: bar, above: Self.largeTopShare, in: app, timeout: Self.settleTimeout) {
                 return true
             }

@@ -27,7 +27,7 @@ package struct LabFactory {
     package func makeDemos(reviewsDelay: Duration? = nil) -> LabDemoCoordinator {
         LabDemoCoordinator(
             factory: self,
-            navigation: dependencies.navigation,
+            dependencies: dependencies,
             reviewsDelay: reviewsDelay
         )
     }
@@ -38,6 +38,10 @@ package struct LabFactory {
             navigation: dependencies.navigation,
             onClose: onClose
         )
+    }
+
+    package func makeDetailPushFlow(_ demo: DetailPushCoordinator) -> DetailPushFlowView {
+        DetailPushFlowView(demo: demo)
     }
 
     // Write a review for `product`, the child flow Detail push pushes on its own stack.
@@ -75,29 +79,80 @@ package struct LabFactory {
         )
     }
 
-    // A branch's list of entries: SwiftUI's in SwiftUI, UIKit's in a view controller.
-    @ViewBuilder
-    package func makeBranch(
-        _ branch: Branch,
-        onSelect: @escaping (FlowEntry) -> Void
-    ) -> some View {
-        switch branch {
-        case .swiftUI:
-            SwiftUIBranchView(onSelect: onSelect)
-        case .uiKit:
-            UIKitBranchView(onSelect: onSelect)
-        }
+    // The demo whose sheet the reader resizes.
+    package func makeDetailsSheet(onClose: @escaping () -> Void) -> DetailsSheetCoordinator {
+        DetailsSheetCoordinator(
+            navigation: dependencies.navigation,
+            events: dependencies.events,
+            onClose: onClose
+        )
     }
 
-    // The placeholder an entry that isn't built yet shows, of the entry's kind.
-    @ViewBuilder
-    package func makePlaceholder(for entry: FlowEntry) -> some View {
-        switch entry.kind {
-        case .swiftUI:
-            PlaceholderView(entry: entry)
-        case .uiKit:
-            PlaceholderControllerView(entry: entry)
-        }
+    package func makeDetailsSheetFlow(_ demo: DetailsSheetCoordinator) -> DetailsSheetFlowView {
+        DetailsSheetFlowView(demo: demo)
+    }
+
+    // The root switch demo, opened on the login or on its tabs as `start` says.
+    package func makeRootSwitch(
+        start: RootSwitchStart,
+        onClose: @escaping () -> Void
+    ) -> RootSwitchCoordinator {
+        RootSwitchCoordinator(
+            factory: self,
+            start: start,
+            onClose: onClose
+        )
+    }
+
+    package func makeRootSwitchFlow(_ demo: RootSwitchCoordinator) -> RootSwitchFlowView {
+        RootSwitchFlowView(demo: demo)
+    }
+
+    // The tabs the root switch shows once the reader signed in, made new for each sign in.
+    package func makeRootSwitchTabs(demo: RootSwitchCoordinator) -> RootSwitchTabsCoordinator {
+        RootSwitchTabsCoordinator(
+            factory: self,
+            navigation: dependencies.navigation,
+            demo: demo
+        )
+    }
+
+    // The coordinator of one of those tabs, which holds `demo` without keeping it alive.
+    package func makeRootSwitchTab(
+        _ tab: DemoTab,
+        demo: RootSwitchCoordinator?
+    ) -> RootSwitchTabCoordinator {
+        RootSwitchTabCoordinator(
+            tab: tab,
+            demo: demo,
+            factory: self
+        )
+    }
+
+    package func makeRootSwitchScreen(
+        tab: DemoTab,
+        demo: RootSwitchCoordinator
+    ) -> RootSwitchTabView {
+        RootSwitchTabView(
+            tab: tab,
+            products: dependencies.catalog.products,
+            demo: demo
+        )
+    }
+
+    // One capability's demos. Run and Event log report `onRun` and `onShowLog`.
+    package func makeCapability(
+        _ capability: LabCapability,
+        demos: LabDemoCoordinator,
+        onRun: @escaping (LabExample) -> Void,
+        onShowLog: @escaping () -> Void
+    ) -> LabCapabilityView {
+        LabCapabilityView(
+            capability: capability,
+            demos: demos,
+            onRun: onRun,
+            onShowLog: onShowLog
+        )
     }
 
     // A Views and view models story's screen. Navigation style's Try reports `onTry`, and the late
@@ -171,16 +226,25 @@ package struct LabFactory {
         tab: DemoTab,
         selection: DemoTab,
         showsAllTabs: Bool,
-        onChangeTabs: @escaping () -> Void,
-        onClose: @escaping () -> Void
+        actions: TabsDemoActions
     ) -> TabsDemoView {
         TabsDemoView(
             tab: tab,
             selection: selection,
             showsAllTabs: showsAllTabs,
-            onChangeTabs: onChangeTabs,
-            onClose: onClose
+            actions: actions
         )
+    }
+
+    // The product a tab pushed: the catalog's first, or nothing when it has none.
+    @ViewBuilder
+    package func makeTabsDemoProduct(in tab: DemoTab) -> some View {
+        if let product = dependencies.catalog.products.first {
+            TabsDemoProductView(
+                product: product,
+                tab: tab
+            )
+        }
     }
 
     // The Sheet story's stack, with the sheets and covers it presents.

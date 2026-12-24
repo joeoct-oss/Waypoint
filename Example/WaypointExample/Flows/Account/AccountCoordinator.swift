@@ -14,17 +14,18 @@ import ExampleStore
 import SwiftUI
 import Waypoint
 
-// The account tab, which `AccountFactory` builds with its screens: the profile at the root (or
-// Sign in for a guest), orders, the wish list, addresses and settings pushed above it, and the
-// Navigation Lab under settings with the twenty demo entries and its tools: the whole tree and the
-// event log. Orders, the wish list and Addresses need an account, so the account gate asks a guest
-// to sign in first. Add a new address pushes the form; saving keeps the address in the address
-// book, which checkout shares, and goes back to the list. Sign out, in Settings, ends the session
-// and goes back to Account, which then shows the guest prompt; the reader stays in the app.
-// Settings also shows the app's navigation rules, and tries the two calls their fallbacks recover:
-// going back to a screen that isn't in the stack, and opening sign in while it is up, and one no
-// fallback covers, closing the tab's stack, which `onNavigationFailure` counts. Clear all data
-// reports to the app coordinator, which clears the store and starts the window over.
+// The account tab, which `AccountFactory` builds with its screens: the profile at the root (or Sign
+// in for a guest), orders, the wish list, addresses and settings pushed above it, and the
+// Navigation Lab under settings with a demo of each thing Waypoint does and its tools: the whole
+// tree and the event log. Orders, the wish list and Addresses need an account, so the account gate
+// asks a guest to sign in first. Add a new address pushes the form; saving keeps the address in the
+// address book, which checkout shares, and goes back to the list. Editing one opens the form as a
+// sheet this stack's router presents, and deleting one says so in a toast. Sign out, in Settings,
+// ends the session and goes back to Account, which then shows the guest prompt; the reader stays in
+// the app. Settings also shows the app's navigation rules, and tries the two calls their fallbacks
+// recover: going back to a screen that isn't in the stack, and opening sign in while it is up, and
+// one no fallback covers, closing the tab's stack, which `onNavigationFailure` counts. Clear all
+// data reports to the app coordinator, which clears the store and starts the window over.
 //
 // The stack runs on Waypoint: `router`, which Waypoint makes and the main tabs make the one stack
 // every tab shares, is drawn by `MainTabView` with `WaypointStack` around the tabs. `root` draws
@@ -47,6 +48,8 @@ package final class AccountCoordinator: StackCoordinator {
     private let onClearAllData: () -> Void
     // Runs the Lab's view and view-model demos, each full screen on a Waypoint stack of its own.
     package let labDemos: LabDemoCoordinator
+    // Edits and deletes a saved address, with its form in a sheet over Addresses.
+    package let addressEditor: AddressEditor
 
     // The tab's root: the profile, or Sign in for a guest.
     package var root: some View {
@@ -61,6 +64,7 @@ package final class AccountCoordinator: StackCoordinator {
     ) {
         let dependencies = factory.dependencies
         addressBook = dependencies.addresses
+        addressEditor = factory.makeAddressEditor()
         gate = dependencies.gate
         self.factory = factory
         self.onClearAllData = onClearAllData
@@ -72,10 +76,11 @@ package final class AccountCoordinator: StackCoordinator {
     // a launch into the Lab pushes them first.
     package func registerDestinations(on router: StackRouter) {
         router.register(AccountRoute.self)
+        router.register(EditAddressRoute.self)
     }
 
-    // A launch that opens the Lab starts on it, or on one of its branches or entries. The main tabs
-    // call it once their shared stack is made, so the path lands on that stack.
+    // A launch that opens the Lab starts on it, or on the capability of the demo it runs. The main
+    // tabs call it once their shared stack is made, so the path lands on that stack.
     package func openLaunchPath() {
         let path = AccountRoute.launchPath(for: launch)
         guard !path.isEmpty else {
@@ -86,8 +91,8 @@ package final class AccountCoordinator: StackCoordinator {
                 route
             }
         }
-        if let demo = launch.entry?.demo {
-            showLabDemo(demo)
+        if let example = launch.labExample {
+            showLabExample(example)
         }
     }
 
@@ -111,7 +116,7 @@ package final class AccountCoordinator: StackCoordinator {
         makeScreen(for: screen)
             .screenChrome(
                 title: screen.title,
-                kind: screen.kind,
+                kind: nil,
                 router: router,
                 route: AnyRoute(screen)
             )
@@ -159,6 +164,10 @@ package final class AccountCoordinator: StackCoordinator {
         router.pop()
     }
 
+    package func showEditAddress(_ address: Address) {
+        addressEditor.showForm(for: address, over: router)
+    }
+
     package func showSettings() {
         router.push(AccountRoute.settings)
     }
@@ -167,18 +176,13 @@ package final class AccountCoordinator: StackCoordinator {
         router.push(AccountRoute.lab)
     }
 
-    package func showLabBranch(_ branch: Branch) {
-        router.push(AccountRoute.labBranch(branch))
+    package func showLabCapability(_ capability: LabCapability) {
+        router.push(AccountRoute.labCapability(capability))
     }
 
-    // An entry that runs for real opens full screen on a stack of its own, because stacks don't
-    // nest. The others push their placeholder.
-    package func showLabFlow(_ entry: FlowEntry) {
-        if let demo = entry.demo {
-            showLabDemo(demo)
-            return
-        }
-        router.push(AccountRoute.labFlow(entry))
+    // Each demo opens full screen on routers of its own, because stacks don't nest.
+    package func showLabExample(_ example: LabExample) {
+        labDemos.run(example)
     }
 
     // A wrapper with no router above it can't be shown on the account stack, which is a Waypoint
@@ -250,22 +254,28 @@ package final class AccountCoordinator: StackCoordinator {
         case .wishlist:
             factory.makeWishlist()
         case .addresses:
-            factory.makeAddresses(onAddAddress: { self.showAddAddress() })
+            makeAddressesFlow()
         case .addAddress:
             factory.makeAddAddress(onSave: { self.addAddress($0) })
         case .settings:
             makeSettingsFlow()
         case .lab:
             makeLabFlow()
-        case .labBranch(let branch):
-            factory.lab.makeBranch(branch, onSelect: { self.showLabFlow($0) })
-        case .labFlow(let entry):
-            factory.lab.makePlaceholder(for: entry)
+        case .labCapability(let capability):
+            makeLabCapabilityFlow(capability)
         case .labStory(let story):
             makeLabStoryFlow(story)
         case .labTool(let tool):
             factory.makeLabTool(tool)
         }
+    }
+
+    private func makeAddressesFlow() -> some View {
+        factory.makeAddresses(
+            onAddAddress: { self.showAddAddress() },
+            onEdit: { address in self.showEditAddress(address) },
+            onDelete: { address in self.addressEditor.delete(address) }
+        )
     }
 
     private func makeSettingsFlow() -> some View {
@@ -284,9 +294,19 @@ package final class AccountCoordinator: StackCoordinator {
 
     private func makeLabFlow() -> some View {
         factory.makeLab(
-            onSelectBranch: { self.showLabBranch($0) },
+            demos: labDemos,
+            onSelectCapability: { capability in self.showLabCapability(capability) },
             onSelectStory: { self.showLabStory($0) },
             onSelectTool: { self.showLabTool($0) }
+        )
+    }
+
+    private func makeLabCapabilityFlow(_ capability: LabCapability) -> some View {
+        factory.lab.makeCapability(
+            capability,
+            demos: labDemos,
+            onRun: { example in self.showLabExample(example) },
+            onShowLog: { self.showLabTool(.eventLog) }
         )
     }
 

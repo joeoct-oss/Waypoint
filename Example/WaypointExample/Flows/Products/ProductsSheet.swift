@@ -14,6 +14,9 @@ import Waypoint
 // Shop's or Search's sheets. `MainTabView` gives it to the stack around the tabs, since a sheet on
 // the tab's root doesn't show while a pushed screen covers the root.
 //
+// Stand-in for Waypoint: drawn presentations. To port, delete this once Waypoint draws what the
+// stack's router presents.
+//
 // Conformances:
 // - `ViewModifier`, so `MainTabView` gives it to the stack.
 package struct ProductsSheet: ViewModifier {

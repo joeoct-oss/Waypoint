@@ -76,7 +76,28 @@ package struct SearchView: View {
         }
     }
 
+    @ViewBuilder
     private var resultsSection: some View {
+        if results.isEmpty {
+            noResults
+        } else {
+            matches
+        }
+    }
+
+    // MA-10: names what was typed, so a typo is easy to see.
+    private var noResults: some View {
+        Section {
+            StatusView(
+                symbolName: "magnifyingglass",
+                title: "No results for “\(query)”",
+                message: "Check the spelling, or try a shorter word."
+            )
+        }
+        .listRowBackground(Color.clear)
+    }
+
+    private var matches: some View {
         Section {
             ForEach(results) { product in
                 ProductRow(product: product) { model.select(product) }

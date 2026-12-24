@@ -11,35 +11,51 @@ import ExampleDesignSystem
 import ExampleStore
 import SwiftUI
 
-// Account, Addresses: the reader's saved addresses, with Add a new address below them. The screen
-// reports Add a new address.
+// Account, Addresses (MA-11): the reader's saved addresses, with Add a new address below them. A
+// tap edits an address, and a swipe offers Edit and Delete; Delete asks first. The screen reports
+// each choice.
+//
+// Stand-in for Waypoint: dialogs. To port, delete `deletion` and ask the stack's router to present
+// the dialog and return what the reader picked.
 package struct AddressesView: View {
     package let addresses: [Address]
     package let onAddAddress: () -> Void
+    package let onEdit: (Address) -> Void
+    package let onDelete: (Address) -> Void
 
-    package init(
-        addresses: [Address],
-        onAddAddress: @escaping () -> Void
-    ) {
-        self.addresses = addresses
-        self.onAddAddress = onAddAddress
+    // `var` because Delete sets the address to ask about, and the dialog clears it.
+    @State private var deletion: Address?
+
+    private var isAskingToDelete: Binding<Bool> {
+        Binding(reading: deletion != nil) { isAsking in
+            deletion = isAsking ? deletion : nil
+        }
+    }
+
+    private var deletionTitle: String {
+        "Delete \(deletion?.label ?? "this address")?"
     }
 
     package var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
+        List {
+            Section {
                 ForEach(addresses) { address in
-                    AddressRow(address: address, style: .saved)
-                        .accessibilityElement(children: .combine)
-                        .accessibilityIdentifier(Identifiers.address(label: address.label))
-                    RowDivider()
+                    makeRow(for: address)
                 }
                 addAddressButton
             }
-            .rowsCard()
-            .padding(Spacing.large)
         }
-        .background(Palette.background.color)
+        .exampleList()
+        .confirmationDialog(
+            deletionTitle,
+            isPresented: isAskingToDelete,
+            titleVisibility: .visible,
+            presenting: deletion
+        ) { address in
+            makeChoices(for: address)
+        } message: { address in
+            Text("\(address.street). Orders already placed keep this address.")
+        }
     }
 
     private var addAddressButton: some View {
@@ -47,10 +63,50 @@ package struct AddressesView: View {
             Label("Add a new address", systemImage: "plus")
                 .font(Typography.headline)
                 .foregroundStyle(Palette.brand.color)
-                .frame(maxWidth: .infinity, minHeight: Size.minimumTouchTarget, alignment: .leading)
-                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
         .accessibilityIdentifier(Identifiers.addAddress)
+        .exampleRow()
+    }
+
+    package init(
+        addresses: [Address],
+        onAddAddress: @escaping () -> Void,
+        onEdit: @escaping (Address) -> Void,
+        onDelete: @escaping (Address) -> Void
+    ) {
+        self.addresses = addresses
+        self.onAddAddress = onAddAddress
+        self.onEdit = onEdit
+        self.onDelete = onDelete
+    }
+
+    private func makeRow(for address: Address) -> some View {
+        Button {
+            onEdit(address)
+        } label: {
+            AddressRow(address: address, style: .saved)
+        }
+        .swipeActions { makeActions(for: address) }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(Identifiers.address(label: address.label))
+        .exampleRow()
+    }
+
+    // Delete has no destructive role, which would take the row away before the reader confirmed.
+    @ViewBuilder
+    private func makeActions(for address: Address) -> some View {
+        Button("Delete", systemImage: "trash") { deletion = address }
+            .tint(Palette.error.color)
+            .accessibilityIdentifier(Identifiers.deleteAddress)
+        Button("Edit", systemImage: "pencil") { onEdit(address) }
+            .tint(Palette.brand.color)
+            .accessibilityIdentifier(Identifiers.editAddress)
+    }
+
+    @ViewBuilder
+    private func makeChoices(for address: Address) -> some View {
+        Button("Delete address", role: .destructive) { onDelete(address) }
+            .accessibilityIdentifier(Identifiers.confirmDeleteAddress)
+        Button("Cancel", role: .cancel) { }
     }
 }
