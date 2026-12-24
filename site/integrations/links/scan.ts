@@ -9,18 +9,28 @@
 /** What one built page offers to links (its anchors) and asks of them (its own links). */
 export interface ScannedPage {
   anchors: Set<string>;
-  links: string[];
+  links: Set<string>;
 }
 
 const ANCHOR = /\sid="([^"]+)"/g;
 const LINK = /<a\s[^>]*?href="([^"]*)"/g;
 
-const decode = (text: string) =>
-  text.replaceAll("&amp;", "&").replaceAll("&#38;", "&").replaceAll("&quot;", '"');
+/**
+ * Returns an attribute's value as text of its own. A match is a view into the page it was
+ * found in, which would keep the whole page in memory for as long as the value is kept.
+ */
+function valueOf(match: RegExpMatchArray): string {
+  const text = (match[1] ?? "")
+    .replaceAll("&amp;", "&")
+    .replaceAll("&#38;", "&")
+    .replaceAll("&quot;", '"');
+  return Buffer.from(text).toString();
+}
 
 /** Returns the anchors and the links of a page, read from its HTML as the build wrote it. */
 export function scanPage(html: string): ScannedPage {
-  const anchors = new Set([...html.matchAll(ANCHOR)].map((match) => decode(match[1] ?? "")));
-  const links = [...html.matchAll(LINK)].map((match) => decode(match[1] ?? ""));
-  return { anchors, links };
+  return {
+    anchors: new Set([...html.matchAll(ANCHOR)].map(valueOf)),
+    links: new Set([...html.matchAll(LINK)].map(valueOf)),
+  };
 }

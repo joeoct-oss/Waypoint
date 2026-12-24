@@ -15,8 +15,10 @@ const origin = "https://example.test";
 
 /** Returns what the link check says about a site of the given pages. */
 function check(pages: Record<string, string>, files: string[] = []) {
-  const scanned = new Map(Object.entries(pages).map(([path, html]) => [path, scanPage(html)]));
-  return brokenLinks(scanned, new Set(files), origin);
+  const scanned = Object.entries(pages).map(([path, html]) => [path, scanPage(html)] as const);
+  const anchors = new Map(scanned.map(([path, page]) => [path, page.anchors]));
+  const site = { anchors, files: new Set(files), origin };
+  return scanned.flatMap(([path, page]) => brokenLinks(path, page.links, site));
 }
 
 test("A link to a page and an anchor the site has is fine", () => {
