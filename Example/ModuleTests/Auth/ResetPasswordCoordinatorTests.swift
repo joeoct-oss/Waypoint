@@ -10,6 +10,7 @@ import ExampleAuth
 import ExampleServices
 import ExampleTestSupport
 import Testing
+import Understudy
 import Waypoint
 
 // Reset password is a child flow: the accounts flow starts it, its router joins the
@@ -25,16 +26,16 @@ struct ResetPasswordCoordinatorTests {
         }
         let parent = StackRouter()
         let reset = Self.makeFactory(store: store).makeResetPassword()
-        let results = ResultLog<String>()
+        let results = Spy<FlowResult<String>, Void>()
         parent.present(reset) { result in
-            results.record(result)
+            results(result)
         }
 
         reset.sendLink(to: Self.email)
         reset.done()
 
         let expected: [FlowResult<String>] = [.finished(Self.email)]
-        #expect(results.values == expected)
+        #expect(results.calls == expected)
         #expect(parent.presented == nil)
     }
 
@@ -46,9 +47,9 @@ struct ResetPasswordCoordinatorTests {
         }
         let parent = StackRouter()
         let reset = Self.makeFactory(store: store).makeResetPassword()
-        let results = ResultLog<String>()
+        let results = Spy<FlowResult<String>, Void>()
         parent.present(reset) { result in
-            results.record(result)
+            results(result)
         }
 
         #expect(reset.router.parent === parent)
@@ -56,7 +57,7 @@ struct ResetPasswordCoordinatorTests {
         reset.cancel()
 
         let expected: [FlowResult<String>] = [.cancelled]
-        #expect(results.values == expected)
+        #expect(results.calls == expected)
     }
 
     @Test("A second tap keeps the same flow on screen")

@@ -32,7 +32,7 @@ struct SearchModelTests {
         defer {
             store.clearAll()
         }
-        let catalog = FixedCatalog(products: SampleCatalog().products(withIDs: catalogIDs()))
+        let catalog = ProductCatalogSpy(holding: SampleCatalog().products(withIDs: catalogIDs()))
         let model = makeModel(store: store, catalog: catalog, on: makeShopRouter(logging: .default))
 
         let results = model.results(for: "mug")
@@ -70,13 +70,16 @@ struct SearchModelTests {
         defer {
             store.clearAll()
         }
-        let handler = IssueRecorder()
+        let handler = IssueLogSpy(isEnabled: true)
         let router = makeShopRouter(logging: LogConfiguration(handler: handler))
         _ = makeModel(store: store, catalog: SampleCatalog(), on: router)
 
         _ = router.navigator.scoped(to: OtherFlow.self)
 
-        #expect(handler.logged.calls.contains { $0.contains(OtherFlow.mismatch) })
+        let loggedMismatch = handler.logSpy.calls.contains { message in
+            message.category == .issues && message.text.contains(OtherFlow.mismatch)
+        }
+        #expect(loggedMismatch)
     }
 
     private func catalogIDs() -> [Int] {
@@ -121,20 +124,13 @@ private enum OtherFlow: NavigationFlow {
     static let mismatch = "OtherFlow.self"
 }
 
-// Keeps the text of every navigation issue a router logs.
+// A log handler written by Understudy, so a test reads what a router logged from `logSpy`.
 //
 // Conformances:
 // - `LogHandler`, so a router logs to it.
-// - `Sendable`, because a handler can be called from any thread; its one stored value is a spy of
-//   strings, which is `Sendable`.
-private final class IssueRecorder: LogHandler, Sendable {
-    let logged = Spy<String, Void>()
+@GenerateSpies
+final class IssueLogSpy: LogHandler {
+    @Spied func isEnabled(level: LogLevel, category: LogCategory) -> Bool
 
-    func isEnabled(level: LogLevel, category: LogCategory) -> Bool {
-        category == .issues
-    }
-
-    func log(_ message: LogMessage) {
-        logged(message.text)
-    }
+    @Spied func log(_ message: LogMessage)
 }

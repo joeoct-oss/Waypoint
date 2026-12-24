@@ -10,6 +10,7 @@ import ExampleLab
 import ExampleStore
 import ExampleTestSupport
 import Testing
+import Understudy
 import Waypoint
 
 // The Lab's Write a review flow, pushed on the Detail push stack: its screens
@@ -27,10 +28,10 @@ struct DetailReviewCoordinatorTests {
         parent.register(DetailProductRoute.self)
         parent.push(DetailProductRoute(productID: product.id))
         let review = TestLab.makeFactory().makeDetailReview(for: product)
-        let results = ResultLog<Int>()
+        let results = Spy<FlowResult<Int>, Void>()
 
         let outcome = parent.push(review) { result in
-            results.record(result)
+            results(result)
         }
         review.showNote(rating: Self.rating)
         let reviewPath = review.router.state.path
@@ -40,7 +41,7 @@ struct DetailReviewCoordinatorTests {
         let expectedReviewPath = [AnyRoute(DetailReviewNoteRoute(rating: Self.rating))]
         #expect(reviewPath == expectedReviewPath)
         let expectedResults: [FlowResult<Int>] = [.finished(Self.rating)]
-        #expect(results.values == expectedResults)
+        #expect(results.calls == expectedResults)
         let expectedParentPath = [AnyRoute(DetailProductRoute(productID: product.id))]
         #expect(parent.state.path == expectedParentPath)
     }
