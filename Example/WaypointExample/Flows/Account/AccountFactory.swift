@@ -22,6 +22,11 @@ package struct AccountFactory {
     // What the feature uses, which its coordinator reads too.
     package let dependencies: AccountDependencies
 
+    // Builds the Lab's screens and demos, which the Account tab shows.
+    package var lab: LabFactory {
+        LabFactory(dependencies: dependencies.lab)
+    }
+
     package init(dependencies: AccountDependencies) {
         self.dependencies = dependencies
     }
@@ -39,14 +44,17 @@ package struct AccountFactory {
         )
     }
 
-    // Builds the Lab's screens and demos, which the Account tab shows.
-    package var lab: LabFactory {
-        LabFactory(dependencies: dependencies.lab)
-    }
-
     // The Lab's demos, whose reviews take `reviewsDelay` to load, or the usual delay for `nil`.
     package func makeLabDemos(reviewsDelay: Duration?) -> LabDemoCoordinator {
         lab.makeDemos(reviewsDelay: reviewsDelay)
+    }
+
+    // Edits and deletes a saved address, for the Addresses screen.
+    package func makeAddressEditor() -> AddressEditor {
+        AddressEditor(
+            dependencies: dependencies,
+            factory: self
+        )
     }
 
     package func makeAccount(
@@ -59,6 +67,7 @@ package struct AccountFactory {
         let store = dependencies.store
         return AccountView(
             account: dependencies.session.account,
+            onTheirWayCount: dependencies.orders.onTheirWayCount,
             wishlistCount: { store.wishlistProductIDs.count },
             onSignIn: onSignIn,
             onShowOrders: onShowOrders,
@@ -68,8 +77,21 @@ package struct AccountFactory {
         )
     }
 
-    package func makeOrders(onSelect: @escaping (Order) -> Void) -> OrdersView {
-        OrdersView(onSelect: onSelect)
+    // Asks the server for the orders, and for sign in when the session ended there.
+    package func makeOrdersLoader() -> OrdersLoader {
+        OrdersLoader(dependencies: dependencies)
+    }
+
+    package func makeOrders(
+        loader: OrdersLoader,
+        onSelect: @escaping (Order) -> Void
+    ) -> OrdersView {
+        OrdersView(
+            orders: dependencies.orders.orders,
+            isSessionEnded: loader.isSessionEnded,
+            onLoad: loader.load,
+            onSelect: onSelect
+        )
     }
 
     package func makeOrder(_ order: Order) -> OrderDetailView {
@@ -86,10 +108,29 @@ package struct AccountFactory {
         dependencies.wishlistScreen(wishlistProducts())
     }
 
-    package func makeAddresses(onAddAddress: @escaping () -> Void) -> AddressesView {
+    package func makeAddresses(
+        onAddAddress: @escaping () -> Void,
+        onEdit: @escaping (Address) -> Void,
+        onDelete: @escaping (Address) -> Void
+    ) -> AddressesView {
         AddressesView(
             addresses: dependencies.addresses.addresses,
-            onAddAddress: onAddAddress
+            onAddAddress: onAddAddress,
+            onEdit: onEdit,
+            onDelete: onDelete
+        )
+    }
+
+    // The form for a saved address, writing `draft`.
+    package func makeEditAddress(
+        draft: AddressDraft,
+        onSave: @escaping (Address) -> Void,
+        onCancel: @escaping () -> Void
+    ) -> EditAddressView {
+        EditAddressView(
+            draft: draft,
+            onSave: onSave,
+            onCancel: onCancel
         )
     }
 
@@ -116,7 +157,8 @@ package struct AccountFactory {
             onTryPushTwice: tries.pushTwice,
             onTryMissingPop: tries.missingPop,
             onTryPresentTwice: tries.presentTwice,
-            onTryUnrecovered: tries.unrecovered
+            onTryUnrecovered: tries.unrecovered,
+            onExpireSession: tries.expireSession
         )
         return SettingsView(
             isSignedIn: dependencies.session.account != nil,
@@ -128,26 +170,21 @@ package struct AccountFactory {
     }
 
     package func makeLab(
-        onSelectBranch: @escaping (Branch) -> Void,
+        demos: LabDemoCoordinator,
+        onSelectCapability: @escaping (LabCapability) -> Void,
         onSelectStory: @escaping (ViewModelStory) -> Void,
         onSelectTool: @escaping (LabTool) -> Void
     ) -> LabView {
         LabView(
-            onSelectBranch: onSelectBranch,
+            demos: demos,
+            onSelectCapability: onSelectCapability,
             onSelectStory: onSelectStory,
-            eventCount: dependencies.events.entries.count,
+            eventCount: dependencies.tools.events.entries.count,
             onSelectTool: onSelectTool
         )
     }
 
-    // A Lab tool: the window's navigation tree as text, or the event log.
-    @ViewBuilder
     package func makeLabTool(_ tool: LabTool) -> some View {
-        switch tool {
-        case .navigationTree:
-            NavigationTreeView(tree: dependencies.describeTree())
-        case .eventLog:
-            EventLogView(entries: dependencies.events.entries)
-        }
+        dependencies.tools.makeTool(tool)
     }
 }

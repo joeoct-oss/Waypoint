@@ -15,6 +15,9 @@ import Waypoint
 // releases it once SwiftUI's sheet has slid away, so the sheet still draws while it closes. Shop,
 // Search and the accounts flow share it until Waypoint draws presentations itself (C3).
 //
+// Stand-in for Waypoint: drawn presentations. To port, delete this once Waypoint keeps a
+// presented flow until it has slid away.
+//
 // Conformances:
 // - `Observable` (from `@Observable`), so the sheet redraws when what it draws changes.
 @Observable

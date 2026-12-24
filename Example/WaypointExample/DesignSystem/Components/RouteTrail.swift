@@ -9,30 +9,33 @@
 import SwiftUI
 
 // The thin strip under the navigation bar that shows the current path: a dot for each screen below,
-// and the Nova arrow for the screen you are on.
+// and the Nova arrow for the screen you are on. A trail wider than the screen scrolls sideways, and
+// starts at the end, where the reader is.
 package struct RouteTrail: View {
     package let steps: [String]
 
-    package init(
-        steps: [String]
-    ) {
-        self.steps = steps
-    }
-
     package var body: some View {
-        HStack(spacing: Spacing.small) {
-            ForEach(steps.indices, id: \.self) { index in
-                step(at: index)
-            }
-            Spacer(minLength: 0)
+        ViewThatFits(in: .horizontal) {
+            path
+                .frame(maxWidth: .infinity, alignment: .leading)
+            ScrollView(.horizontal, showsIndicators: false) { path }
+                .defaultScrollAnchor(.trailing)
         }
-        .font(Typography.code)
-        .lineLimit(1)
-        .padding(.horizontal, Spacing.medium)
         .frame(minHeight: Size.trailHeight)
         .background(Palette.brandSubtle.color, in: Capsule())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
+    }
+
+    private var path: some View {
+        HStack(spacing: Spacing.small) {
+            ForEach(steps.indices, id: \.self) { index in
+                step(at: index)
+            }
+        }
+        .padding(.horizontal, Spacing.medium)
+        .font(Typography.code)
+        .lineLimit(1)
     }
 
     private var accessibilityText: String {
@@ -43,6 +46,12 @@ package struct RouteTrail: View {
         Rectangle()
             .fill(Palette.brand.color.opacity(0.55))
             .frame(width: 14, height: 2)
+    }
+
+    package init(
+        steps: [String]
+    ) {
+        self.steps = steps
     }
 
     @ViewBuilder
@@ -72,6 +81,7 @@ package struct RouteTrail: View {
             Image(systemName: "location.north.fill")
                 .imageScale(.small)
                 .rotationEffect(.degrees(90))
+                .flipsForRightToLeftLayoutDirection(true)
             Text(name)
                 .fontWeight(.semibold)
         }

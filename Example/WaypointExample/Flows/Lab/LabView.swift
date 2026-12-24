@@ -10,24 +10,27 @@ import ExampleCatalog
 import ExampleDesignSystem
 import SwiftUI
 
-// The Navigation Lab: one row per branch, each opening the five demo flows in both kinds, one row
-// per story of the Views and view models epic, then the Lab tools (the navigation tree and the
-// event log, with its count). The screen reports the branch, story or tool the reader picks, and
-// the account coordinator opens it. The bar already shows the Lab's name, so the
-// list's header shows only its slogan.
+// The Navigation Lab (HB-03): the switch between SwiftUI and UIKit demos, one row per capability
+// with how many demos it has, one row per story of the Views and view models epic, then the Lab
+// tools (the navigation tree and the event log, with its count). The screen reports the capability,
+// story or tool the reader picks, and the account coordinator opens it. The bar already shows the
+// Lab's name, so the list's header shows only its slogan.
 package struct LabView: View {
-    package let onSelectBranch: (Branch) -> Void
+    package let demos: LabDemoCoordinator
+    package let onSelectCapability: (LabCapability) -> Void
     package let onSelectStory: (ViewModelStory) -> Void
     package let eventCount: Int
     package let onSelectTool: (LabTool) -> Void
 
     package init(
-        onSelectBranch: @escaping (Branch) -> Void,
+        demos: LabDemoCoordinator,
+        onSelectCapability: @escaping (LabCapability) -> Void,
         onSelectStory: @escaping (ViewModelStory) -> Void,
         eventCount: Int,
         onSelectTool: @escaping (LabTool) -> Void
     ) {
-        self.onSelectBranch = onSelectBranch
+        self.demos = demos
+        self.onSelectCapability = onSelectCapability
         self.onSelectStory = onSelectStory
         self.eventCount = eventCount
         self.onSelectTool = onSelectTool
@@ -36,11 +39,14 @@ package struct LabView: View {
     package var body: some View {
         List {
             Section {
-                ForEach(Branch.allCases, id: \.self) { branch in
-                    BranchRow(branch: branch) { onSelectBranch(branch) }
-                }
+                KindPicker(kind: demos.kind, onSelect: demos.setKind)
             } header: {
                 header
+            }
+            Section("Capabilities") {
+                ForEach(LabCapability.allCases, id: \.self) { capability in
+                    makeCapabilityRow(for: capability)
+                }
             }
             Section("Views and view models") {
                 ForEach(ViewModelStory.allCases, id: \.self) { story in
@@ -67,9 +73,9 @@ package struct LabView: View {
     private var slogan: some View {
         VStack(alignment: .leading, spacing: Spacing.extraSmall) {
             HStack(spacing: Spacing.extraSmall) {
-                Text("Try every flow")
+                Text("Find any use case")
                     .foregroundStyle(Palette.textSecondary.color)
-                Text("in SwiftUI and UIKit.")
+                Text("and run it.")
                     .fontWeight(.semibold)
                     .foregroundStyle(Palette.accent.color)
             }
@@ -80,26 +86,38 @@ package struct LabView: View {
         .font(Typography.callout)
     }
 
+    private func makeCapabilityRow(for capability: LabCapability) -> some View {
+        Button {
+            onSelectCapability(capability)
+        } label: {
+            IconRow(
+                symbolName: capability.symbolName,
+                tint: Palette.brand,
+                fill: Palette.brandSubtle,
+                title: capability.title,
+                detail: capability.summary
+            ) {
+                Text(capability.examples.count, format: .number)
+                    .font(Typography.label)
+                    .foregroundStyle(Palette.textTertiary.color)
+            }
+        }
+        .foregroundStyle(Palette.text.color)
+        .accessibilityIdentifier(Identifiers.labCapability(capability))
+        .exampleRow()
+    }
+
     private func makeStoryRow(for story: ViewModelStory) -> some View {
         Button {
             onSelectStory(story)
         } label: {
-            HStack(spacing: Spacing.medium) {
-                IconTile(
-                    symbolName: story.symbolName,
-                    size: Size.rowIcon,
-                    tint: Palette.brand,
-                    fill: Palette.brandSubtle
-                )
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(story.code) \(story.title)")
-                        .font(Typography.headline)
-                    Text(story.summary)
-                        .font(Typography.footnote)
-                        .foregroundStyle(Palette.textTertiary.color)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
+            IconRow(
+                symbolName: story.symbolName,
+                tint: Palette.brand,
+                fill: Palette.brandSubtle,
+                title: "\(story.code) \(story.title)",
+                detail: story.summary
+            )
         }
         .foregroundStyle(Palette.text.color)
         .accessibilityIdentifier(Identifiers.labStory(story))
@@ -110,21 +128,13 @@ package struct LabView: View {
         Button {
             onSelectTool(tool)
         } label: {
-            HStack(spacing: Spacing.medium) {
-                IconTile(
-                    symbolName: tool.symbolName,
-                    size: Size.rowIcon,
-                    tint: Palette.accent,
-                    fill: Palette.accentSubtle
-                )
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(tool.title)
-                        .font(Typography.headline)
-                    Text(tool.summary)
-                        .font(Typography.footnote)
-                        .foregroundStyle(Palette.textTertiary.color)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            IconRow(
+                symbolName: tool.symbolName,
+                tint: Palette.accent,
+                fill: Palette.accentSubtle,
+                title: tool.title,
+                detail: tool.summary
+            ) {
                 toolCount(for: tool)
             }
         }

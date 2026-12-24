@@ -22,6 +22,7 @@ enum FeatureScreens {
     static func cart(_ screen: ShopCartScreen) -> AnyView {
         let cart = CartView(
             products: screen.products,
+            onRemove: screen.onRemove,
             onCheckout: screen.onCheckout,
             onShopMore: screen.onShopMore
         )

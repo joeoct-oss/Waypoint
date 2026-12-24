@@ -26,6 +26,35 @@ import SwiftUI
 // - `Observable` (from `@Observable`), so the window redraws when the root switches.
 @Observable
 final class AppCoordinator {
+    private let factory: AppFactory
+    // `var` because Clear all data starts the window over without the launch's own destination.
+    private var launch: LaunchOptions
+    // `var` because a link can come while the splash is up, and `showMainFlow()` hands it over.
+    private var pendingLink: URL?
+    // `var` because `showMainFlow()` and `startOver()` switch it.
+    private(set) var root: AppRoot
+
+    // Whether the developer settings keep the route trail on every screen.
+    var showsRouteTrail: Bool {
+        factory.services.developer.preferences.showsTrail
+    }
+
+    // Whether the launch itself says where to start, so the saved place stays out of the way.
+    private var opensElsewhere: Bool {
+        pendingLink != nil || launch.opensLab || !launch.shopSteps.productIDs.isEmpty
+    }
+
+    // `factory` builds the splash, the main tabs and their coordinator.
+    init(
+        factory: AppFactory,
+        launch: LaunchOptions
+    ) {
+        self.factory = factory
+        self.launch = launch
+        pendingLink = launch.link
+        root = .splash
+    }
+
     static func makeWindow(
         services: AppServices,
         launch: LaunchOptions
@@ -36,22 +65,6 @@ final class AppCoordinator {
                 launch: launch
             )
         }
-    }
-
-    private let factory: AppFactory
-    // `var` because Clear all data starts the window over without the launch's own destination.
-    private var launch: LaunchOptions
-    // `var` because `showMainFlow()` and `startOver()` switch it.
-    private(set) var root: AppRoot
-
-    // `factory` builds the splash, the main tabs and their coordinator.
-    init(
-        factory: AppFactory,
-        launch: LaunchOptions
-    ) {
-        self.factory = factory
-        self.launch = launch
-        root = .splash
     }
 
     @ViewBuilder
@@ -69,11 +82,48 @@ final class AppCoordinator {
             launch: launch,
             onClearAllData: { [weak self] in self?.startOver() }
         )
+        // A launch into a restoration demo saved its place, so the window starts over from it.
+        guard !main.places.awaitsRelaunch else {
+            launch = launch.startingOver()
+            showMainFlow()
+            return
+        }
         root = .main(main)
+        main.places.setRelaunch { [weak self] in
+            self?.relaunch()
+        }
+        if !opensElsewhere {
+            main.places.restore()
+        }
+        main.links.start(with: pendingLink)
+        pendingLink = nil
     }
 
+    // Takes a link from outside the app. One that comes during the splash opens once the tabs show.
+    func open(_ url: URL) {
+        guard case .main(let main) = root else {
+            pendingLink = url
+            return
+        }
+        main.links.receive(url)
+    }
+
+    // Saves where the reader is, as the app goes to the background.
+    func savePlace() {
+        guard case .main(let main) = root else {
+            return
+        }
+        main.places.saveInBackground()
+    }
+
+    // Clear all data: nothing the app kept is left, the saved place included.
     func startOver() {
         factory.services.clearAll()
+        relaunch()
+    }
+
+    // Starts the window over from the splash, as a launch from the Home Screen would.
+    private func relaunch() {
         launch = launch.startingOver()
         root = .splash
     }

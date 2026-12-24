@@ -36,6 +36,7 @@ package struct ScreenChrome: ViewModifier {
     package let router: StackRouter
     package let route: AnyRoute?
     @Environment(\.trailStepTypes) private var trailStepTypes
+    @Environment(\.showsRouteTrail) private var showsRouteTrail
 
     private var trail: [String] {
         RouterTrail(stepTypes: trailStepTypes).steps(on: router, at: route)
@@ -45,17 +46,25 @@ package struct ScreenChrome: ViewModifier {
         RouterTrail.isRoot(on: router, at: route)
     }
 
+    private var announcement: ScreenAnnouncement {
+        ScreenAnnouncement(title: title, isRoot: isRoot)
+    }
+
     private var titleDisplayMode: NavigationBarItem.TitleDisplayMode {
         isRoot ? .large : .inline
     }
 
+    private var showsTrail: Bool {
+        showsRouteTrail && !isRoot
+    }
+
     private var trailText: String {
-        isRoot ? "" : trail.joined(separator: " › ")
+        showsTrail ? trail.joined(separator: " › ") : ""
     }
 
     @ViewBuilder
     private var trailStrip: some View {
-        if !isRoot {
+        if showsTrail {
             makeTrailStrip()
         }
     }
@@ -73,8 +82,10 @@ package struct ScreenChrome: ViewModifier {
     package func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
             makeGlassChrome(content)
+                .modifier(announcement)
         } else {
             makeClassicChrome(content)
+                .modifier(announcement)
         }
     }
 

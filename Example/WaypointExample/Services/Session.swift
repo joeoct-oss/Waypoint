@@ -20,6 +20,10 @@ package final class Session {
     // `var` because `signIn(_:)` and `signOut()` change it.
     package private(set) var account: Account?
 
+    // `var` because `expire()` sets it and signing in or out clears it. The account stays, so the
+    // screens keep what they show until the reader signs in again.
+    package private(set) var isExpired: Bool
+
     package var isSignedIn: Bool {
         account != nil
     }
@@ -27,15 +31,23 @@ package final class Session {
     package init(store: LocalStore) {
         self.store = store
         account = store.account
+        isExpired = false
     }
 
     package func signIn(_ account: Account) {
         self.account = account
+        isExpired = false
         store.account = account
+    }
+
+    // Ends the session as the server would, so the next request answers 401.
+    package func expire() {
+        isExpired = isSignedIn
     }
 
     package func signOut() {
         account = nil
+        isExpired = false
         store.account = nil
     }
 }

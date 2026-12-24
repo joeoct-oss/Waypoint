@@ -14,6 +14,9 @@ import Waypoint
 // presentations, since one on a tab's root doesn't show under a pushed screen. Checkout shows the
 // account gate's notice too, since its cover hides the one over the tabs.
 //
+// Stand-in for Waypoint: drawn presentations. To port, delete this once Waypoint draws what the
+// cart's router presents.
+//
 // Conformances:
 // - `ViewModifier`, so `MainTabView` gives it to the stack.
 package struct CheckoutCover: ViewModifier {

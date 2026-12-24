@@ -38,16 +38,16 @@ package struct ProductRoute: TrackableScreen {
     @RouteHint
     package var preview: Product?
 
+    package var screenDisplayName: String? {
+        preview?.name ?? Product.find(id: id)?.name
+    }
+
     package init(
         id: Int,
         preview: Product? = nil
     ) {
         self.id = id
         _preview = RouteHint(wrappedValue: preview)
-    }
-
-    package var screenDisplayName: String? {
-        preview?.name ?? Product.find(id: id)?.name
     }
 }
 
@@ -121,9 +121,14 @@ extension ProductsStart {
 // Conformances:
 // - `TrackableScreen`, a `Route` the journey log names "Cart".
 package struct ShopCartRoute: TrackableScreen {
-    package init() { }
+    // The name the Lab's older snapshot saves it under, so a renamed route still comes back.
+    package static let formerRouteKeys = [
+        RouteKey("Shop.CartRoute")
+    ]
 
     package static let screenName = "Cart"
+
+    package init() { }
 }
 
 // The filters, presented as a sheet over the shop by the products router.
@@ -151,6 +156,14 @@ package struct SavedRoute: TrackableScreen {
     package static let screenName = "Saved"
 }
 
+// The size guide, a UIKit screen a product page opens as a sheet.
+//
+// Conformances:
+// - `TrackableScreen`, a `Route` the journey log names "Size guide".
+package struct SizeGuideRoute: TrackableScreen {
+    package static let screenName = "Size guide"
+}
+
 // A sheet a products stack can present: the filters over the shop, or, over a product, the saved
 // sheet and the wish list that replaces it. The sheet's router draws one of these until the sheet
 // has slid away.
@@ -158,4 +171,5 @@ package enum ProductSheet {
     case filters
     case saved
     case wishlist
+    case sizeGuide
 }

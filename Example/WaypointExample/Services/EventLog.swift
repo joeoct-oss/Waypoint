@@ -17,15 +17,38 @@ import WaypointCore
 package final class EventLog {
     private static let capacity = 300
 
+    // What hears of each call after the log kept it, such as strict mode.
+    private let onRecord: ((EventLogEntry) -> Void)?
     // `var` because each logged call adds an entry at the front. Only `record(_:)` changes it.
     package private(set) var entries: [EventLogEntry]
 
-    package init() {
+    package init(onRecord: ((EventLogEntry) -> Void)? = nil) {
+        self.onRecord = onRecord
         entries = []
     }
 
     package func record(_ entry: EventLogEntry) {
         entries = Array(([entry] + entries).prefix(Self.capacity))
+        onRecord?(entry)
+    }
+
+    // Adds what the app did and no router reports, such as a sheet the reader resized or a link
+    // that was refused.
+    package func note(
+        _ text: String,
+        outcome: EventOutcome = .applied,
+        file: StaticString = #fileID,
+        line: UInt = #line
+    ) {
+        let entry = EventLogEntry(
+            id: UUID(),
+            date: Date(),
+            level: .debug,
+            outcome: outcome,
+            text: text,
+            callSite: EventLogHandler.callSite(file: file, line: line)
+        )
+        record(entry)
     }
 }
 
@@ -103,23 +126,6 @@ package nonisolated struct EventLogHandler: LogHandler {
 
     package let events: EventLog
 
-    package func isEnabled(level: LogLevel, category: LogCategory) -> Bool {
-        category == .issues || Self.changeCategories.contains(category)
-    }
-
-    package func log(_ message: LogMessage) {
-        guard let entry = Self.makeEntry(for: message) else {
-            return
-        }
-        Task { @MainActor in
-            events.record(entry)
-        }
-    }
-
-    package func beginInterval(_ interval: LogInterval) { }
-
-    package func endInterval(_ interval: LogInterval) { }
-
     private static func makeEntry(for message: LogMessage) -> EventLogEntry? {
         guard let outcome = outcome(of: message) else {
             return nil
@@ -163,11 +169,28 @@ package nonisolated struct EventLogHandler: LogHandler {
         line.split(separator: " ").map(String.init)
     }
 
-    private static func callSite(file: StaticString, line: UInt) -> String {
+    fileprivate static func callSite(file: StaticString, line: UInt) -> String {
         let path = "\(file)"
         let name = path.split(separator: "/").last.map(String.init) ?? path
         return "\(name):\(line)"
     }
+
+    package func isEnabled(level: LogLevel, category: LogCategory) -> Bool {
+        category == .issues || Self.changeCategories.contains(category)
+    }
+
+    package func log(_ message: LogMessage) {
+        guard let entry = Self.makeEntry(for: message) else {
+            return
+        }
+        Task { @MainActor in
+            events.record(entry)
+        }
+    }
+
+    package func beginInterval(_ interval: LogInterval) { }
+
+    package func endInterval(_ interval: LogInterval) { }
 }
 
 // The name the readable log puts at the start of each line.

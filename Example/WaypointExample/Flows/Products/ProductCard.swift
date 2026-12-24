@@ -18,7 +18,7 @@ package struct ProductCard: View {
     package let onSelect: () -> Void
 
     package var body: some View {
-        Button(action: onSelect) {
+        RowButton(onOpen: onSelect) {
             content
         }
         .buttonStyle(.plain)
@@ -32,7 +32,7 @@ package struct ProductCard: View {
             Text(product.name)
                 .font(Typography.callout.weight(.semibold))
                 .foregroundStyle(Palette.text.color)
-            Text(product.price, format: .currency(code: "USD").precision(.fractionLength(0)))
+            PriceText(product.price)
                 .font(Typography.footnote)
                 .foregroundStyle(Palette.textTertiary.color)
         }

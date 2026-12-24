@@ -25,6 +25,8 @@ package struct CheckoutRoute: TrackableScreen {
     package typealias Flow = CheckoutFlow
 
     package static let stepsInFlow: Int? = 3
+
+    package init() { }
 }
 
 // A checkout step pushed above the address step. The steps carry nothing: the cart coordinator

@@ -19,7 +19,8 @@ import Waypoint
 // The main tabs: Shop, Search, Cart and Account, each with its own coordinator, the same for guests
 // and signed-in readers. `MainFactory` builds each tab's coordinator, and the main coordinator
 // keeps them. Cart's tab shows how many products the cart holds. Its account gate presents the
-// accounts sheet over the tabs when an action needs an account.
+// accounts sheet over the tabs when an action needs an account. Links and notifications come
+// through its link inbox, which opens them here (`MainCoordinator+Links`).
 //
 // The tabs run on one Waypoint `TabRouter` with one stack around them all (`stacks: .shared`), as
 // in UIKit with `hidesBottomBarWhenPushed`: a pushed screen covers the tab bar, and the bar slides
@@ -39,6 +40,14 @@ final class MainCoordinator: TabCoordinator {
     private let onClearAllData: () -> Void
     // The navigation issues every tab shows in its banner.
     let issues: IssueLog
+    // The window's toasts, which the tabs draw.
+    let toaster: Toaster
+    // The window's link inbox, which opens its links here.
+    let links: LinkInbox
+    // Saves the window's place and brings the reader back to it.
+    let places: PlaceKeeper
+    // The Lab's developer settings, whose strict mode shows its failures over the tabs.
+    let developer: DeveloperSettings
 
     // `lazy var` because the gate presents over the tab router, which Waypoint makes from
     // `makeRouter()` when `init` reads it. Never set again.
@@ -59,13 +68,14 @@ final class MainCoordinator: TabCoordinator {
     // `lazy var` for the same reason as `shop`.
     private(set) lazy var cart = factory.makeCart(
         gate: gate,
-        onShopMore: { [weak self] in self?.router.select(.shop, trigger: "keep_shopping") }
+        onShopMore: { [weak self] in self?.router.select(.shop, trigger: "keep_shopping") },
+        onViewOrder: { [weak self] order in self?.showOrder(order) }
     )
     // `lazy var` for the same reason as `shop`.
     private(set) lazy var account = factory.makeAccount(
         gate: gate,
         rules: rules,
-        describeTree: { [weak self] in self?.router.debugTree() ?? "" },
+        tools: makeWindowTools(),
         onClearAllData: onClearAllData
     )
 
@@ -99,10 +109,16 @@ final class MainCoordinator: TabCoordinator {
     ) {
         self.factory = factory
         self.issues = issues
+        toaster = factory.toaster
+        links = factory.makeLinks()
+        places = factory.makePlaces()
+        developer = factory.developer
         self.onClearAllData = onClearAllData
         // Makes the tabs now, and with them every tab's coordinator, so each one joins the shared
         // stack before a screen reads it. Then a launch into the Lab opens it on that stack.
         _ = router
+        links.connect(to: self)
+        places.connect(to: self)
         account.openLaunchPath()
     }
 
@@ -128,13 +144,22 @@ final class MainCoordinator: TabCoordinator {
         router.select(tab)
     }
 
+    private func makeWindowTools() -> WindowTools {
+        WindowTools(
+            links: links,
+            places: places,
+            describeTree: { [weak self] in self?.router.debugTree() ?? "" }
+        )
+    }
+
     // What Shop and Search show of the cart, and where Add to cart and their cart buttons go.
     private func makeProductsCart() -> ProductsCart {
         ProductsCart(
             products: { [weak self] in self?.cart.products ?? [] },
             onAddToCart: { [weak self] in self?.addToCart($0) },
             onGoToCart: { [weak self] in self?.goToCart() },
-            onCheckout: { [weak self] in self?.checkOut() }
+            onCheckout: { [weak self] in self?.checkOut() },
+            onRemove: { [weak self] product in self?.cart.remove(product) }
         )
     }
 
@@ -165,6 +190,20 @@ final class MainCoordinator: TabCoordinator {
     private func checkOut() {
         router.select(.cart, trigger: "checkout_button")
         cart.checkOut()
+    }
+
+    // MA-09, View order, and a link to an order: one transaction closes checkout, selects Account,
+    // and sets its path to Orders with the order above it, so the reader sees one change and Back
+    // goes to Orders.
+    func showOrder(_ order: Order) {
+        router.transaction { tabs in
+            tabs.dismissAll()
+            tabs.select(MainTab.account)
+            tabs.router(for: MainTab.account).setPath {
+                AccountRoute.orders
+                AccountRoute.order(order)
+            }
+        }
     }
 
     func badge(for tab: MainTab) -> Int {

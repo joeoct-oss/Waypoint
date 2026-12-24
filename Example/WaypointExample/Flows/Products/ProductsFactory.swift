@@ -6,6 +6,7 @@
 //  Copyright © 2026 Yousef Mohamed. MIT License.
 //
 
+import ExampleDesignSystem
 import ExampleStore
 import SwiftUI
 import Waypoint
@@ -66,6 +67,7 @@ package struct ProductsFactory {
         for route: ProductRoute,
         onAddToCart: @escaping (Product) -> Void,
         onSave: @escaping (Product) -> Void,
+        onShowSizeGuide: @escaping () -> Void = { },
         related: @escaping (Product) -> Related
     ) -> ProductDetailView<Related>? {
         guard let product = route.preview ?? dependencies.catalog.product(id: route.id) else {
@@ -73,9 +75,24 @@ package struct ProductsFactory {
         }
         return ProductDetailView(
             product: product,
+            stock: makeStock(for: product),
             onAddToCart: { onAddToCart(product) },
             onSave: { onSave(product) },
+            onShowSizeGuide: onShowSizeGuide,
             related: { related(product) }
+        )
+    }
+
+    // The size guide, which is UIKit.
+    package func makeSizeGuide(onDone: @escaping () -> Void) -> SizeGuideView {
+        SizeGuideView(onDone: onDone)
+    }
+
+    // A product page that loads with `makeDetail`, or says it didn't and tries again.
+    package func makeProductLoad<Detail: View>(makeDetail: @escaping () -> Detail?) -> ProductLoadView<Detail> {
+        ProductLoadView(
+            makeDetail: makeDetail,
+            onRetry: dependencies.catalog.reload
         )
     }
 
@@ -97,11 +114,13 @@ package struct ProductsFactory {
     // feature's screen, which the app hands in.
     package func makeCart(
         products: [Product],
+        onRemove: @escaping (Product) -> Void,
         onCheckout: @escaping () -> Void,
         onShopMore: @escaping () -> Void
     ) -> AnyView {
         let screen = ShopCartScreen(
             products: products,
+            onRemove: onRemove,
             onCheckout: onCheckout,
             onShopMore: onShopMore
         )
@@ -133,6 +152,17 @@ package struct ProductsFactory {
                 RelatedProductRow(product: product)
             }
         }
+    }
+
+    // Whether the catalog still has `product`, and the reader's wish to hear when it is back, which
+    // the store keeps.
+    private func makeStock(for product: Product) -> ProductStock {
+        let store = dependencies.store
+        return ProductStock(
+            isInStock: dependencies.catalog.isInStock(id: product.id),
+            isAlertSet: store.stockAlertProductIDs.contains(product.id),
+            onSetAlert: { store.stockAlertProductIDs.append(product.id) }
+        )
     }
 
     package func makeFilters(onApply: @escaping () -> Void) -> FilterView {

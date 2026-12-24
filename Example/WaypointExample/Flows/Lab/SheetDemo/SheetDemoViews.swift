@@ -14,6 +14,9 @@ import Waypoint
 // Draws one stack of the Sheet story, the story's own or a presented level's, with the sheet or
 // cover its router presents over it. A presented level draws the same way, so levels nest as deep
 // as the reader presents them.
+//
+// Stand-in for Waypoint: drawn presentations. To port, delete this once Waypoint draws each
+// level itself.
 package struct SheetDemoStack: View {
     package let demo: SheetDemoCoordinator
     package let router: StackRouter

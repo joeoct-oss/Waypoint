@@ -29,6 +29,7 @@ package struct NoticeToast: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.medium)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.card))
+        .raised()
         .padding(.horizontal, Spacing.large)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(Identifiers.notice)

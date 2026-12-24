@@ -43,9 +43,7 @@ package struct LateResultView: View {
     private var outcomeSection: some View {
         if let lateOutcome = demos.lateOutcome {
             Section("Reviews arrived after you left") {
-                Text(lateOutcome)
-                    .font(Typography.code)
-                    .foregroundStyle(Palette.text.color)
+                OutputText(lateOutcome)
                     .accessibilityIdentifier(Identifiers.labLateOutcome)
             }
         }
