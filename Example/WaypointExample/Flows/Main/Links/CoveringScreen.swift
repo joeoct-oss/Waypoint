@@ -17,11 +17,16 @@ enum CoveringScreen {
     // How often a waiting link looks whether the screen has gone: nothing tells the app when a
     // system sheet closes.
     private static let checkInterval = Duration.milliseconds(250)
+    // A link makes the app inactive for a moment as it arrives, and the screen is still up then.
+    private static let shownStates: Set<UIScene.ActivationState> = [
+        .foregroundActive,
+        .foregroundInactive,
+    ]
 
     static var current: UIViewController? {
         UIApplication.shared.connectedScenes
             .compactMap { scene in scene as? UIWindowScene }
-            .filter { scene in scene.activationState == .foregroundActive }
+            .filter { scene in shownStates.contains(scene.activationState) }
             .compactMap { scene in scene.keyWindow?.rootViewController?.presentedViewController }
             .first
     }
