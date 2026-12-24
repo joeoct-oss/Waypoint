@@ -115,16 +115,16 @@ final class StackMirror {
 
     /// A mirror that shows the router's path as it is now.
     init(router: StackRouter, holdsTransitions: Bool, clock: any TransitionClock) {
-        redrawCount = 0
         isAwaitingDrawing = false
         isHolding = false
         pushCount = 0
         destinations = []
         reportedMissing = [:]
-        missingDestinations = [:]
         self.router = router
         self.holdsTransitions = holdsTransitions
         self.clock = clock
+        redrawCount = 0
+        missingDestinations = [:]
         self.shown = router.drawnPath
     }
 
