@@ -10,7 +10,7 @@ import ExampleLab
 import ExampleStore
 import ExampleTestSupport
 import Testing
-import WaypointCore
+import Waypoint
 
 // The Lab's mixed demos: one router keeps the path of a UIKit stack, and an older screen gets the
 // result of the checkout it starts.
