@@ -60,7 +60,7 @@ package struct CheckoutReviewView: View {
         HStack {
             Text("Total")
             Spacer()
-            Text(Product.total(of: products), format: .currency(code: "USD"))
+            PriceText(Product.total(of: products), showsCents: true)
         }
         .font(Typography.headline)
         .foregroundStyle(Palette.text.color)

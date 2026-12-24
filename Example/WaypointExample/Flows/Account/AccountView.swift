@@ -13,12 +13,14 @@ import SwiftUI
 
 // Account (MA-03, AU-05): the reader's profile, or for a guest the "Sign in or create account"
 // prompt, then Orders and Wish list with their counts, Addresses for a signed-in reader, and
-// Settings. For a guest, Orders and Wish list say "Needs an account". The screen reports each
-// choice; the account coordinator decides what needs an account. Sign out lives in Settings.
+// Settings. For a guest, Orders and Wish list show a lock and "Needs an account". The screen
+// reports each choice; the account coordinator decides what needs an account. Sign out lives in
+// Settings.
 package struct AccountView: View {
     private static let needsAccount = "Needs an account"
 
     package let account: Account?
+    package let onTheirWayCount: Int
     package let wishlistCount: () -> Int
     package let onSignIn: () -> Void
     package let onShowOrders: () -> Void
@@ -31,7 +33,7 @@ package struct AccountView: View {
     @State private var savedCount = 0
 
     private var ordersDetail: String {
-        account == nil ? Self.needsAccount : "\(Order.onTheirWayCount) on its way"
+        account == nil ? Self.needsAccount : "\(onTheirWayCount) on its way"
     }
 
     private var wishlistDetail: String {
@@ -48,6 +50,7 @@ package struct AccountView: View {
                     "Orders",
                     symbolName: "shippingbox",
                     detail: ordersDetail,
+                    isLocked: account == nil,
                     action: onShowOrders
                 )
                 .accessibilityIdentifier(Identifiers.ordersButton)
@@ -55,6 +58,7 @@ package struct AccountView: View {
                     "Wish list",
                     symbolName: "heart",
                     detail: wishlistDetail,
+                    isLocked: account == nil,
                     action: onShowWishlist
                 )
                 .accessibilityIdentifier(Identifiers.accountWishlist)
@@ -133,10 +137,15 @@ package struct AccountView: View {
         _ title: String,
         symbolName: String,
         detail: String?,
+        isLocked: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             LabeledContent {
+                if isLocked {
+                    Image(systemName: "lock.fill")
+                        .accessibilityHidden(true)
+                }
                 if let detail {
                     Text(detail)
                 }

@@ -24,8 +24,7 @@ package enum AccountRoute: TrackableScreen {
     case addAddress
     case settings
     case lab
-    case labBranch(Branch)
-    case labFlow(FlowEntry)
+    case labCapability(LabCapability)
     case labStory(ViewModelStory)
     case labTool(LabTool)
 
@@ -45,10 +44,8 @@ package enum AccountRoute: TrackableScreen {
             return "Settings"
         case .lab:
             return "Navigation Lab"
-        case .labBranch(let branch):
-            return branch.title
-        case .labFlow(let entry):
-            return entry.flow.title
+        case .labCapability(let capability):
+            return capability.title
         case .labStory(let story):
             return story.title
         case .labTool(let tool):
@@ -56,36 +53,35 @@ package enum AccountRoute: TrackableScreen {
         }
     }
 
-    package var screenDisplayName: String? {
-        title
+    // Whether a guest has to sign in before it shows.
+    package var needsAccount: Bool {
+        switch self {
+        case .orders, .order, .wishlist, .addresses, .addAddress:
+            return true
+        case .settings, .lab, .labCapability, .labStory, .labTool:
+            return false
+        }
     }
 
-    package var kind: FlowKind? {
-        switch self {
-        case .orders, .order, .wishlist, .addresses, .addAddress, .settings, .lab, .labStory, .labTool:
-            return nil
-        case .labBranch(let branch):
-            return branch.hostKind
-        case .labFlow(let entry):
-            return entry.kind
-        }
+    package var screenDisplayName: String? {
+        title
     }
 }
 
 extension AccountRoute {
-    // The path a launch into the Lab starts on: Settings and the Lab, then the launch's branch,
-    // then its entry when that entry shows a placeholder. Empty for any other launch.
+    // The path a launch into the Lab starts on: Settings and the Lab, then the capability of the
+    // demo the launch asks for. Empty for any other launch.
     package static func launchPath(for launch: LaunchOptions) -> [AccountRoute] {
         guard launch.opensLab else {
             return []
         }
-        let lab: [AccountRoute] = [.settings, .lab]
-        guard let branch = launch.branch else {
+        let lab: [AccountRoute] = [
+            .settings,
+            .lab,
+        ]
+        guard let example = launch.labExample else {
             return lab
         }
-        guard let entry = launch.entry, !entry.isRunnable else {
-            return lab + [.labBranch(branch)]
-        }
-        return lab + [.labBranch(branch), .labFlow(entry)]
+        return lab + [.labCapability(example.capability)]
     }
 }

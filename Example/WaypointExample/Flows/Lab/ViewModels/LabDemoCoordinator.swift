@@ -8,20 +8,21 @@
 
 import ExampleCatalog
 import ExampleDesignSystem
+import ExampleServices
 import SwiftUI
 import Waypoint
 
 // Runs the Lab's demos, presented full screen over the Lab: the view and view-model demos, and the
-// Detail push flow, which `DetailPushCoordinator` runs. Each product demo is the small
-// `LabShopFlow` on a Waypoint stack of its own, because stacks don't nest, and Detail push is
-// `DetailPushFlow`, drawn by its coordinator's own `view`. Tabs is `TabsDemoCoordinator`'s tab
-// container, and Sheet is `SheetDemoCoordinator`'s stack with the sheets and covers it presents.
-// Detail push's coordinator makes its own router, which Waypoint drops once this coordinator lets
-// it go. Every other product demo gets a fresh router, which this coordinator owns while the demo
-// is up and drops once it has closed, so a navigator that outlives the demo has no router left.
-// The no-router demo runs in a plain SwiftUI stack instead: the account stack above the Lab is a
-// Waypoint stack, so only a cover, which sits outside it, has no router above its view. The cover
-// stays plain SwiftUI until Waypoint's presentations are built.
+// Detail push flow, which `DetailPushCoordinator` runs, the details sheet, and the root switch.
+// Each product demo is the small `LabShopFlow` on a Waypoint stack of its own, because stacks don't
+// nest, and Detail push is `DetailPushFlow`, drawn by its coordinator's own `view`. Tabs is
+// `TabsDemoCoordinator`'s tab container, and Sheet is `SheetDemoCoordinator`'s stack with the
+// sheets and covers it presents. Detail push's coordinator makes its own router, which Waypoint
+// drops once this coordinator lets it go. Every other product demo gets a fresh router, which this
+// coordinator owns while the demo is up and drops once it has closed, so a navigator that outlives
+// the demo has no router left. The no-router demo runs in a plain SwiftUI stack instead: the
+// account stack above the Lab is a Waypoint stack, so only a cover, which sits outside it, has no
+// router above its view. The cover stays plain SwiftUI until Waypoint's presentations are built.
 //
 // Conformances:
 // - `Observable` (from `@Observable`), so the Lab redraws when a demo opens or closes, and when a
@@ -29,11 +30,18 @@ import Waypoint
 @Observable
 package final class LabDemoCoordinator {
     private static let shopFlowID = FlowID("labShop")
+    private static let shownLines = 4
     private static let defaultReviewsDelay = Duration.milliseconds(2500)
 
     private let factory: LabFactory
     private let navigation: NavigationConfiguration
     private let reviewsDelay: Duration
+    private let events: EventLog
+    private let flowWatch: FlowWatch
+    // `var` because the Lab's switch sets it with `setKind(_:)`.
+    package private(set) var kind: FlowKind
+    // `var` because `run(_:)` starts a run and `releaseDemo()` ends it.
+    private var lastRun: LabRun?
     // `var` because `showDemo(_:)` and `dismissDemo()` change it, and `syncDemo(_:)` takes the
     // system's own dismissal.
     package private(set) var presentedDemo: LabDemo?
@@ -48,8 +56,19 @@ package final class LabDemoCoordinator {
     // `var` because `showDemo(_:)` makes the Sheet story's coordinator and `releaseDemo()` drops
     // it.
     package private(set) var sheetDemo: SheetDemoCoordinator?
+    // `var` because `showDemo(_:)` makes the details sheet's coordinator and `releaseDemo()` drops
+    // it.
+    package private(set) var detailsSheet: DetailsSheetCoordinator?
+    // `var` because `showDemo(_:)` makes the root switch's coordinator and `releaseDemo()` drops
+    // it.
+    package private(set) var rootSwitch: RootSwitchCoordinator?
     // `var` because `recordLateOutcome(_:)` keeps the newest result a closed demo's model reported.
     package private(set) var lateOutcome: String?
+
+    // The last demo that ran, once it has closed.
+    package var finishedRun: LabRun? {
+        lastRun?.ended == nil ? nil : lastRun
+    }
 
     private var closeItem: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
@@ -62,11 +81,15 @@ package final class LabDemoCoordinator {
     // the usual delay.
     package init(
         factory: LabFactory,
-        navigation: NavigationConfiguration,
+        dependencies: LabDependencies,
         reviewsDelay: Duration?
     ) {
         self.factory = factory
-        self.navigation = navigation
+        navigation = dependencies.navigation
+        events = dependencies.events
+        flowWatch = dependencies.flowWatch
+        kind = .swiftUI
+        lastRun = nil
         self.reviewsDelay = reviewsDelay ?? Self.defaultReviewsDelay
         presentedDemo = nil
         router = nil
@@ -74,6 +97,8 @@ package final class LabDemoCoordinator {
         detailPush = nil
         tabsDemo = nil
         sheetDemo = nil
+        detailsSheet = nil
+        rootSwitch = nil
         lateOutcome = nil
     }
 
@@ -82,12 +107,16 @@ package final class LabDemoCoordinator {
         switch demo {
         case .noRouter:
             makeNoRouterFlow()
-        case .detailPush:
+        case .detailPush, .detailPushOnProduct, .detailPushOnCart:
             makeDetailPushFlow()
         case .tabs:
             makeTabsFlow()
         case .sheet:
             makeSheetFlow()
+        case .detailsSheet:
+            makeDetailsSheetFlow()
+        case .rootSwitch:
+            makeRootSwitchFlow()
         case .style(let style):
             makeShopFlow { self.makeStyleFlow(style) }
         case .lateResult:
@@ -95,15 +124,40 @@ package final class LabDemoCoordinator {
         }
     }
 
-    // Detail push, Tabs and Sheet make their own routers, so they get no stack router here and no
-    // product model.
+    package func setKind(_ kind: FlowKind) {
+        self.kind = kind
+    }
+
+    // Runs one of the Lab's demos, and keeps when, so the Lab can show what it did once it has
+    // closed. A demo that is Soon does nothing.
+    package func run(_ example: LabExample) {
+        guard example.isReady(in: kind), let demo = example.demo else {
+            return
+        }
+        lastRun = LabRun(
+            example: example,
+            started: Date(),
+            ended: nil
+        )
+        showDemo(demo)
+    }
+
+    // The newest calls the event log has from `run`, oldest first.
+    package func lines(of run: LabRun) -> [String] {
+        let entries = events.entries.filter { entry in run.includes(entry.date) }
+        return entries.prefix(Self.shownLines).reversed().map(\.text)
+    }
+
+    // Only the Views and view models demos run on the router made here, with the product model. The
+    // others make their own routers.
     package func showDemo(_ demo: LabDemo) {
-        let ownsRouter = demo == .detailPush || demo == .tabs || demo == .sheet
-        let router = ownsRouter ? nil : makeRouter()
+        let router = demo.usesSharedRouter ? makeRouter() : nil
         lateOutcome = nil
-        detailPush = demo == .detailPush ? makeDetailPushDemo() : nil
+        detailPush = makeDetailPushDemo(for: demo)
         tabsDemo = demo == .tabs ? makeTabsDemo() : nil
         sheetDemo = demo == .sheet ? makeSheetDemo() : nil
+        detailsSheet = demo == .detailsSheet ? makeDetailsSheetDemo() : nil
+        rootSwitch = makeRootSwitchDemo(for: demo)
         productModel = router.map { makeProductModel($0) }
         self.router = router
         presentedDemo = demo
@@ -120,10 +174,13 @@ package final class LabDemoCoordinator {
     // Drops the closed demo's router and model, once the cover has gone.
     package func releaseDemo() {
         router = nil
-        productModel = nil
-        detailPush = nil
-        tabsDemo = nil
-        sheetDemo = nil
+        productModel = flowWatch.release(productModel)
+        detailPush = flowWatch.release(detailPush)
+        tabsDemo = flowWatch.release(tabsDemo)
+        sheetDemo = flowWatch.release(sheetDemo)
+        detailsSheet = flowWatch.release(detailsSheet)
+        rootSwitch = flowWatch.release(rootSwitch)
+        lastRun = lastRun?.ending(at: Date())
     }
 
     package func recordLateOutcome(_ outcome: NavigationOutcome) {
@@ -143,13 +200,10 @@ package final class LabDemoCoordinator {
         }
     }
 
-    // The shop list on the flow's own stack, with the recovered toast over it.
     @ViewBuilder
     private func makeDetailPushFlow() -> some View {
         if let detailPush {
-            detailPush.view
-                .overlay(alignment: .bottom) { makeToast(for: detailPush.toast) }
-                .animation(.default, value: detailPush.toast)
+            factory.makeDetailPushFlow(detailPush)
         }
     }
 
@@ -169,8 +223,42 @@ package final class LabDemoCoordinator {
         }
     }
 
-    private func makeDetailPushDemo() -> DetailPushCoordinator {
-        factory.makeDetailPush(onClose: { self.dismissDemo() })
+    @ViewBuilder
+    private func makeDetailsSheetFlow() -> some View {
+        if let detailsSheet {
+            factory.makeDetailsSheetFlow(detailsSheet)
+        }
+    }
+
+    @ViewBuilder
+    private func makeRootSwitchFlow() -> some View {
+        if let rootSwitch {
+            factory.makeRootSwitchFlow(rootSwitch)
+        }
+    }
+
+    // Detail push, opened on its list, on a product, or on the cart above that product.
+    private func makeDetailPushDemo(for demo: LabDemo) -> DetailPushCoordinator? {
+        guard let start = demo.detailPushStart else {
+            return nil
+        }
+        let detailPush = factory.makeDetailPush(onClose: { self.dismissDemo() })
+        detailPush.open(at: start)
+        return detailPush
+    }
+
+    private func makeDetailsSheetDemo() -> DetailsSheetCoordinator {
+        factory.makeDetailsSheet(onClose: { self.dismissDemo() })
+    }
+
+    private func makeRootSwitchDemo(for demo: LabDemo) -> RootSwitchCoordinator? {
+        guard case .rootSwitch(let start) = demo else {
+            return nil
+        }
+        return factory.makeRootSwitch(
+            start: start,
+            onClose: { self.dismissDemo() }
+        )
     }
 
     private func makeSheetDemo() -> SheetDemoCoordinator {
@@ -179,14 +267,6 @@ package final class LabDemoCoordinator {
 
     private func makeTabsDemo() -> TabsDemoCoordinator {
         factory.makeTabsDemo(onClose: { self.dismissDemo() })
-    }
-
-    @ViewBuilder
-    private func makeToast(for content: RecoveredToastContent?) -> some View {
-        if let content {
-            RecoveredToast(content: content)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-        }
     }
 
     // A plain SwiftUI stack, so the view's `@StackNavigation` finds no Waypoint stack above it.
@@ -249,25 +329,5 @@ package final class LabDemoCoordinator {
 
     private func showCart() {
         router?.push(LabCartRoute())
-    }
-}
-
-// A demo the Lab presents: the product in one navigation style, the product whose reviews arrive
-// late, a view whose navigation wrapper has no router above it, the Detail push flow, or the Tabs
-// story.
-//
-// Conformances:
-// - `Hashable`, so `.fullScreenCover(item:)` can tell one demo from another.
-// - `Identifiable`, so `.fullScreenCover(item:)` shows one demo at a time.
-package enum LabDemo: Hashable, Identifiable {
-    case style(NavigationStyle)
-    case lateResult
-    case noRouter
-    case detailPush
-    case tabs
-    case sheet
-
-    package var id: Self {
-        self
     }
 }

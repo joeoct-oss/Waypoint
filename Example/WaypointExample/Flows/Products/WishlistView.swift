@@ -94,7 +94,7 @@ package struct WishlistView: View {
                 .frame(width: Size.rowIcon, height: Size.rowIcon)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.field))
             LabeledContent(product.name) {
-                Text(product.price, format: .currency(code: "USD").precision(.fractionLength(0)))
+                PriceText(product.price)
             }
         }
     }

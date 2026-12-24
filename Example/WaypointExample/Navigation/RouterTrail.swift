@@ -26,18 +26,6 @@ package struct RouterTrail {
 
     package let stepTypes: [any TrailStep.Type]
 
-    // The trail of the screen that shows `route` on `router`, or of the stack's root screen when
-    // `route` is `nil`.
-    package func steps(
-        on router: StackRouter,
-        at route: AnyRoute?
-    ) -> [String] {
-        let path = router.state.path
-        // The last copy, so the screen on top reads its whole path when a route is on it twice.
-        let end = route.flatMap { path.lastIndex(of: $0) }.map { $0 + 1 } ?? 0
-        return rootSteps(of: router) + path.prefix(end).map(name(of:))
-    }
-
     // Whether the screen is the root of a tab, or of a flow with nothing above it but the tabs.
     // Such a screen shows a large title and no trail.
     package static func isRoot(
@@ -48,6 +36,30 @@ package struct RouterTrail {
             return false
         }
         return !(router.parent is StackRouter)
+    }
+
+    // `ProductReviewsRoute` reads `product reviews`.
+    private static func readableName(of typeName: String) -> String {
+        let base = typeName.hasSuffix("Route") ? String(typeName.dropLast(5)) : typeName
+        let words = base.reduce(into: "") { text, character in
+            if character.isUppercase, !text.isEmpty {
+                text.append(" ")
+            }
+            text.append(character)
+        }
+        return words.lowercased()
+    }
+
+    // The trail of the screen that shows `route` on `router`, or of the stack's root screen when
+    // `route` is `nil`.
+    package func steps(
+        on router: StackRouter,
+        at route: AnyRoute?
+    ) -> [String] {
+        let path = router.state.path
+        // The last copy, so the screen on top reads its whole path when a route is on it twice.
+        let end = route.flatMap { path.lastIndex(of: $0) }.map { $0 + 1 } ?? 0
+        return rootSteps(of: router) + path.prefix(end).map(name(of:))
     }
 
     private func rootSteps(of router: StackRouter) -> [String] {
@@ -99,18 +111,6 @@ package struct RouterTrail {
     ) -> String? {
         route.as(type)?.trailName
     }
-
-    // `ProductReviewsRoute` reads `product reviews`.
-    private static func readableName(of typeName: String) -> String {
-        let base = typeName.hasSuffix("Route") ? String(typeName.dropLast(5)) : typeName
-        let words = base.reduce(into: "") { text, character in
-            if character.isUppercase, !text.isEmpty {
-                text.append(" ")
-            }
-            text.append(character)
-        }
-        return words.lowercased()
-    }
 }
 
 // A route that names its step in the route trail.
@@ -131,6 +131,8 @@ extension TrailStep where Self: TrackableScreen {
 extension EnvironmentValues {
     // Every route type the route trail names, which the app's window sets for every screen.
     @Entry var trailStepTypes: [any TrailStep.Type] = []
+    // Whether every screen shows its route trail, which the developer settings turn off.
+    @Entry var showsRouteTrail = true
 }
 
 extension View {
@@ -138,5 +140,10 @@ extension View {
     // sets it once, with every route the app's trail names.
     package func trailStepTypes(_ stepTypes: [any TrailStep.Type]) -> some View {
         environment(\.trailStepTypes, stepTypes)
+    }
+
+    // Shows or hides the route trail of every screen inside this view.
+    package func showsRouteTrail(_ shows: Bool) -> some View {
+        environment(\.showsRouteTrail, shows)
     }
 }

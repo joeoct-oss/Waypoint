@@ -165,7 +165,7 @@ jobs:
     needs: products
     if: ${{ inputs.run-app }}
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
     strategy:

@@ -9,10 +9,9 @@
 // The UI framework a flow is built with.
 //
 // Conformances:
-// - `String` raw values, so a launch argument such as `-kind swiftui` names a kind, and
-//   accessibility identifiers use the same word.
-// - `Codable` (from the raw values), so a Lab entry can sit in an account route.
-// - `CaseIterable`, so every flow row offers both kinds in one order.
+// - `String` raw values, so each kind has a stable name.
+// - `Codable` (from the raw values), so a kind can be saved with a route.
+// - `CaseIterable`, so the Lab's switch offers both kinds in one order.
 package nonisolated enum FlowKind: String, CaseIterable, Codable {
     case swiftUI = "swiftui"
     case uiKit = "uikit"
@@ -23,15 +22,6 @@ package nonisolated enum FlowKind: String, CaseIterable, Codable {
             return "SwiftUI"
         case .uiKit:
             return "UIKit"
-        }
-    }
-
-    package var buttonTitle: String {
-        switch self {
-        case .swiftUI:
-            return "SwiftUI flow"
-        case .uiKit:
-            return "UIKit flow"
         }
     }
 }

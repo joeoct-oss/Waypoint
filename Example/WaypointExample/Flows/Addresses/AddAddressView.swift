@@ -26,51 +26,30 @@ package struct AddAddressView: View {
         self.onSave = onSave
     }
 
-    @State private var label = ""
-    @State private var street = ""
-    @State private var city = ""
-    @State private var postcode = ""
+    @State private var draft = AddressDraft()
     @State private var keepsForNextTime = true
 
-    private var isComplete: Bool {
-        let fields = [
-            label,
-            street,
-            city,
-            postcode,
-        ]
-        return fields.allSatisfy { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-    }
-
     package var body: some View {
-        Form {
-            Section {
-                TextField("Label", text: $label, prompt: Text("Home, Work, Studio"))
-                    .accessibilityIdentifier(Identifiers.addressLabel)
-                TextField("Street", text: $street)
-                    .textContentType(.fullStreetAddress)
-                    .accessibilityIdentifier(Identifiers.addressStreet)
-                TextField("City", text: $city)
-                    .textContentType(.addressCity)
-                    .accessibilityIdentifier(Identifiers.addressCity)
-                TextField("Postcode", text: $postcode)
-                    .textContentType(.postalCode)
-                    .accessibilityIdentifier(Identifiers.addressPostcode)
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.large) {
+                AddressFields(draft: draft)
+                keepChoice
             }
-            keepSection
+            .padding(Spacing.large)
         }
-        .exampleForm()
+        .scrollDismissesKeyboard(.interactively)
+        .background(Palette.background.color)
         .bottomActionBar { saveButton }
     }
 
     @ViewBuilder
-    private var keepSection: some View {
+    private var keepChoice: some View {
         if asksToKeep {
-            Section {
-                Toggle("Save for next time", isOn: $keepsForNextTime)
-                    .tint(Palette.success.color)
-                    .accessibilityIdentifier(Identifiers.addressKeep)
-            }
+            Toggle("Save for next time", isOn: $keepsForNextTime)
+                .tint(Palette.success.color)
+                .padding(.vertical, Spacing.medium)
+                .rowsCard()
+                .accessibilityIdentifier(Identifiers.addressKeep)
         }
     }
 
@@ -80,17 +59,11 @@ package struct AddAddressView: View {
             identifier: Identifiers.saveAddress,
             action: save
         )
-        .disabled(!isComplete)
+        .disabled(!draft.isComplete)
         .padding(Spacing.large)
     }
 
     private func save() {
-        let address = Address.new(
-            label: label,
-            street: street,
-            city: city,
-            postcode: postcode
-        )
-        onSave(address, keepsForNextTime || !asksToKeep)
+        onSave(draft.address, keepsForNextTime || !asksToKeep)
     }
 }

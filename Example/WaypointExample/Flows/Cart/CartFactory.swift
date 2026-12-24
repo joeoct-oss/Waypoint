@@ -22,22 +22,31 @@ package struct CartFactory {
     }
 
     // The Cart tab. Waypoint makes its router, which the main tabs make the stack every tab
-    // shares. Keep shopping runs `onShopMore`.
-    package func makeCoordinator(onShopMore: @escaping () -> Void) -> CartCoordinator {
-        CartCoordinator(
+    // shares. Keep shopping runs `onShopMore`, and View order `onViewOrder`.
+    package func makeCoordinator(
+        onShopMore: @escaping () -> Void,
+        onViewOrder: @escaping (Order) -> Void = { _ in }
+    ) -> CartCoordinator {
+        let reports = CartReports(
+            onShopMore: onShopMore,
+            onViewOrder: onViewOrder
+        )
+        return CartCoordinator(
             dependencies: dependencies,
             factory: self,
-            onShopMore: onShopMore
+            reports: reports
         )
     }
 
     package func makeCart(
         products: [Product],
+        onRemove: @escaping (Product) -> Void,
         onCheckout: @escaping () -> Void,
         onShopMore: @escaping () -> Void
     ) -> CartView {
         CartView(
             products: products,
+            onRemove: onRemove,
             onCheckout: onCheckout,
             onShopMore: onShopMore
         )
@@ -55,7 +64,17 @@ package struct CartFactory {
         )
     }
 
-    package func makeOrderPlaced(onContinueShopping: @escaping () -> Void) -> OrderPlacedView {
-        OrderPlacedView(onContinueShopping: onContinueShopping)
+    // Order placed, which says where the receipt went when the reader has an account.
+    package func makeOrderPlaced(
+        _ order: Order,
+        onContinueShopping: @escaping () -> Void,
+        onViewOrder: @escaping () -> Void
+    ) -> OrderPlacedView {
+        OrderPlacedView(
+            order: order,
+            email: dependencies.store.account?.email,
+            onContinueShopping: onContinueShopping,
+            onViewOrder: onViewOrder
+        )
     }
 }

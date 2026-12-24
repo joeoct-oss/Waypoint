@@ -49,6 +49,8 @@ package final class AccountGate: SheetAccountGating, SessionAccountGating {
     // `var` because `requireAccount(for:then:)` holds the action until the reader signs in or
     // cancels.
     private var heldAction: (() -> Void)?
+    // `var` because `showSignIn(for:then:onCancel:)` holds what to run if the reader cancels.
+    private var heldCancel: (() -> Void)?
     // `var` because signing in sets it, and `runHeldAction()` reads it once the sheet closes.
     private var didSignIn: Bool
     // `var` because `makeTabsAuth(for:)` sets it with the flow the tab router presents, and
@@ -86,6 +88,7 @@ package final class AccountGate: SheetAccountGating, SessionAccountGating {
         self.factory = factory
         self.tabs = tabs
         heldAction = nil
+        heldCancel = nil
         didSignIn = false
         presentedAuth = nil
         authSheetOptions = nil
@@ -110,7 +113,22 @@ package final class AccountGate: SheetAccountGating, SessionAccountGating {
         for reason: SignInReason = .account,
         then action: (() -> Void)? = nil
     ) {
+        showSignIn(
+            for: reason,
+            then: action,
+            onCancel: nil
+        )
+    }
+
+    // Like `showSignIn(for:then:)`, and runs `onCancel` once the sheet has gone if the reader
+    // didn't sign in, so a link that waited can be dropped.
+    package func showSignIn(
+        for reason: SignInReason,
+        then action: (() -> Void)?,
+        onCancel: (() -> Void)?
+    ) {
         hold(action, for: reason)
+        heldCancel = onCancel
         Task {
             await signInOverTabs(for: reason)
         }
@@ -183,6 +201,7 @@ package final class AccountGate: SheetAccountGating, SessionAccountGating {
 
     // Once the sheet has gone: drops the flow, then runs the held action if the reader signed in.
     package func finishAuth() {
+        factory.dependencies.flowWatch.watch(presentedAuth)
         presentedAuth = nil
         authSheetOptions = nil
         authPresenter = nil
@@ -220,13 +239,15 @@ package final class AccountGate: SheetAccountGating, SessionAccountGating {
         for reason: SignInReason
     ) {
         heldAction = action
+        heldCancel = nil
         didSignIn = false
         self.reason = reason
     }
 
     private func runHeldAction() {
-        let action = didSignIn ? heldAction : nil
+        let action = didSignIn ? heldAction : heldCancel
         heldAction = nil
+        heldCancel = nil
         didSignIn = false
         action?()
     }
@@ -238,7 +259,7 @@ package final class AccountGate: SheetAccountGating, SessionAccountGating {
             return
         }
         didSignIn = true
-        show(Notice(title: "Signed in as \(account.name)", detail: reason.resumedAction))
+        show(Notice(title: reason.signedInTitle(name: account.name), detail: reason.resumedAction))
     }
 
     // Over another sheet, the action runs now and the flow stays to show Signed in.

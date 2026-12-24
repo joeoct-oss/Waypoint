@@ -15,6 +15,14 @@ import WaypointCore
 // - `NavigationFlow`, so the flow's routes name it and its stack is declared for it.
 package enum DetailPushFlow: NavigationFlow { }
 
+// The screen the Detail push flow opens on: its shop list, a product above it, or the cart above
+// that product.
+package enum DetailPushStart {
+    case list
+    case product
+    case cart
+}
+
 // A product in the Detail push flow, pushed from the shop list.
 //
 // Conformances:

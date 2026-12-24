@@ -11,7 +11,9 @@ import ExampleDesignSystem
 import SwiftUI
 
 // Settings (AU-05, AU-06): App (Appearance and Notifications), Developer (the Navigation Lab for
-// trying every demo flow, and Clear all data, which asks to confirm next to the button), About (the
+// trying every demo flow, for a signed-in reader End the session on the server, which makes the
+// next request for orders answer 401, and Clear all data, which asks to confirm next to the
+// button), About (the
 // version) and, for a signed-in reader, Sign out. Navigation rules shows the
 // duplicate push rule, which it can change for testing, and, for a signed-in reader, a button that
 // pushes Orders twice in a row to try it. It shows the queued-call limit and how many calls failed
@@ -53,6 +55,7 @@ package struct SettingsView: View {
             }
             Section {
                 labButton
+                expireButton
                 clearButton
             } header: {
                 Text("Developer")
@@ -112,6 +115,15 @@ package struct SettingsView: View {
     }
 
     @ViewBuilder
+    private var expireButton: some View {
+        if isSignedIn {
+            Button("End the session on the server", action: rules.onExpireSession)
+                .foregroundStyle(Palette.text.color)
+                .accessibilityIdentifier(Identifiers.expireSession)
+        }
+    }
+
+    @ViewBuilder
     private var signOutSection: some View {
         if isSignedIn {
             Section {
@@ -145,12 +157,14 @@ package struct SettingsView: View {
     }
 }
 
-// The four calls Settings' navigation rules section tries, which the account coordinator makes.
+// The four calls Settings' navigation rules section tries, which the account coordinator makes, and
+// the session's end, which its Developer section tries.
 package struct SettingsTries {
     package let pushTwice: () -> Void
     package let missingPop: () -> Void
     package let presentTwice: () -> Void
     package let unrecovered: () -> Void
+    package let expireSession: () -> Void
 }
 
 // What Settings shows of the app's navigation rules, and what it reports.
@@ -164,4 +178,5 @@ package struct SettingsRules {
     package let onTryMissingPop: () -> Void
     package let onTryPresentTwice: () -> Void
     package let onTryUnrecovered: () -> Void
+    package let onExpireSession: () -> Void
 }

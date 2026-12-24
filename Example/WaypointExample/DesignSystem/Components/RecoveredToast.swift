@@ -23,25 +23,10 @@ package struct RecoveredToast: View {
     }
 
     package var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.medium) {
-            Image(systemName: "arrow.uturn.backward.circle.fill")
-                .foregroundStyle(Palette.toastAmber.color)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Spacing.extraSmall) {
-                Text(content.title)
-                    .font(Typography.callout.weight(.semibold))
-                    .foregroundStyle(Palette.onToast.color)
-                Text(content.outcome)
-                    .font(Typography.code)
-                    .foregroundStyle(Palette.toastAmber.color)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(Spacing.medium)
-        .background(Palette.toast.color, in: RoundedRectangle(cornerRadius: Radius.card))
-        .padding(Spacing.large)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(Identifiers.recoveredToast)
+        OutcomeToast
+            .recovered(title: content.title, outcome: content.outcome)
+            .padding(Spacing.large)
+            .accessibilityIdentifier(Identifiers.recoveredToast)
     }
 }
 

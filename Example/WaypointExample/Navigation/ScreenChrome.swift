@@ -36,6 +36,7 @@ package struct ScreenChrome: ViewModifier {
     package let router: StackRouter
     package let route: AnyRoute?
     @Environment(\.trailStepTypes) private var trailStepTypes
+    @Environment(\.showsRouteTrail) private var showsRouteTrail
 
     private var trail: [String] {
         RouterTrail(stepTypes: trailStepTypes).steps(on: router, at: route)
@@ -49,13 +50,17 @@ package struct ScreenChrome: ViewModifier {
         isRoot ? .large : .inline
     }
 
+    private var showsTrail: Bool {
+        showsRouteTrail && !isRoot
+    }
+
     private var trailText: String {
-        isRoot ? "" : trail.joined(separator: " › ")
+        showsTrail ? trail.joined(separator: " › ") : ""
     }
 
     @ViewBuilder
     private var trailStrip: some View {
-        if !isRoot {
+        if showsTrail {
             makeTrailStrip()
         }
     }

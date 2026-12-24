@@ -24,6 +24,7 @@ package nonisolated enum Radius {
     package static let card: CGFloat = 16
     package static let sheet: CGFloat = 22
     package static let banner: CGFloat = 20
+    package static let message: CGFloat = 14
 }
 
 // Sizes the design system fixes, such as the smallest touch target.
@@ -38,4 +39,5 @@ package nonisolated enum Size {
     package static let bannerArtWidth: CGFloat = 132
     package static let bannerArtHeight: CGFloat = 80
     package static let radio: CGFloat = 24
+    package static let field: CGFloat = 50
 }

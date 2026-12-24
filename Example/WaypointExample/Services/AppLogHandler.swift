@@ -12,7 +12,7 @@ import Waypoint
 // Console.app shows the lines under the `dev.waypoint.example.waypoint` subsystem and Instruments
 // shows the `transaction` and `push` intervals as signposts. It also sends the lines the issue log
 // wants to `issues`, so the banner keeps working, and every call's line to `events`, so the Lab's
-// event log lists each call, even those below `systemLevel`.
+// event log lists each call, even those below `systemLevel`, and each change's box to `journey`.
 //
 // Conformances:
 // - `LogHandler`, so the app's navigation configuration can log to it.
@@ -21,18 +21,24 @@ package nonisolated struct AppLogHandler: LogHandler {
     package let systemLevel: LogLevel
     package let issues: IssueLogHandler
     package let events: EventLogHandler
+    package let journey: JourneyHandler
 
-    package init(systemLevel: LogLevel, issues: IssueLog, events: EventLog) {
+    package init(
+        systemLevel: LogLevel,
+        logs: AppLogs
+    ) {
         system = OSLogHandler()
         self.systemLevel = systemLevel
-        self.issues = IssueLogHandler(issues: issues)
-        self.events = EventLogHandler(events: events)
+        self.issues = IssueLogHandler(issues: logs.issues)
+        self.events = EventLogHandler(events: logs.events)
+        self.journey = JourneyHandler(journey: logs.journey)
     }
 
     package func isEnabled(level: LogLevel, category: LogCategory) -> Bool {
         sendsToSystem(level: level, category: category)
             || issues.isEnabled(level: level, category: category)
             || events.isEnabled(level: level, category: category)
+            || journey.isEnabled(level: level, category: category)
     }
 
     package func log(_ message: LogMessage) {
@@ -44,6 +50,9 @@ package nonisolated struct AppLogHandler: LogHandler {
         }
         if events.isEnabled(level: message.level, category: message.category) {
             events.log(message)
+        }
+        if journey.isEnabled(level: message.level, category: message.category) {
+            journey.log(message)
         }
     }
 
@@ -57,5 +66,22 @@ package nonisolated struct AppLogHandler: LogHandler {
 
     private func sendsToSystem(level: LogLevel, category: LogCategory) -> Bool {
         level >= systemLevel && system.isEnabled(level: level, category: category)
+    }
+}
+
+// What the app reads the routers' log into, besides the unified log.
+package nonisolated struct AppLogs {
+    package let issues: IssueLog
+    package let events: EventLog
+    package let journey: Journey
+
+    package init(
+        issues: IssueLog,
+        events: EventLog,
+        journey: Journey
+    ) {
+        self.issues = issues
+        self.events = events
+        self.journey = journey
     }
 }
