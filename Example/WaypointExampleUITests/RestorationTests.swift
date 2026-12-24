@@ -45,7 +45,7 @@ final class RestorationTests: XCTestCase {
 
     // DB-05: the sample flow the tool keeps on purpose is named as not released.
     func testKeptFlowIsNamed() {
-        let app = ExampleApp.launch(lab: true)
+        let app = ExampleApp.launch()
         app.openLabTool(.releasedFlows)
 
         app.buttons[Identifiers.flowsSample].tapWhenReady()
@@ -56,7 +56,7 @@ final class RestorationTests: XCTestCase {
 
     // AN-01: the journey lists the screens the reader went through.
     func testJourneyListsScreens() {
-        let app = ExampleApp.launch(lab: true)
+        let app = ExampleApp.launch()
         app.openLabTool(.journey)
 
         let screen = app.descendants(matching: .any)[Identifiers.journeyScreen].firstMatch
@@ -65,7 +65,7 @@ final class RestorationTests: XCTestCase {
 
     // TS-01: with strict mode on, a call the app's fallback recovers shows in a red toast.
     func testStrictModeShowsARecoveredCall() {
-        let app = ExampleApp.launch(lab: true)
+        let app = ExampleApp.launch()
         app.openLabTool(.developerSettings)
         app.switches[Identifiers.strictMode].turnOn()
         app.goBack()
