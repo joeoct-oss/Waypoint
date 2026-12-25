@@ -166,7 +166,8 @@ jobs:
     needs: products
     if: ${{ inputs.run-app }}
     runs-on: xcode-27
-    timeout-minutes: 30
+    # The longest shard took 32 minutes with 79 UI tests (24 December 2026).
+    timeout-minutes: 45
     permissions:
       contents: read
     strategy:
