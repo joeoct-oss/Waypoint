@@ -18,6 +18,8 @@
 #   check of a proposed script, still lets the last approval turn auto-merge on. Any other
 #   Reviewer approvals run, and one for a fork's pull request, which names no pull request,
 #   skips the job, which takes no runner.
+# - A Bugbot pass that stands in for Gitar's posts no review, so it starts no run here. When it is
+#   the last approval to arrive, add or remove any label to turn auto-merge on.
 # - It also puts a pull request back into the merge queue when its queue run failed only because
 #   GitHub had no runner for a job, which it gives up on after about 15 minutes. "Read the failed
 #   queue run" decides that with scripts/merge-queue-passes.py, the one home for the rule, and
