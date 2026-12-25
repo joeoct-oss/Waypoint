@@ -29,7 +29,7 @@ merge_group_reuse = true
 # on the same files.
 # - package: the package tests and the iOS device build.
 [legs.package]
-check = "Apple platform checks / Package tests (Xcode 27.2)"
+check = "Apple platform checks / Package tests and Apple build checks (Xcode 27.2)"
 never_reused = true
 
 # - app: the test products, the UI test shards, the example app's unit tests, the Release
@@ -40,7 +40,7 @@ never_reused = true
 
 # - docs: the docs build.
 [legs.docs]
-check = "Apple platform checks / Apple build checks and Tuist test hashes (Xcode 27.2)"
+check = "Apple platform checks / Package tests and Apple build checks (Xcode 27.2)"
 never_reused = true
 
 # The DocC catalogs, the docs theme and the docs build: only the docs build reads them.

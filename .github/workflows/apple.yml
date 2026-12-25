@@ -22,26 +22,25 @@
 # - The caller names its job "Apple platform checks", so the gate reports as
 #   "Apple platform checks / Apple builds and tests". A newer push cancels a pull request's run
 #   with the rest of its checks; a merge group's run is never cancelled.
-# - 7 macOS jobs, joined where that costs little time, because each one asks GitHub for a Mac of
+# - 6 macOS jobs, joined where that costs little time, because each one asks GitHub for a Mac of
 #   its own and may get none (Yousef, 25 December 2026). At most 4 at once, so one of the account's
-#   5 is always left for the other repository or a scan: the test products and the package tests
-#   first (2 jobs), then the 3 UI test shards beside the package tests (4), then the example app's
-#   unit tests and Release reports after the package tests, and the Apple build checks and Tuist's
-#   test hashes after the shards. The shards stay apart: on one Mac they take about an hour.
+#   5 is always left for the other repository or a scan: the test products and the package's job
+#   first (2 jobs), then the 3 UI test shards beside the package's job (4), then the example app's
+#   unit tests and Release reports after the package's job. The shards stay apart: on one Mac they
+#   take about an hour.
 # - Test products: the example app with every module, the app and every test bundle, built once
 #   (scripts/build-example-tests.sh) and handed to the shards and the unit tests in this run.
-# - Package tests: the host tests and the compile fixtures with warnings as errors, the unified
-#   log tests under the thread sanitizer, and the package tests on an iPhone simulator.
+# - Package tests and Apple build checks, each step when its part runs: the host tests and the
+#   compile fixtures with warnings as errors, the unified log tests under the thread sanitizer, and
+#   the package tests on an iPhone simulator; then the package for an iOS device with warnings as
+#   errors, the docs, and a check that Tuist's selective testing hashes see every part.
 # - UI tests, shard 1 to 3: a third of the UI test classes each (scripts/ui-test-shards.py), on one
 #   simulator, from the built products. A failed test runs once more, and
 #   scripts/judge-test-results.sh decides with Example/quarantine.json: a pass on the retry is
 #   flaky and doesn't block, a test that failed both tries blocks unless it is quarantined.
-# - Example app unit tests and Release reports, once the package tests ended: the unit tests from
+# - Example app unit tests and Release reports, once the package's job ended: the unit tests from
 #   the built products, then the system link and missing destination UI tests again with the app
 #   built in Release.
-# - Apple build checks and Tuist test hashes, once the shards ended, each step when its part runs:
-#   the package for an iOS device with warnings as errors, the docs, and a check that Tuist's
-#   selective testing hashes see every part. None builds anything the tests run.
 # Hardening: standard GitHub-hosted runners only, never a larger runner (those are billed) and no
 # self-hosted Mac. Every action is pinned to a full commit SHA with the version in a comment, each
 # job reads the repo and nothing else, and no checkout keeps the token. The runner label and the
@@ -132,13 +131,19 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
+  # Needs no other job, so it starts at once and runs beside the products and the shards. Each step
+  # runs when its part does. The package tests come first, since they fail most often, and only the
+  # test hashes sign in to Tuist, so Tuist is installed after the builds.
   package:
-    name: Package tests (Xcode 27.2)
-    if: ${{ inputs.run-package && !contains(inputs.passed-jobs, '"Package tests (Xcode 27.2)"') }}
+    name: Package tests and Apple build checks (Xcode 27.2)
+    if: >-
+      ${{ (inputs.run-package || inputs.run-app || inputs.run-docs)
+      && !contains(inputs.passed-jobs, '"Package tests and Apple build checks (Xcode 27.2)"') }}
     runs-on: xcode-27
     timeout-minutes: 45
     permissions:
       contents: read
+      id-token: write # signs in to Tuist with GitHub's OIDC token
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -153,17 +158,21 @@ jobs:
           xcrun simctl list runtimes available
 
       - name: Check the compile fixtures
+        if: ${{ inputs.run-package }}
         run: WAYPOINT_SWIFT_BUILD_FLAGS="--force-resolved-versions -Xswiftc -warnings-as-errors" scripts/check-compile-failures.sh
 
       - name: Test on the macOS host, with warnings as errors
+        if: ${{ inputs.run-package }}
         run: swift test --force-resolved-versions -Xswiftc -warnings-as-errors
 
       - name: Test the unified log under the thread sanitizer
+        if: ${{ inputs.run-package }}
         run: |
           swift test --force-resolved-versions --sanitize=thread --scratch-path .build/thread-sanitizer \
             --filter WaypointOSLogTests
 
       - name: Test on the iPhone simulator, with warnings as errors in Waypoint's own code
+        if: ${{ inputs.run-package }}
         run: |
           udid=$(scripts/find-ci-simulator.sh "$SIMULATOR" "$SIMULATOR_OS")
           scripts/own-warnings-as-errors.sh scripts/package-xcodebuild.sh test -quiet \
@@ -172,6 +181,28 @@ jobs:
             -parallel-testing-enabled NO \
             -resultBundlePath .build/results/package.xcresult \
             CODE_SIGNING_ALLOWED=NO
+
+      # Build only: the runners have no iOS 17 simulator.
+      - name: Build for an iOS device, with warnings as errors in Waypoint's own code
+        if: ${{ inputs.run-package }}
+        run: |
+          scripts/own-warnings-as-errors.sh scripts/package-xcodebuild.sh build -quiet \
+            -scheme Waypoint-Package \
+            -destination generic/platform=iOS \
+            CODE_SIGNING_ALLOWED=NO
+
+      # Build only: the docs site is deployed from the Mac.
+      - name: Build the docs
+        if: ${{ inputs.run-docs }}
+        run: scripts/build-docs.sh
+
+      - name: Install Tuist
+        if: ${{ inputs.run-app }}
+        run: scripts/install-tuist.sh "$RUNNER_TEMP/tuist"
+
+      - name: Check that Tuist's test hashes see every part
+        if: ${{ inputs.run-app }}
+        run: scripts/check-selective-testing-hashes.sh
 
       - name: Keep the result bundle of a failed run
         if: ${{ failure() }}
@@ -284,9 +315,9 @@ jobs:
       SHARD: 3
     steps: *shard-steps
 
-  # After the package tests, so the run holds at most 4 macOS jobs: the package tests or this job
-  # beside the 3 shards. Skipped package tests count as ended. The unit tests and the Release
-  # reports ran one after the other on two Macs before, so one Mac takes no longer.
+  # After the package's job, so the run holds at most 4 macOS jobs: that job or this one beside the
+  # 3 shards. A skipped package job counts as ended. The unit tests and the Release reports ran one
+  # after the other on two Macs before, so one Mac takes no longer.
   example:
     name: Example app unit tests and Release reports (Xcode 27.2)
     needs: [products, package]
@@ -379,53 +410,10 @@ jobs:
           path: .build/results
           retention-days: 7
 
-  # Checks that build nothing the tests run, after the UI shards, so the run never holds more than
-  # 4 macOS jobs; with no shards to wait for, they start at once. Only the test hashes sign in to
-  # Tuist, so Tuist is installed after the builds.
-  build-checks:
-    name: Apple build checks and Tuist test hashes (Xcode 27.2)
-    needs: [products, ui-1, ui-2, ui-3]
-    if: >-
-      ${{ !cancelled() && (inputs.run-package || inputs.run-app || inputs.run-docs)
-      && !contains(needs.*.result, 'failure')
-      && !contains(inputs.passed-jobs, '"Apple build checks and Tuist test hashes (Xcode 27.2)"') }}
-    runs-on: xcode-27
-    timeout-minutes: 45
-    permissions:
-      contents: read
-      id-token: write # signs in to Tuist with GitHub's OIDC token
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # Build only: the runners have no iOS 17 simulator.
-      - name: Build for an iOS device, with warnings as errors in Waypoint's own code
-        if: ${{ inputs.run-package }}
-        run: |
-          scripts/own-warnings-as-errors.sh scripts/package-xcodebuild.sh build -quiet \
-            -scheme Waypoint-Package \
-            -destination generic/platform=iOS \
-            CODE_SIGNING_ALLOWED=NO
-
-      # Build only: the docs site is deployed from the Mac.
-      - name: Build the docs
-        if: ${{ inputs.run-docs }}
-        run: scripts/build-docs.sh
-
-      - name: Install Tuist
-        if: ${{ inputs.run-app }}
-        run: scripts/install-tuist.sh "$RUNNER_TEMP/tuist"
-
-      - name: Check that Tuist's test hashes see every part
-        if: ${{ inputs.run-app }}
-        run: scripts/check-selective-testing-hashes.sh
-
   # Skipped, not failed, when a newer run cancels this one, since that run replaces it.
   gate:
     name: Apple builds and tests
-    needs: [products, package, ui-1, ui-2, ui-3, example, build-checks]
+    needs: [products, package, ui-1, ui-2, ui-3, example]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
@@ -436,20 +424,17 @@ jobs:
       # already passed on exactly these files. A job skipped for any other reason fails the gate.
       - name: Check that every job passed
         env:
-          RUN_PACKAGE: ${{ inputs.run-package }}
+          RUN_PACKAGE: ${{ inputs.run-package || inputs.run-app || inputs.run-docs }}
           RUN_APP: ${{ inputs.run-app }}
-          RUN_BUILD_CHECKS: ${{ inputs.run-package || inputs.run-app || inputs.run-docs }}
           PASSED_JOBS: ${{ inputs.passed-jobs }}
           PACKAGE_RESULTS: |
-            ${{ needs.package.result }} Package tests (Xcode 27.2)
+            ${{ needs.package.result }} Package tests and Apple build checks (Xcode 27.2)
           APP_RESULTS: |
             ${{ needs.products.result }} Build the test products (Xcode 27.2)
             ${{ needs.ui-1.result }} UI tests, shard 1 of 3 (Xcode 27.2)
             ${{ needs.ui-2.result }} UI tests, shard 2 of 3 (Xcode 27.2)
             ${{ needs.ui-3.result }} UI tests, shard 3 of 3 (Xcode 27.2)
             ${{ needs.example.result }} Example app unit tests and Release reports (Xcode 27.2)
-          BUILD_CHECKS_RESULTS: |
-            ${{ needs.build-checks.result }} Apple build checks and Tuist test hashes (Xcode 27.2)
         run: |
           results=""
           if [[ "$RUN_PACKAGE" == "true" ]]; then
@@ -457,9 +442,6 @@ jobs:
           fi
           if [[ "$RUN_APP" == "true" ]]; then
             results+="$APP_RESULTS"
-          fi
-          if [[ "$RUN_BUILD_CHECKS" == "true" ]]; then
-            results+="$BUILD_CHECKS_RESULTS"
           fi
           if [[ -z "$results" ]]; then
             echo "No Apple part runs for this change here (scripts/ci-legs.py), so every job was skipped."
