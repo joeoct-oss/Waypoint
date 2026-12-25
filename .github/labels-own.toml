@@ -10,7 +10,7 @@ groups = ["review-flow", "dependabot"]
 [[label]]
 name = "run-apple-checks"
 color = "5a32a3"
-description = "Runs the full Apple stage on this pull request, not only in the merge queue"
+description = "Runs the full Apple stage once on this pull request, each time it is added"
 
 [[label]]
 name = "flaky-test"

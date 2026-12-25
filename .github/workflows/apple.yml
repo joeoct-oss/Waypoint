@@ -2,9 +2,10 @@
 # runners, which are free for a public repo: every test layer the Mac's `full` tier ran
 # (TESTING.md, "On pull requests (CI)").
 # - The checks workflow calls it in main's merge queue, beside the Linux checks, so the package,
-#   the example app and the UI are tested once, on the merge group commit that becomes main. A pull
-#   request runs it only when the run-apple-checks label asks for it; otherwise every job skips
-#   and the gate reports a pass.
+#   the example app and the UI are tested once, on the merge group commit that becomes main. On a
+#   pull request every job skips and the gate reports a pass.
+# - The Apple rehearsal workflow (apple-rehearsal.yml) calls it once on a pull request when the
+#   run-apple-checks label is added, with every part on.
 # - Three inputs, from the legs in .github/ci-legs.toml (scripts/ci-legs.py), say which parts the
 #   change needs: run-package (the package tests and the iOS device build), run-app (the test
 #   products, the UI test shards, the example app's unit tests, the Release reports and Tuist's

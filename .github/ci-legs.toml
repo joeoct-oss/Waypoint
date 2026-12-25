@@ -23,9 +23,9 @@ check = "Build every target on macOS"
 check = "Linux checks / Linux build and tests"
 merge_group_reuse = true
 
-# The Apple stage's three parts (apple.yml), which run in the merge queue, or on a pull request
-# with the run-apple-checks label. A pass is never reused: the queue tests each part once on the
-# commit that becomes main, and a part's job can pass with another part's steps skipped.
+# The Apple stage's three parts (apple.yml), which run in the merge queue. A pass is never reused:
+# the queue tests each part once on the commit that becomes main, and a part's job can pass with
+# another part's steps skipped.
 # - package: the package tests and the iOS device build.
 [legs.package]
 check = "Apple platform checks / Package tests (Xcode 27.2)"
@@ -73,7 +73,7 @@ legs = []
 
 # Workflows no leg calls on a pull request: the fast checks and SonarQube run on every one.
 [[rules]]
-pattern = '\.github/workflows/(branch-name|pr-rules|board-automation|publish-github-text|text-commit-pushed|codeql|codeql-swift|cache|reviewer-approvals|review-gate|auto-merge|pr-type-label|labels)\.yml'
+pattern = '\.github/workflows/(branch-name|pr-rules|board-automation|publish-github-text|text-commit-pushed|codeql|codeql-swift|cache|reviewer-approvals|review-gate|auto-merge|pr-type-label|labels|apple-rehearsal)\.yml'
 legs = []
 
 # Scripts the fast checks, SonarQube, the text publisher or the Mac run, never a leg, and the
@@ -199,6 +199,10 @@ legs = []
 
 [[cases]]
 paths = ["scripts/check-coordinator-size.sh", "scripts/sonar-scan.sh", "scripts/check-flaky-tests.sh"]
+legs = []
+
+[[cases]]
+paths = [".github/workflows/apple-rehearsal.yml"]
 legs = []
 
 [[cases]]
