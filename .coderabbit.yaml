@@ -40,9 +40,9 @@ reviews:
       - "!docs-theme/vendor/**"
     # CodeRabbit approves a PR once no finding of major severity or worse is open and no
     # pre-merge check in error mode fails, and requests changes otherwise. Main's ruleset
-    # requires one approving review and dismisses it when new commits are pushed, so a PR
-    # CodeRabbit hasn't approved at its head, such as one whose review was rate limited, waits
-    # instead of merging (Yousef, 2026-11-26). The author can approve with
+    # requires one approving review, and the "Reviewer approvals" check wants both reviewers'
+    # at the head, so a PR CodeRabbit hasn't approved there, such as one whose review was rate
+    # limited, waits instead of merging (Yousef, 2026-11-26). The author can approve with
     # "@coderabbitai approve" once every finding is fixed or answered, so a pull request held
     # only by a new minor finding each round can land (Yousef, 2026-12-08; refused from
     # 2026-11-27). The required "Reviewer approvals" check still needs Gitar's own approval
