@@ -25,7 +25,7 @@ fun:
 reviews:
   behavior:
     # chill, not quiet: on a probe PR, quiet folded broken style rules into the review body as
-    # nitpicks, where no thread has to be resolved.
+    # nitpicks, which open no thread to answer or to file after the merge.
     profile: chill
     # Generated or build output, never written by hand: nothing in it to review. Tuist
     # generates the example app's projects, workspaces and Derived folder. The vendored docs
