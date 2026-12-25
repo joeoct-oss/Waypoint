@@ -23,9 +23,10 @@ check = "Build every target on macOS"
 check = "Linux checks / Linux build and tests"
 merge_group_reuse = true
 
-# The Apple stage's three parts (apple.yml), which run in the merge queue. A pass is never reused:
-# the queue tests each part once on the commit that becomes main, and a part's job can pass with
-# another part's steps skipped.
+# The Apple stage's three parts (apple.yml), which run in the merge queue. A pass is never reused
+# here: the queue tests each part on the commit that becomes main, and a part's job can pass with
+# another part's steps skipped. scripts/merge-queue-passes.py keeps single jobs between queue runs
+# on the same files.
 # - package: the package tests and the iOS device build.
 [legs.package]
 check = "Apple platform checks / Package tests (Xcode 27.2)"
@@ -106,9 +107,10 @@ legs = ["linux"]
 pattern = 'scripts/check-compile-failures\.sh'
 legs = ["linux", "package"]
 
-# The Apple stage's workflow runs all three parts.
+# The Apple stage's workflow runs all three parts, and skips the jobs scripts/merge-queue-passes.py
+# says already passed.
 [[rules]]
-pattern = '\.github/workflows/apple\.yml'
+pattern = '\.github/workflows/apple\.yml|scripts/merge-queue-passes\.py'
 legs = ["package", "app", "docs"]
 
 [[rules]]
@@ -274,7 +276,7 @@ paths = ["scripts/check-compile-failures.sh"]
 legs = ["linux", "package"]
 
 [[cases]]
-paths = [".github/workflows/apple.yml"]
+paths = [".github/workflows/apple.yml", "scripts/merge-queue-passes.py"]
 legs = ["package", "app", "docs"]
 
 [[cases]]

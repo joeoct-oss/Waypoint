@@ -41,7 +41,10 @@
 #    lowest Swift, which runs only here. Beside them, the full Apple stage (apple.yml): the test
 #    products, the package tests and the 3 UI test shards, the example app's unit tests, the
 #    Release reports, and the Apple build checks (the package for an iOS device, the docs, and
-#    Tuist's selective testing hashes), with at most 4 macOS jobs at once. The coverage goes to
+#    Tuist's selective testing hashes), with at most 4 macOS jobs at once. An Apple job that
+#    already passed in the queue on exactly the same files and the same main commit is skipped
+#    (scripts/merge-queue-passes.py), and a pull request whose run failed only because GitHub had
+#    no Mac for a job goes back into the queue by itself (auto-merge.yml). The coverage goes to
 #    Codecov as main's, since this commit becomes main.
 # Push to main: the fast checks again and SonarQube's analysis of main, so pull requests are
 #    compared with it. The Build cache workflow (cache.yml) runs beside it.
@@ -91,6 +94,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
+      actions: read # earlier merge queue runs, for scripts/merge-queue-passes.py
       contents: read
       checks: read # earlier check runs, for scripts/ci-legs.py
       pull-requests: read # a merge group's pull request for scripts/ci-legs.py
@@ -102,6 +106,7 @@ jobs:
       app: ${{ steps.changes.outputs.app }}
       docs: ${{ steps.changes.outputs.docs }}
       older-swift: ${{ steps.changes.outputs.older-swift }}
+      apple-passed-jobs: ${{ steps.apple-passes.outputs.passed-jobs }}
     steps:
       # The full history: the base commit lists the changed files, and the script checks copy
       # the repository with git.
@@ -227,6 +232,18 @@ jobs:
           MERGE_GROUP_REF: ${{ github.event.merge_group.head_ref }}
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 -I scripts/ci-legs.py
+
+      # Which Apple jobs already passed in an earlier merge queue run on exactly these files, so
+      # this one asks only for the Macs it still needs. The script's own cases run on the pull
+      # request (scripts/test-linux.sh).
+      - name: Which Apple jobs already passed
+        id: apple-passes
+        if: >-
+          ${{ github.event_name == 'merge_group' && (steps.changes.outputs.package != 'false'
+          || steps.changes.outputs.app != 'false' || steps.changes.outputs.docs != 'false') }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/merge-queue-passes.py reuse --caller "Apple platform checks"
 
       # Fails a pull request that adds or bumps a dependency with a known vulnerability of moderate
       # severity or higher, from GitHub's advisory database. Only when a package manifest or its
@@ -632,3 +649,4 @@ jobs:
         ${{ github.event_name == 'merge_group' && needs.fast.outputs.app != 'false' }}
       run-docs: >-
         ${{ github.event_name == 'merge_group' && needs.fast.outputs.docs != 'false' }}
+      passed-jobs: ${{ needs.fast.outputs.apple-passed-jobs || '[]' }}
