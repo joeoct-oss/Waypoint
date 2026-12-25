@@ -1,0 +1,60 @@
+# Runs the full Apple stage (apple.yml) on main every night, so a changed runner image, a new
+# Xcode build or a flaky test is found then and not by the next pull request in the merge queue.
+# It also gives the UI tests a run with the same conditions each day.
+# - 2:30 UTC, when few pull requests run. The stage takes about 45 minutes of the
+#   organization's 5 macOS jobs.
+# - A night with a failed job opens the issue "Nightly Apple checks fail on main" or adds a comment
+#   to the open one, and a night that passes closes it (scripts/report-scheduled-run.py). A night
+#   that only lacked a Mac changes no issue. The Flaky tests workflow files the tests that passed
+#   only on their retry.
+# - It gates nothing. By hand from the Actions tab it runs on main alone.
+# Hardening as in apple.yml: standard GitHub-hosted runners only, actions pinned to a full commit
+# SHA, no secret, and only the job that files the issue may write, issues alone.
+name: Nightly Apple checks
+
+on:
+  schedule:
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: nightly-apple
+  cancel-in-progress: false
+
+jobs:
+  apple:
+    name: Nightly Apple stage
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      id-token: write # apple.yml signs in to Tuist with GitHub's OIDC token
+    uses: ./.github/workflows/apple.yml # zizmor: ignore[self-repository]
+    with:
+      run-package: true
+      run-app: true
+      run-docs: true
+
+  report:
+    name: Report the night's result
+    needs: apple
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read # reads the run's jobs
+      contents: read
+      issues: write # opens, comments on or closes the nightly run's issue
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: File the result
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: >-
+          python3 -I scripts/report-scheduled-run.py --title "Nightly Apple checks fail on main"
+          --gate "Nightly Apple stage / Apple builds and tests"

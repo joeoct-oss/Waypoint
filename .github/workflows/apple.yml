@@ -5,7 +5,8 @@
 #   the example app and the UI are tested once, on the merge group commit that becomes main. On a
 #   pull request every job skips and the gate reports a pass.
 # - The Apple rehearsal workflow (apple-rehearsal.yml) calls it once on a pull request when the
-#   run-apple-checks label is added, with every part on.
+#   run-apple-checks label is added, and the Nightly Apple checks (nightly-apple.yml) every night
+#   on main, both with every part on.
 # - Three inputs, from the legs in .github/ci-legs.toml (scripts/ci-legs.py), say which parts the
 #   change needs: run-package (the package tests and the iOS device build), run-app (the test
 #   products, the UI test shards, the example app's unit tests, the Release reports and Tuist's
@@ -238,6 +239,17 @@ jobs:
             -resultBundlePath "$bundle" || status=$?
           scripts/judge-test-results.sh "$status" "$bundle"
 
+      # For the issue of a UI test that passed only on its retry (flaky-tests.yml).
+      - name: Keep the flaky test verdict
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flaky-verdict-ui-${{ env.SHARD }}
+          path: .build/results/*-flaky.json
+          retention-days: 7
+          if-no-files-found: ignore
+          overwrite: true
+
       - name: Keep the result bundle of a failed run
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -347,6 +359,17 @@ jobs:
             COMPILATION_CACHE_ENABLE_CACHING=NO \
             WAYPOINT_TUIST_OFFLINE=1 WAYPOINT_TUIST_TEST_RUN=1 || status=$?
           scripts/judge-test-results.sh "$status" "$bundle"
+
+      # For the issue of a UI test that passed only on its retry (flaky-tests.yml).
+      - name: Keep the flaky test verdict
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flaky-verdict-release-reports
+          path: .build/results/release-reports-flaky.json
+          retention-days: 7
+          if-no-files-found: ignore
+          overwrite: true
 
       - name: Keep the result bundle of a failed run
         if: ${{ failure() }}
