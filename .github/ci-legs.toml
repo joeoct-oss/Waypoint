@@ -32,8 +32,8 @@ merge_group_reuse = true
 check = "Apple platform checks / Package tests and Apple build checks (Xcode 27.2)"
 never_reused = true
 
-# - app: the test products, the UI test shards, the example app's unit tests, the Release
-#   reports and Tuist's test hashes.
+# - app: the UI test shards, the example app's unit tests, the Release reports and Tuist's test
+#   hashes.
 [legs.app]
 check = "Apple platform checks / Example app unit tests and Release reports (Xcode 27.2)"
 never_reused = true
