@@ -1,3 +1,11 @@
+//
+//  test.swift
+//  Waypoint
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
 @Test @MainActor
 func buyPushesCart() {
     let router = StackRouter()

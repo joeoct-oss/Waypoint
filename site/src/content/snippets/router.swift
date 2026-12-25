@@ -1,3 +1,11 @@
+//
+//  router.swift
+//  Waypoint
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
 let router = StackRouter()
 
 router.push(ProductRoute(id: 42))

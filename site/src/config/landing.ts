@@ -6,6 +6,7 @@
 //  Copyright © 2026 Yousef Mohamed. MIT License.
 //
 
+import { withoutFileHeader } from "@/code/file-header";
 import type { IconName } from "@/components/base/icons";
 import log from "@/content/snippets/log.txt?raw";
 import route from "@/content/snippets/route.swift?raw";
@@ -34,8 +35,18 @@ export interface Snippet {
 
 /** The code the start page shows, one tab each, from the files in content/snippets. */
 export const snippets: Snippet[] = [
-  { id: "route", fileName: "ProductRoute.swift", language: "swift", code: route },
-  { id: "router", fileName: "Checkout.swift", language: "swift", code: router },
-  { id: "test", fileName: "ProductModelTests.swift", language: "swift", code: test },
+  {
+    id: "route",
+    fileName: "ProductRoute.swift",
+    language: "swift",
+    code: withoutFileHeader(route),
+  },
+  { id: "router", fileName: "Checkout.swift", language: "swift", code: withoutFileHeader(router) },
+  {
+    id: "test",
+    fileName: "ProductModelTests.swift",
+    language: "swift",
+    code: withoutFileHeader(test),
+  },
   { id: "log", language: "text", code: log },
 ];
