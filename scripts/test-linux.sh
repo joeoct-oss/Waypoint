@@ -10,9 +10,9 @@
 # rail, the Mac test script's run lock check, the merge batch check, the flaky-test verdict and
 # quarantine check, the checks of how CI files flaky tests and reports the nightly run, the UI test
 # shard checks, the text publisher, pull request rules, reviewer approval, CI leg rules, merge
-# queue passes, label rules, Swift style fixer and stored defaults self-checks, the public text
-# check, one build with warnings as errors that the compile-fixture check and the unit tests
-# reuse, and the unit tests again under the thread sanitizer.
+# queue passes, conflict label, label rules, Swift style fixer and stored defaults self-checks,
+# the public text check, one build with warnings as errors that the compile-fixture check and the
+# unit tests reuse, and the unit tests again under the thread sanitizer.
 # The renderer targets compile empty on Linux, so this covers the core only.
 #
 # The script checks need no Swift, only bash, git, perl, python3 and procps, so CI runs them on
@@ -91,6 +91,9 @@ if [ "$part" != swift ]; then
 
     echo "==> Checking which merge queue passes count"
     python3 -I scripts/merge-queue-passes.py --self-check
+
+    echo "==> Checking how conflicts are marked"
+    python3 -I scripts/mark-conflicts.py --self-check
 
     echo "==> Checking the label rules"
     python3 -I scripts/sync-labels.py --self-check
