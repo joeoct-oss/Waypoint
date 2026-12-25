@@ -3,6 +3,10 @@ id: tests-pin-promises
 name: "Tests pin promises"
 mode: error
 report: coderabbit
+paths:
+  - "Sources/**/*.swift"
+  - "Tests/**/*.swift"
+  - "Example/**/*.swift"
 ---
 
 # Tests pin promises
