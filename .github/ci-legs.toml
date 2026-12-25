@@ -35,12 +35,12 @@ never_reused = true
 # - app: the test products, the UI test shards, the example app's unit tests, the Release
 #   reports and Tuist's test hashes.
 [legs.app]
-check = "Apple platform checks / Example app unit tests (Xcode 27.2)"
+check = "Apple platform checks / Example app unit tests and Release reports (Xcode 27.2)"
 never_reused = true
 
 # - docs: the docs build.
 [legs.docs]
-check = "Apple platform checks / Apple build checks (Xcode 27.2)"
+check = "Apple platform checks / Apple build checks and Tuist test hashes (Xcode 27.2)"
 never_reused = true
 
 # The DocC catalogs, the docs theme and the docs build: only the docs build reads them.

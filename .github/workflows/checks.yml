@@ -39,8 +39,8 @@
 #    analyzed the change, and main's push analyzes the merged code. The Linux checks reuse the pull
 #    request head's pass when nothing they read differs, and run the tests on Swift 6.2, the
 #    lowest Swift, which runs only here. Beside them, the full Apple stage (apple.yml): the test
-#    products, the package tests and the 3 UI test shards, the example app's unit tests, the
-#    Release reports, and the Apple build checks (the package for an iOS device, the docs, and
+#    products, the package tests and the 3 UI test shards, the example app's unit tests
+#    with the Release reports, and the Apple build checks (an iOS device build, the docs, and
 #    Tuist's selective testing hashes), with at most 4 macOS jobs at once. An Apple job that
 #    already passed in the queue on exactly the same files and the same main commit is skipped
 #    (scripts/merge-queue-passes.py), and a pull request whose run failed only because GitHub had
