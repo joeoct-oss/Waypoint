@@ -36,7 +36,10 @@
 # - The queue doesn't look at reviews again once it has tested an entry, so when a review leaves
 #   the pull request without both approvals while it waits in the queue, the "Leave the merge
 #   queue" job takes it out. A push takes it out by itself. The job decides at once, without
-#   waiting for the bots, so a withdrawn approval takes the pull request out right away.
+#   waiting for the bots, so a withdrawn approval takes the pull request out right away. Bugbot's
+#   check run completing starts it too, since a later run of it can end the pass that stood in for
+#   Gitar's approval, and it posts no review when it skips or fails. A pass that counted when the
+#   queue tested the entry stays good over the end of the month, which only brings Gitar back.
 # - The decision is made by the script as it is on the base branch, never by the pull request's
 #   copy, so a pull request can't change the rule that holds it. The pull request's copy only
 #   runs its own cases, in the fast checks (scripts/test-linux.sh), on another runner. A pull
@@ -169,17 +172,22 @@ jobs:
   # the required check refuses to merge one from the queue.
   leave-the-queue:
     name: Leave the merge queue without both approvals
-    # Every review starts it, and it ends at once when the pull request isn't in the queue. No run
-    # cancels another, so this job may start after a later review brought the second approval and
-    # the pull request joined the queue: it reads the approvals as they are then, with the base
-    # branch's script, and leaves a pull request both bots approve in the queue. It reads them
-    # after it found the queue entry, as the last step before taking the pull request out, so an
-    # approval that queued it a moment earlier is seen. It doesn't join the Auto-merge concurrency
-    # group: that group keeps only its newest waiting run, so this job could take the place of the
-    # run that turns auto-merge on, or be cancelled itself.
-    if: github.event_name == 'pull_request_review'
+    # Every review and Bugbot check run starts it, and it ends at once when the pull request isn't
+    # in the queue. No run cancels another, so this job may start after a later review brought the
+    # second approval and the pull request joined the queue: it reads the approvals as they are
+    # then, with the base branch's script, and leaves a pull request both bots approve in the queue.
+    # It reads them after it found the queue entry, as the last step before taking the pull request
+    # out, so an approval that queued it a moment earlier is seen. It doesn't join the Auto-merge
+    # concurrency group: that group keeps only its newest waiting run, so this job could take the
+    # place of the run that turns auto-merge on, or be cancelled itself.
+    if: >-
+      github.event_name == 'pull_request_review'
+      || github.event_name == 'check_run'
+      && github.event.check_run.pull_requests[0].number
+      && github.event.check_run.app.slug == 'cursor'
+      && github.event.check_run.name == 'Cursor Bugbot'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 12
     permissions:
       contents: write # takes the pull request out of the merge queue
       pull-requests: write # takes the pull request out of the merge queue
@@ -187,14 +195,17 @@ jobs:
       - name: Check out the base branch's script
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.event.pull_request.base.sha || github.event.repository.default_branch }}
           persist-credentials: false
           sparse-checkout: scripts/check-reviewer-approvals.py
           sparse-checkout-cone-mode: false
       - name: Take the pull request out of the merge queue
         env:
           GH_TOKEN: ${{ github.token }}
-          PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
+          PULL_REQUEST_NUMBER: >-
+            ${{ github.event.pull_request.number
+            || github.event.check_run.pull_requests[0].number }}
+          # Empty for a check run, whose event names the pull request by number alone.
           PULL_REQUEST_ID: ${{ github.event.pull_request.node_id }}
           QUEUE_ENTRY: >-
             query($id: ID!) { node(id: $id) { ... on PullRequest { mergeQueueEntry { id } } } }
@@ -205,10 +216,15 @@ jobs:
         # failed, and when it still can't read them, it takes the pull request out anyway: the
         # queue tested the entry once and won't look at the reviews again, so without a verdict it
         # must not stay. When every attempt fails, the job fails so the entry is seen. Each call
-        # gets 30 seconds, so five attempts of three calls and the 100 seconds of waits between
-        # them end inside the job's 10 minutes, and the last attempt always runs.
+        # gets 30 seconds, so five attempts of three calls, the reads of the pull request's id and
+        # the 100 seconds of waits between them end inside the job's 12 minutes, and the last
+        # attempt always runs.
         run: |
           for attempt in 1 2 3 4 5; do
+            if [[ -z "$PULL_REQUEST_ID" ]]; then
+              PULL_REQUEST_ID=$(timeout 30 gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_REQUEST_NUMBER" \
+                --jq .node_id) || PULL_REQUEST_ID=""
+            fi
             if queued=$(timeout 30 gh api graphql -f id="$PULL_REQUEST_ID" -f query="$QUEUE_ENTRY" \
               --jq '.data.node.mergeQueueEntry.id // ""'); then
               if [[ -z "$queued" ]]; then
