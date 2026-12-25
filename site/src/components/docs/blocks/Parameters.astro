@@ -1,0 +1,37 @@
+---
+//
+//  Parameters.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import type { Block } from "@/docc";
+import { L10n } from "@/l10n";
+
+import Blocks from "../Blocks.astro";
+import Heading from "../Heading.astro";
+
+/** The list of a function's parameters: each name, and what it is for. */
+interface Props {
+  anchor: string;
+  items: { name: string; content: Block[] }[];
+}
+
+const { anchor, items } = Astro.props;
+---
+
+<Heading level={2} id={anchor}>
+  {L10n.docs.parameters}
+</Heading>
+<dl class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3">
+  {items.map(({ name, content }) => (
+    <>
+      <dt class="text-code text-ui font-mono">{name}</dt>
+      <dd class="flex flex-col gap-2">
+        <Blocks blocks={content} />
+      </dd>
+    </>
+  ))}
+</dl>

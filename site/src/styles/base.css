@@ -1,0 +1,170 @@
+/*
+ *  base.css
+ *  Waypoint website
+ *
+ *  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+ *  Copyright © 2026 Yousef Mohamed. MIT License.
+ *
+ *  The page itself: its colours and type, where a jump to a heading stops, the focus ring.
+ */
+
+@layer base {
+  html {
+    scroll-padding-top: calc(var(--spacing-bar) + --spacing(4));
+    text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-link);
+    outline-offset: 2px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  /* One page fades into the next where the browser can. */
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+/* The width of a page's content, centred, with the gutter at its sides. */
+@utility page-width {
+  width: 100%;
+  max-width: var(--container-content);
+  margin-inline: auto;
+  padding-inline: var(--spacing-gutter);
+}
+
+/* The titles: a page's, a section's and a card's. */
+@utility title-page {
+  color: var(--color-heading);
+  font-family: var(--font-display);
+  font-size: var(--text-display);
+  line-height: var(--text-display--line-height);
+  text-wrap: balance;
+}
+
+@utility title-section {
+  color: var(--color-heading);
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  font-weight: 600;
+  line-height: var(--text-title--line-height);
+  text-wrap: balance;
+}
+
+@utility title-card {
+  color: var(--color-heading);
+  font-family: var(--font-display);
+  font-size: var(--text-subheading);
+  font-weight: 600;
+  line-height: var(--leading-heading);
+}
+
+/* A slim scrollbar in the colour of a line, for a list that scrolls inside the page. */
+@utility scrollbar-quiet {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+}
+
+/* A block of code: it wraps where it must and never scrolls sideways. */
+@utility code {
+  color: var(--color-code);
+  font-family: var(--font-mono);
+  font-size: var(--text-compact);
+  line-height: var(--leading-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+
+/*
+ * Parts with a state of their own, written as plain classes: a utility on the same element
+ * still wins over them.
+ */
+@layer components {
+  /* A link in running text. */
+  .text-link-underlined {
+    color: var(--color-link);
+    text-decoration: underline var(--color-link-edge);
+    text-underline-offset: 3px;
+    transition: color var(--speed-instant);
+  }
+
+  .text-link-underlined:hover {
+    color: var(--color-link-hover);
+  }
+
+  /* A name from the code in running text. */
+  .inline-code {
+    padding: 2px --spacing(2);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-xs);
+    background: var(--color-surface);
+    color: var(--color-code);
+    font-family: var(--font-mono);
+    font-size: var(--text-inline-code);
+    overflow-wrap: anywhere;
+  }
+
+  a > .inline-code {
+    color: var(--color-link);
+  }
+
+  /* One row of a navigator. A documentation page holds hundreds, so a row is one class and
+     not a list of utilities on every row. */
+  .navigator-row {
+    display: flex;
+    align-items: center;
+    gap: --spacing(2);
+    min-height: var(--spacing-row);
+    padding-block: --spacing(1);
+    padding-right: --spacing(3);
+    border-radius: var(--radius-sm);
+    color: var(--color-ink-muted);
+    font-size: var(--text-small);
+    line-height: var(--leading-heading);
+    transition:
+      color var(--speed-instant),
+      background-color var(--speed-instant);
+  }
+
+  .navigator-row:hover,
+  .navigator-row[aria-current="page"] {
+    background-color: var(--color-link-wash);
+    color: var(--color-heading);
+  }
+
+  .navigator-row[aria-current="page"] {
+    font-weight: 600;
+  }
+}
+
+/* The sign before a page's name, which a documentation page also holds hundreds of. */
+@utility sign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: --spacing(4.5);
+  height: --spacing(4.5);
+}
+
+@utility sign-letter {
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-size: var(--text-tile);
+  font-weight: 500;
+  line-height: 1;
+}

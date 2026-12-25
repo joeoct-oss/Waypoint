@@ -1,0 +1,32 @@
+---
+//
+//  FeatureCard.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Card from "@/components/base/Card.astro";
+import Icon from "@/components/base/Icon.astro";
+import type { IconName } from "@/components/base/icons";
+
+/** One thing the package covers: an icon, a title and a line, linked to its guide. */
+interface Props {
+  href: string;
+  icon: IconName;
+  title: string;
+  text: string;
+  class?: string;
+}
+
+const { href, icon, title, text, class: className } = Astro.props;
+---
+
+<Card href={href} class:list={["reveal", className]}>
+  <span class="bg-link-wash text-link grid size-10 place-items-center rounded-md">
+    <Icon name={icon} />
+  </span>
+  <h3 class="title-card">{title}</h3>
+  <p class="text-ink-muted text-ui leading-small">{text}</p>
+</Card>

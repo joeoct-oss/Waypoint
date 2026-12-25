@@ -1,0 +1,31 @@
+---
+//
+//  InstallBox.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import CopyButton from "@/components/base/CopyButton.astro";
+import Label from "@/components/base/Label.astro";
+import { site } from "@/config/site";
+import { L10n } from "@/l10n";
+
+/**
+ * The line that adds the package to an app. It never cuts the line short: on a narrow screen
+ * the line wraps where the pieces of `site.packageLine` meet, and the box grows.
+ */
+---
+
+<div class="border-hairline bg-surface-glass flex max-w-full items-center gap-3 self-start rounded-md border py-1.5 pr-1.5 pl-4">
+  <div class="flex min-w-0 flex-col gap-0.5">
+    <Label as="span">{L10n.landing.installLabel}</Label>
+    <code id="package-line" class="text-code text-note leading-lead font-mono wrap-anywhere">
+      {site.packageLine.map((piece, place) => [place > 0 && <wbr />, piece])}
+    </code>
+  </div>
+  <div class="border-line bg-surface-2 text-heading rounded-sm border">
+    <CopyButton target="package-line" label={L10n.landing.installCopy} />
+  </div>
+</div>

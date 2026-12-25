@@ -1,0 +1,34 @@
+---
+//
+//  ../base/Aside.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+/** A note in its box, under its label: a note, a tip, something important or a warning. */
+interface Props {
+  style?: keyof typeof styles;
+  label: string;
+}
+
+const styles = {
+  note: "border-link *:first:text-link",
+  tip: "border-aurora *:first:text-aurora",
+  important: "border-accent *:first:text-accent",
+  warning: "border-comet *:first:text-comet",
+};
+
+const { style = "note", label } = Astro.props;
+---
+
+<aside
+  class:list={[
+    "bg-surface text-body-small leading-small flex flex-col gap-3 rounded-r-md border-l-3 px-5 py-4",
+    styles[style],
+  ]}
+>
+  <b class="text-label font-mono font-medium uppercase">{label}</b>
+  <slot />
+</aside>

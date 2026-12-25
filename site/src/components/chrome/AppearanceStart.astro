@@ -1,0 +1,36 @@
+---
+//
+//  AppearanceStart.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import { appearanceKey } from "@/config/site";
+
+/**
+ * Sets the appearance a reader chose before the first paint, so a page never flashes the
+ * other one, and marks the page as having its script. It runs in the head, as it is.
+ */
+---
+
+<script is:inline define:vars={{ appearanceKey }}>
+  const root = document.documentElement;
+  let scheme = null;
+  try {
+    scheme = window.localStorage.getItem(appearanceKey);
+  } catch {
+    // Storage is blocked: the page keeps the default.
+  }
+  if (!["dark", "light", "auto"].includes(scheme)) {
+    scheme = "dark";
+  }
+  const systemIsDay = window.matchMedia("(prefers-color-scheme: light)").matches;
+  const isDay = scheme === "light" || (scheme === "auto" && systemIsDay);
+  root.classList.add("has-script");
+  root.dataset.scheme = scheme;
+  root.dataset.theme = isDay ? "day" : "night";
+  const themeColour = document.querySelector('meta[name="theme-color"]');
+  themeColour.content = isDay ? themeColour.dataset.day : themeColour.dataset.night;
+</script>

@@ -1,0 +1,32 @@
+---
+//
+//  Chapter.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Label from "@/components/base/Label.astro";
+import { L10n } from "@/l10n";
+
+/** One chapter of the tutorials: what it is about, beside the list of its tutorials. */
+interface Props {
+  number: number;
+  title: string;
+  text: string;
+}
+
+const { number, title, text } = Astro.props;
+---
+
+<section class="page-width flex flex-wrap gap-x-14 gap-y-6 pt-16">
+  <div class="text-ink-muted text-body-small leading-small flex grow-2 basis-column flex-col gap-3">
+    <Label tone="accent">{L10n.tutorials.chapter(number)}</Label>
+    <h2 class="font-display text-headline text-heading font-semibold">{title}</h2>
+    <p>{text}</p>
+  </div>
+  <ol class="flex min-w-0 grow-2 basis-column-wide flex-col gap-4">
+    <slot />
+  </ol>
+</section>

@@ -1,0 +1,58 @@
+/*
+ *  day.css
+ *  Waypoint website
+ *
+ *  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+ *  Copyright © 2026 Yousef Mohamed. MIT License.
+ *
+ *  What day changes: the colour tokens of theme.css, each with its day value. The appearance
+ *  script in the head sets data-theme on <html> before the first paint.
+ */
+
+@layer theme {
+  :root {
+    color-scheme: dark;
+  }
+
+  :root[data-theme="day"] {
+    --color-page: #fbfbff;
+    --color-surface: #eef0ff;
+    --color-surface-2: #e2e5fa;
+    --color-line: #c3c8ec;
+    --color-hairline: #d6daf5;
+    --color-heading: #0b0f2a;
+    --color-ink: #1b2046;
+    --color-ink-muted: #454b72;
+    --color-ink-faint: #5a6088;
+    --color-accent: #d62f86;
+    --color-on-accent: #ffffff;
+    --color-link: #4f5fe0;
+    --color-link-hover: #3e4dc8;
+    --color-comet: #a35a00;
+    --color-aurora: #7a3fd1;
+    --color-code: #1b2046;
+    --color-selected: #1b2046;
+    --color-on-selected: #fbfbff;
+
+    --color-bar-glass: rgb(251 251 255 / 90%);
+    --color-surface-glass: rgb(238 240 255 / 72%);
+    --color-footer-glass: rgb(251 251 255 / 60%);
+    --color-backdrop: rgb(11 15 42 / 40%);
+    --color-link-wash: rgb(79 95 224 / 10%);
+    --color-link-edge: rgb(79 95 224 / 42%);
+    --color-aurora-wash: rgb(122 63 209 / 12%);
+    --color-glow-accent: rgb(214 47 134 / 12%);
+    --color-glow-link: rgb(79 95 224 / 12%);
+    --color-accent-glow: rgb(214 47 134 / 28%);
+    --color-star: #4f5fe0;
+    --color-meteor: rgb(79 95 224 / 43%);
+    --star-strength: 0.45;
+
+    --color-mark-orbit: #4f5fe0;
+    --color-mark-planet: #8d9bff;
+    --color-mark-stop: #0b0f2a;
+    --color-mark-star: #0b0f2a;
+
+    color-scheme: light;
+  }
+}

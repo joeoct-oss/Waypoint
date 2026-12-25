@@ -1,0 +1,28 @@
+---
+//
+//  CodePanel.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import CopyButton from "@/components/base/CopyButton.astro";
+
+/** A panel of code under its label, with a button that copies it. The code is the slot. */
+interface Props {
+  /** The id of the code, which the copy button names. */
+  id: string;
+  label: string;
+}
+
+const { id, label } = Astro.props;
+---
+
+<figure class="border-hairline bg-surface overflow-hidden rounded-lg border">
+  <figcaption class="border-hairline text-ink-faint text-label flex items-center justify-between gap-3 border-b pr-0.5 pl-4 font-mono tracking-normal">
+    <span>{label}</span>
+    <CopyButton target={id} />
+  </figcaption>
+  <pre class="code px-5 py-4"><code id={id}><slot /></code></pre>
+</figure>

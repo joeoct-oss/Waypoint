@@ -1,0 +1,43 @@
+---
+//
+//  ExampleCard.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Card from "@/components/base/Card.astro";
+import type { ExampleFlow } from "@/config/examples";
+import { L10n } from "@/l10n";
+
+import FlowTags from "./FlowTags.astro";
+
+/** One example in the list: the drawing of its flow, its title, a line about it and its tags. */
+interface Props {
+  flow: ExampleFlow;
+}
+
+const { flow } = Astro.props;
+const { title, text } = L10n.examples.flows[flow.slug];
+const Drawing = flow.drawing;
+---
+
+<Card
+  href={flow.href}
+  class="bg-surface gap-0 overflow-hidden p-0"
+  data-example
+  data-filters={flow.filters.join(" ")}
+>
+  <span class="border-hairline bg-page block border-b px-3 pt-4 pb-1">
+    <Drawing class="block h-auto w-full" aria-hidden="true" />
+  </span>
+  <span class="flex flex-auto flex-col gap-3 p-6">
+    <span class="text-accent text-label font-mono font-medium tracking-normal">
+      {L10n.examples.flow(flow.number)}
+    </span>
+    <b class="title-card">{title}</b>
+    <span class="text-ink-muted text-ui leading-small">{text}</span>
+    <FlowTags flow={flow} class="mt-auto pt-2" />
+  </span>
+</Card>
