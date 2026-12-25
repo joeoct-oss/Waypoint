@@ -1,0 +1,29 @@
+<!--
+  login-then-tabs.svg
+  Waypoint website
+
+  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+  Copyright © 2026 Yousef Mohamed. MIT License.
+
+  The drawing of one example flow, in the colours of the tokens. Its words are the names of
+  screens in the example app, which stay as they are in code. The page that shows it gives
+  it a label.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 120">
+  <rect x="50" y="14" width="40" height="64" rx="7" stroke-width="1.5" style="fill: var(--color-surface-2); stroke: var(--color-mark-orbit)"/>
+  <rect x="57" y="23" width="20" height="4" rx="2" opacity="0.7" style="fill: var(--color-code)"/>
+  <rect x="57" y="32" width="26" height="3" rx="1.5" opacity="0.4" style="fill: var(--color-ink-muted)"/>
+  <rect x="57" y="39" width="23" height="3" rx="1.5" opacity="0.4" style="fill: var(--color-ink-muted)"/>
+  <text x="70.0" y="94" text-anchor="middle" font-size="10" style="fill: var(--color-ink-muted); font-family: var(--font-mono)">login</text>
+  <path d="M100 46 L196 46" fill="none" stroke-width="1.8" stroke-linecap="round" style="stroke: var(--color-accent)"/>
+  <path d="M0 0 L-7 -4 L-7 4 Z" transform="translate(196 46) rotate(0)" style="fill: var(--color-accent)"/>
+  <rect x="206" y="14" width="40" height="64" rx="7" stroke-width="1.5" style="fill: var(--color-surface-2); stroke: var(--color-accent)"/>
+  <rect x="213" y="23" width="20" height="4" rx="2" opacity="0.7" style="fill: var(--color-code)"/>
+  <rect x="213" y="32" width="26" height="3" rx="1.5" opacity="0.4" style="fill: var(--color-ink-muted)"/>
+  <rect x="213" y="39" width="23" height="3" rx="1.5" opacity="0.4" style="fill: var(--color-ink-muted)"/>
+  <circle cx="216.0" cy="69" r="2.5" style="fill: var(--color-accent)"/>
+  <circle cx="226.0" cy="69" r="2.5" style="fill: var(--color-ink-muted)"/>
+  <circle cx="236.0" cy="69" r="2.5" style="fill: var(--color-ink-muted)"/>
+  <text x="226.0" y="94" text-anchor="middle" font-size="10" style="fill: var(--color-ink-muted); font-family: var(--font-mono)">main tabs</text>
+  <text x="148" y="38" text-anchor="middle" font-size="10" style="fill: var(--color-ink-faint); font-family: var(--font-mono)">switch root</text>
+</svg>

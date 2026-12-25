@@ -1,0 +1,54 @@
+---
+//
+//  Table.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import type { Inline as InlineItem } from "@/docc";
+import { L10n } from "@/l10n";
+
+import Inline from "../Inline.astro";
+
+/** A table whose first row names its columns. A wide one scrolls sideways inside its own box. */
+interface Props {
+  head: InlineItem[][];
+  rows: InlineItem[][][];
+}
+
+const cell = "border-hairline border-b py-3 pr-4 text-left align-top";
+
+const { head, rows } = Astro.props;
+---
+
+<div class="max-w-full overflow-x-auto" tabindex="0" role="region" aria-label={L10n.docs.table}>
+  <table class="text-ui leading-small border-collapse">
+    <thead>
+      <tr>
+        {head.map((content) => (
+          <th
+            class:list={[
+              cell,
+              "text-ink-faint text-label font-mono font-medium whitespace-nowrap uppercase",
+            ]}
+          >
+            <Inline content={content} />
+          </th>
+        ))}
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map((row) => (
+        <tr>
+          {row.map((content) => (
+            <td class={cell}>
+              <Inline content={content} />
+            </td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>

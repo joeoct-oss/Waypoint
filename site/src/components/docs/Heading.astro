@@ -1,0 +1,31 @@
+---
+//
+//  Heading.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+/** A heading inside a documentation page. A page's main sections start with a level 2 one. */
+interface Props {
+  level: number;
+  id: string;
+}
+
+const levels = {
+  2: { Tag: "h2", style: "border-hairline text-headline mt-7 border-t pt-7" },
+  3: { Tag: "h3", style: "text-subheading mt-3" },
+  4: { Tag: "h4", style: "text-body" },
+} as const;
+
+const { level, id } = Astro.props;
+const { Tag, style } = levels[level as keyof typeof levels] ?? levels[4];
+---
+
+<Tag
+  id={id}
+  class:list={["font-display text-heading leading-heading font-semibold wrap-anywhere", style]}
+>
+  <slot />
+</Tag>

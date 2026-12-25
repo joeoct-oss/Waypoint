@@ -1,0 +1,21 @@
+---
+//
+//  Icon.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import { icons, type IconName } from "./icons";
+
+interface Props {
+  name: IconName;
+  class?: string;
+}
+
+const { name, class: className } = Astro.props;
+const Drawing = icons[name];
+---
+
+<Drawing class:list={["size-icon flex-none", className]} aria-hidden="true" />

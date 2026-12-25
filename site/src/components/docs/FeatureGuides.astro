@@ -1,0 +1,38 @@
+---
+//
+//  FeatureGuides.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import GuideRow from "@/components/cards/GuideRow.astro";
+import { features } from "@/config/landing";
+import { routes } from "@/config/site";
+import { loadArchive } from "@/docc";
+import { pagePath } from "@/docc/links";
+import { L10n } from "@/l10n";
+
+import Heading from "./Heading.astro";
+
+/** The guides to start with, one for each thing the package covers, by their own titles. */
+const { pages } = loadArchive();
+
+const guides = features.map(({ id }) => {
+  const href = routes.guides[id];
+  const page = pages.get(pagePath(href));
+  if (!page)
+    throw new Error(`config/site.ts: routes.guides.${id} names ${href}, which has no page`);
+  return { href, title: page.metadata.title, text: L10n.docs.guides[id] };
+});
+---
+
+<Heading level={2} id="guides">
+  {L10n.docs.index.guides}
+</Heading>
+<div class="grid grid-cols-cards gap-3">
+  {guides.map((guide) => (
+    <GuideRow {...guide} />
+  ))}
+</div>

@@ -347,6 +347,14 @@ jobs:
         if: ${{ !cancelled() && github.event_name != 'merge_group' }}
         run: scripts/check-coordinator-size.sh
 
+      # The website's own code (site): its types, its layout and its unit tests, with the
+      # runner's Node.js. npm installs exactly the lock file's packages and runs none of their
+      # install scripts (site/.npmrc). A step of its own, after the script checks, so no package
+      # of the website runs in the step that holds PRIVATE_NAMES.
+      - name: Website checks
+        if: ${{ !cancelled() && github.event_name != 'merge_group' }}
+        run: scripts/check-site.sh
+
       # The shared Swift style rules, checked by swift-format and SwiftLint (scripts/lint.sh), as
       # in the cloud while working. swift-format runs in the Swift image the Linux checks pin, whose
       # `swift format` is the version .mise.toml expects. SwiftLint runs on the runner host, at

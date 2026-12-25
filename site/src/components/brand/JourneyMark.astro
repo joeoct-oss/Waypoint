@@ -1,0 +1,250 @@
+---
+//
+//  JourneyMark.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import { ringDashes, trailPath, trailRibbon } from "./journey-drawing";
+
+/**
+ * The Waypoint mark, large. With `isAnimated` it tells its story once as the page opens: the
+ * planet appears, the arrow is pushed from stop to stop while its trail grows behind it, and
+ * the star lights up as the arrow arrives. A reader who asked for less motion gets the
+ * finished mark. scripts/journey.ts plays it again.
+ */
+interface Props {
+  label: string;
+  isAnimated?: boolean;
+  class?: string;
+}
+
+const { label, isAnimated = false, class: className } = Astro.props;
+---
+
+<svg
+  class:list={["journey block h-auto max-w-full flex-none overflow-visible", className]}
+  viewBox="0 0 64 64"
+  role="img"
+  aria-label={label}
+  data-animated={isAnimated}
+>
+  <defs>
+    <mask id="journey-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <path class="trail-mask" d={trailPath} fill="none" stroke="#fff" stroke-width="7"></path>
+    </mask>
+    <linearGradient
+      id="journey-trail"
+      gradientUnits="userSpaceOnUse"
+      x1="16"
+      y1="48"
+      x2="32"
+      y2="10"
+    >
+      <stop offset="0" stop-opacity="0.25" class="[stop-color:var(--color-mark-orbit)]"></stop>
+      <stop offset=".6" class="[stop-color:var(--color-mark-orbit)]"></stop>
+      <stop offset="1" class="[stop-color:var(--color-accent)]"></stop>
+    </linearGradient>
+  </defs>
+  <g class="ring stroke-mark-orbit fill-none" stroke-opacity="0.45" stroke-linecap="round">
+    {ringDashes.map((dash) => (
+      <path d={dash.d} stroke-width={dash.width} />
+    ))}
+  </g>
+  <circle class="planet fill-mark-planet" cx="32" cy="32" r="4"></circle>
+  <path d={trailRibbon} mask="url(#journey-mask)" fill="url(#journey-trail)"></path>
+  <g class="fill-mark-stop">
+    <circle class="stop stop-1" cx="16.44" cy="47.56" r="1.5"></circle>
+    <circle class="stop stop-2" cx="10" cy="32" r="2"></circle>
+    <circle class="stop stop-3" cx="16.44" cy="16.44" r="2.5"></circle>
+  </g>
+  <g class="arrow">
+    <path
+      d="M4.6 0 L-3.4 -3.9 L-1.6 0 L-3.4 3.9 Z"
+      transform="translate(32 10)"
+      class="fill-accent stroke-accent"
+      stroke-width="0.9"
+      stroke-linejoin="round"
+    ></path>
+  </g>
+  <g class="star">
+    <circle cx="47.56" cy="16.44" r="5.22" fill-opacity="0.18" class="fill-mark-star"></circle>
+    <path
+      d="M0 -5.5 Q1.32 -1.32 5.5 0 Q1.32 1.32 0 5.5 Q-1.32 1.32 -5.5 0 Q-1.32 -1.32 0 -5.5Z"
+      transform="translate(47.56 16.44)"
+      class="fill-mark-star"
+    ></path>
+    <circle cx="47.56" cy="16.44" r=".9" class="fill-page"></circle>
+  </g>
+</svg>
+
+<style>
+  /* Each part turns or grows around its own place in the drawing. */
+  .arrow,
+  .planet,
+  .star,
+  .stop {
+    transform-box: view-box;
+    transform-origin: 32px 32px;
+  }
+
+  .stop-1 {
+    transform-origin: 16.44px 47.56px;
+  }
+
+  .stop-2 {
+    transform-origin: 10px 32px;
+  }
+
+  .stop-3 {
+    transform-origin: 16.44px 16.44px;
+  }
+
+  .star {
+    transform-origin: 47.56px 16.44px;
+  }
+
+  /* The trail's whole length is 52; at rest all but its very start is uncovered. */
+  .trail-mask {
+    stroke-dasharray: 52;
+    stroke-dashoffset: 1.5;
+  }
+
+  /* The story takes --speed-story, after the planet has appeared. The arrow is pushed to the
+     second stop, rests, to the third, rests, then runs a little past the top and settles. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-animated] {
+      --push: cubic-bezier(0.5, 0, 0.15, 1);
+      --last-push: cubic-bezier(0.45, 0, 0.2, 1);
+
+      .planet {
+        animation: pop var(--speed-enter) var(--ease-pop) both;
+      }
+
+      .ring {
+        animation: fade 0.8s ease-out var(--speed-quick) both;
+      }
+
+      .arrow {
+        animation: arrow var(--speed-story) linear var(--speed-enter) both;
+      }
+
+      .trail-mask {
+        animation: trail var(--speed-story) linear var(--speed-enter) both;
+      }
+
+      .stop {
+        animation: pop 0.4s var(--ease-pop) both;
+      }
+
+      .stop-1 {
+        animation-delay: 0.5s;
+      }
+
+      .stop-2 {
+        animation-delay: 1.05s;
+      }
+
+      .stop-3 {
+        animation-delay: 1.77s;
+      }
+
+      .star {
+        animation:
+          pop 0.6s var(--ease-pop) 2.68s both,
+          twinkle 3.2s ease-in-out 3.7s infinite;
+      }
+    }
+
+    @keyframes arrow {
+      0% {
+        transform: rotate(-135deg);
+        opacity: 0;
+        animation-timing-function: var(--push);
+      }
+      4% {
+        opacity: 1;
+      }
+      24% {
+        transform: rotate(-90deg);
+      }
+      30% {
+        transform: rotate(-90deg);
+        animation-timing-function: var(--push);
+      }
+      52% {
+        transform: rotate(-45deg);
+      }
+      58% {
+        transform: rotate(-45deg);
+        animation-timing-function: var(--last-push);
+      }
+      90% {
+        transform: rotate(3deg);
+        animation-timing-function: ease-out;
+      }
+      100% {
+        transform: rotate(0deg);
+      }
+    }
+
+    @keyframes trail {
+      0% {
+        stroke-dashoffset: 52;
+        animation-timing-function: var(--push);
+      }
+      24% {
+        stroke-dashoffset: 36.07;
+      }
+      30% {
+        stroke-dashoffset: 36.07;
+        animation-timing-function: var(--push);
+      }
+      52% {
+        stroke-dashoffset: 18.79;
+      }
+      58% {
+        stroke-dashoffset: 18.79;
+        animation-timing-function: var(--last-push);
+      }
+      90%,
+      100% {
+        stroke-dashoffset: 1.51;
+        animation-timing-function: ease-out;
+      }
+    }
+
+    @keyframes pop {
+      0% {
+        transform: scale(0);
+      }
+      70% {
+        transform: scale(1.25);
+      }
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    @keyframes fade {
+      0% {
+        opacity: 0;
+      }
+      100% {
+        opacity: 1;
+      }
+    }
+
+    @keyframes twinkle {
+      0%,
+      100% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.12);
+      }
+    }
+  }
+</style>

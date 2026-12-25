@@ -18,7 +18,7 @@ Waypoint's own rules:
   issue in a repository ending in -planning). Public `#n` references to this repository pass.
 - Flag a fact the pull request changes in code, a workflow or a script that a doc still states
   the old way.
-- In DocC articles (`Sources/**/*.docc/`), the README files and `docs-theme/`: flag a relative
+- In DocC articles (`Sources/**/*.docc/`), the README files and `site/`: flag a relative
   link or anchor that points to a file or heading that doesn't exist, a code sample that uses API
   the package doesn't have, and a heading level that skips a level. Swift snippets there follow the
   shared naming and layout rules and the single import rule in `example-app.md`.

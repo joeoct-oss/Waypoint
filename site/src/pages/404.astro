@@ -1,0 +1,63 @@
+---
+//
+//  404.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Button from "@/components/base/Button.astro";
+import Card from "@/components/base/Card.astro";
+import Label from "@/components/base/Label.astro";
+import LostMark from "@/components/brand/LostMark.astro";
+import Sky from "@/components/brand/Sky.astro";
+import { routes } from "@/config/site";
+import Page from "@/layouts/Page.astro";
+import { L10n } from "@/l10n";
+
+/** The page a wrong address gets: what happened, the address that was asked for, and ways on. */
+const { notFound } = L10n;
+const ways = [
+  { href: routes.guides.routes, ...notFound.cards.routes },
+  { href: routes.tutorials, ...notFound.cards.tutorials },
+  { href: routes.examples, ...notFound.cards.examples },
+];
+---
+
+<Page title={notFound.title} description={notFound.description} isIndexed={false}>
+  <Sky slot="sky" />
+  <section class="px-gutter flex flex-col items-center justify-center gap-6 py-12 text-center">
+    <LostMark label={notFound.mark} class="size-24" />
+    <Label tone="accent">{notFound.eyebrow}</Label>
+    <h1 class="font-display text-display-2 text-heading max-w-narrow font-bold text-balance">
+      {notFound.heading}
+    </h1>
+    <p class="text-ink-muted text-subheading leading-lead max-w-compact">{notFound.lead}</p>
+    <code
+      class="inline-code border-line text-compact max-w-full rounded-md px-4 py-2"
+      hidden
+      data-wrong-address
+    ></code>
+    <div class="flex flex-wrap justify-center gap-3">
+      <Button href={routes.home} icon="arrow-right">
+        {notFound.home}
+      </Button>
+      <Button href={routes.documentation} variant="secondary">
+        {notFound.documentation}
+      </Button>
+    </div>
+    <div class="mt-4 flex w-full max-w-narrow flex-wrap gap-3 text-left">
+      {ways.map(({ href, title, text }) => (
+        <Card href={href} class="grow basis-column gap-1 px-5 py-4">
+          <b class="text-heading text-ui font-semibold">{title}</b>
+          <span class="text-ink-muted text-compact">{text}</span>
+        </Card>
+      ))}
+    </div>
+  </section>
+</Page>
+
+<script>
+  import "@/scripts/wrong-address";
+</script>

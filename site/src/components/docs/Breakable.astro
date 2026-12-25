@@ -1,0 +1,18 @@
+---
+//
+//  Breakable.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+/** A name that can wrap after each label of a long function's name, such as `push(_:animated:)`. */
+interface Props {
+  text: string;
+}
+
+const pieces = Astro.props.text.split(/(?<=\w:)(?=\S)/);
+---
+
+{pieces.map((piece, place) => [place > 0 && <wbr />, piece])}

@@ -1,0 +1,24 @@
+---
+//
+//  Section.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import SectionHead from "@/components/base/SectionHead.astro";
+
+/** One section of the start page, under its head. */
+interface Props {
+  id: string;
+  head: { eyebrow: string; title: string; lead: string };
+}
+
+const { id, head } = Astro.props;
+---
+
+<section id={id} class="page-width pt-section flex flex-col gap-10">
+  <SectionHead {...head} />
+  <slot />
+</section>

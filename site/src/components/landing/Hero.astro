@@ -1,0 +1,62 @@
+---
+//
+//  Hero.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Button from "@/components/base/Button.astro";
+import Label from "@/components/base/Label.astro";
+import JourneyMark from "@/components/brand/JourneyMark.astro";
+import { routes } from "@/config/site";
+import { L10n } from "@/l10n";
+
+import InstallBox from "./InstallBox.astro";
+
+/** The top of the start page: the slogan and the first steps, beside the mark's journey. */
+const { landing, meta, topBar } = L10n;
+---
+
+<section
+  class="page-width flex min-h-hero flex-wrap items-center gap-x-14 gap-y-10 pt-page-top pb-10"
+  data-journey
+>
+  <div class="flex min-w-0 grow-3 basis-column-wide flex-col gap-6">
+    <Label tone="accent" hasRule class="rise">
+      {landing.eyebrow}
+    </Label>
+    <h1 class="rise title-page wait-1">
+      {meta.sloganFirst} <span class="text-accent">{meta.sloganSecond}</span>
+    </h1>
+    <p class="rise text-ink-muted text-lead max-w-lead wait-3">{landing.lead}</p>
+    <div class="rise flex flex-wrap gap-3 wait-5">
+      <Button href={routes.getStarted} icon="arrow-right">
+        {topBar.getStarted}
+      </Button>
+      <Button href={routes.documentation} variant="secondary">
+        {landing.readDocumentation}
+      </Button>
+    </div>
+    <div class="rise flex wait-7">
+      <InstallBox />
+    </div>
+  </div>
+  <div class="flex grow-2 basis-column flex-col items-center gap-4">
+    <JourneyMark label={landing.mark} class="w-hero-mark" isAnimated />
+    <Button
+      variant="quiet"
+      size="small"
+      leadingIcon="replay"
+      class="unscripted:hidden motion-reduce:hidden"
+      data-replay
+    >
+      {landing.replay}
+    </Button>
+  </div>
+</section>
+
+<script>
+  import "@/scripts/journey";
+</script>

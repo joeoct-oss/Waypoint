@@ -1,0 +1,48 @@
+---
+//
+//  Crumbs.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import type { Crumb } from "@/docc";
+import { L10n } from "@/l10n";
+
+/**
+ * The breadcrumb: links to what the page is in, then the page's own name. A phone shows only
+ * the nearest of those links, so the page's name always has room.
+ */
+interface Props {
+  trail: Crumb[];
+}
+
+const { trail } = Astro.props;
+const above = trail.slice(0, -1);
+const current = trail.at(-1);
+---
+
+<nav
+  class="text-note flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap"
+  aria-label={L10n.docs.breadcrumb}
+>
+  {above.map((step, index) => (
+    <span
+      class:list={[
+        "flex flex-none items-center gap-2",
+        index < above.length - 1 && "max-sm:hidden",
+      ]}
+    >
+      <a href={step.href} class="text-ink-muted hover:text-heading speed-instant transition-colors">
+        {step.title}
+      </a>
+      <span class="text-ink-faint" aria-hidden="true">
+        /
+      </span>
+    </span>
+  ))}
+  <span class="text-heading truncate font-medium" aria-current="page">
+    {current?.title}
+  </span>
+</nav>

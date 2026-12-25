@@ -1,0 +1,28 @@
+---
+//
+//  Legal.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import { L10n } from "@/l10n";
+
+/** The licence line that ends every page. */
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<div
+  class:list={[
+    "text-ink-faint text-note flex flex-wrap justify-between gap-x-6 gap-y-2",
+    className,
+  ]}
+>
+  <span>{L10n.footer.licence}</span>
+  <span>{L10n.footer.builtWith}</span>
+</div>

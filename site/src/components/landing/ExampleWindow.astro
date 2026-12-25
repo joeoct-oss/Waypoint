@@ -1,0 +1,41 @@
+---
+//
+//  ExampleWindow.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import { colourCode } from "@/code/swift";
+import Tab from "@/components/base/Tab.astro";
+import CodeTokens from "@/components/code/CodeTokens.astro";
+import { snippets } from "@/config/landing";
+import { L10n } from "@/l10n";
+
+/** A window of code with a tab for each snippet: a route, its router, its test and the log. */
+const { example } = L10n.landing;
+---
+
+<div class="reveal border-hairline bg-surface overflow-hidden rounded-lg border">
+  <div class="border-hairline flex flex-wrap items-center gap-4 border-b px-4 py-2">
+    <span class="flex gap-2" aria-hidden="true">
+      {[1, 2, 3].map(() => (
+        <i class="bg-line size-2.5 rounded-full" />
+      ))}
+    </span>
+    <div class="flex flex-wrap gap-1" role="tablist" aria-label={example.tabs}>
+      {snippets.map(({ id }, place) => (
+        <Tab id={`tab-${id}`} panel={`panel-${id}`} isSelected={place === 0}>
+          {example.snippets[id]}
+        </Tab>
+      ))}
+    </div>
+  </div>
+  {snippets.map(({ id, fileName, language, code }) => (
+    <div role="tabpanel" id={`panel-${id}`} aria-labelledby={`tab-${id}`}>
+      <p class="text-ink-faint text-label px-6 pt-3 font-mono">{fileName ?? example.console}</p>
+      <pre class="code px-6 py-5"><code><CodeTokens tokens={colourCode(code.trimEnd(), language)} /></code></pre>
+    </div>
+  ))}
+</div>

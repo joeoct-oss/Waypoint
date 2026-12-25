@@ -1,0 +1,126 @@
+---
+//
+//  [slug].astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import type { GetStaticPaths } from "astro";
+
+import Tab from "@/components/base/Tab.astro";
+import Blocks from "@/components/docs/Blocks.astro";
+import Heading from "@/components/docs/Heading.astro";
+import PageHeader from "@/components/docs/PageHeader.astro";
+import ExampleFacts from "@/components/examples/ExampleFacts.astro";
+import ExamplesNavigator from "@/components/examples/ExamplesNavigator.astro";
+import FlowTags from "@/components/examples/FlowTags.astro";
+import WayCard from "@/components/examples/WayCard.astro";
+import { exampleArticles, exampleFlows } from "@/config/examples";
+import { routes } from "@/config/site";
+import { loadArchive, resolveArticleSection } from "@/docc";
+import Docs from "@/layouts/Docs.astro";
+import { L10n } from "@/l10n";
+import { articleData } from "@/seo/structured-data";
+
+/** One example flow: its drawing, then its SwiftUI and UIKit versions from the two articles. */
+export const getStaticPaths = (() =>
+  exampleFlows.map((flow) => ({
+    params: { slug: flow.slug },
+    props: { flow },
+  }))) satisfies GetStaticPaths;
+
+const { flow } = Astro.props;
+const { examples, topBar } = L10n;
+const { title, text } = examples.flows[flow.slug];
+const next = exampleFlows[flow.number];
+const trail = [
+  { title: topBar.examples, href: routes.examples },
+  { title, href: flow.href },
+];
+
+const archive = loadArchive();
+const versions = (["swiftui", "uikit"] as const).map((id) => ({
+  id,
+  name: examples[id],
+  blocks: resolveArticleSection(archive, exampleArticles[id], flow.number, id),
+}));
+const Drawing = flow.drawing;
+---
+
+<Docs
+  section="examples"
+  title={title}
+  description={text}
+  kind="article"
+  structuredData={articleData({
+    kind: "TechArticle",
+    title,
+    description: text,
+    href: flow.href,
+    trail,
+  })}
+  trail={trail}
+>
+  <ExamplesNavigator slot="navigator" current={flow} />
+
+  <PageHeader eyebrow={examples.flowOf(flow.number, exampleFlows.length)}>
+    <Fragment slot="title">{title}</Fragment>
+    {text}
+    <FlowTags slot="after" flow={flow} />
+  </PageHeader>
+  <figure
+    class="border-hairline bg-page rounded-lg border px-6 pt-5 pb-2"
+    role="img"
+    aria-label={examples.drawing(title)}
+  >
+    <Drawing class="mx-auto block h-auto w-full max-w-compact" aria-hidden="true" />
+  </figure>
+  <div
+    class="border-hairline bg-surface unscripted:hidden flex flex-wrap gap-1 self-start rounded-md border p-1"
+    role="tablist"
+    aria-label={examples.versions}
+  >
+    {versions.map(({ id, name }, place) => (
+      <Tab id={`tab-${id}`} panel={`panel-${id}`} isSelected={place === 0}>
+        {name}
+      </Tab>
+    ))}
+  </div>
+  {versions.map(({ id, name, blocks }) => (
+    <section
+      class="version flex flex-col gap-5"
+      role="tabpanel"
+      id={`panel-${id}`}
+      aria-labelledby={`tab-${id}`}
+    >
+      <Heading level={2} id={id}>
+        {name}
+      </Heading>
+      <Blocks blocks={blocks} />
+    </section>
+  ))}
+  <nav class="mt-5 flex flex-wrap gap-4" aria-label={examples.eyebrow}>
+    <WayCard href={routes.examples} label={examples.allExamples} title={examples.allExamplesNote} />
+    {next && (
+      <WayCard
+        href={next.href}
+        label={examples.next(next.number)}
+        title={examples.flows[next.slug].title}
+        isNext
+      />
+    )}
+  </nav>
+
+  <ExampleFacts slot="rail" flow={flow} />
+</Docs>
+
+<style>
+  /* With the tabs, a version's name is on its tab, so its heading needs no rule over it. */
+  :global(.has-script) .version > :global(h2) {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+</style>

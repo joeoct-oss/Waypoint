@@ -1,0 +1,32 @@
+---
+//
+//  GuideRow.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Icon from "@/components/base/Icon.astro";
+
+/** One guide to start with: its title, a line about it, and an arrow. */
+interface Props {
+  href: string;
+  title: string;
+  text: string;
+}
+
+const { href, title, text } = Astro.props;
+---
+
+<a
+  href={href}
+  class="border-hairline speed-quick hover:border-link-edge flex min-h-15 items-center gap-3 rounded-md border px-3.5 py-2 transition-colors"
+>
+  <Icon name="article" class="text-link" />
+  <span class="flex min-w-0 flex-auto flex-col">
+    <b class="text-heading text-body-small leading-small font-semibold">{title}</b>
+    <span class="text-ink-muted text-compact leading-small">{text}</span>
+  </span>
+  <Icon name="chevron-right" class="text-ink-faint" />
+</a>

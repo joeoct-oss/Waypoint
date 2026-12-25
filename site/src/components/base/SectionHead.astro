@@ -1,0 +1,28 @@
+---
+//
+//  SectionHead.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Label from "./Label.astro";
+
+/** What opens a section: a label, the section's title and a line about it. */
+interface Props {
+  eyebrow: string;
+  title: string;
+  lead: string;
+}
+
+const { eyebrow, title, lead } = Astro.props;
+---
+
+<div class="reveal flex flex-col gap-4">
+  <Label tone="accent" hasRule>
+    {eyebrow}
+  </Label>
+  <h2 class="title-section">{title}</h2>
+  <p class="text-ink-muted text-subheading leading-lead max-w-lead">{lead}</p>
+</div>

@@ -1,0 +1,74 @@
+---
+//
+//  index.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Sky from "@/components/brand/Sky.astro";
+import CardMore from "@/components/base/CardMore.astro";
+import FeatureCard from "@/components/cards/FeatureCard.astro";
+import ModuleCard from "@/components/cards/ModuleCard.astro";
+import Closing from "@/components/landing/Closing.astro";
+import ExampleWindow from "@/components/landing/ExampleWindow.astro";
+import Hero from "@/components/landing/Hero.astro";
+import LearnCard from "@/components/landing/LearnCard.astro";
+import Section from "@/components/landing/Section.astro";
+import { features } from "@/config/landing";
+import { modules } from "@/config/modules";
+import { routes } from "@/config/site";
+import Page from "@/layouts/Page.astro";
+import { L10n } from "@/l10n";
+import { softwareData } from "@/seo/structured-data";
+
+const { landing, meta } = L10n;
+/** Cards of one row come in one after the other. */
+const waits = ["", "wait-1", "wait-2"];
+---
+
+<Page description={meta.description} structuredData={softwareData()}>
+  <Sky slot="sky" />
+  <Hero />
+
+  <Section id="features" head={landing.covers}>
+    <div class="grid grid-cols-cards gap-5">
+      {features.map(({ id, icon }, place) => (
+        <FeatureCard
+          href={routes.guides[id]}
+          icon={icon}
+          {...landing.features[id]}
+          class={waits[place % 3]}
+        />
+      ))}
+    </div>
+  </Section>
+
+  <Section id="modules" head={landing.modules}>
+    <div class="flex flex-wrap gap-5">
+      {modules.map((module) => (
+        <ModuleCard module={module} text={landing.modules[module.id].text}>
+          <CardMore>{landing.modules[module.id].more}</CardMore>
+        </ModuleCard>
+      ))}
+    </div>
+  </Section>
+
+  <Section id="example" head={landing.example}>
+    <ExampleWindow />
+  </Section>
+
+  <Section id="learn" head={landing.learn}>
+    <div class="flex flex-wrap gap-5">
+      <LearnCard href={routes.tutorials} words={landing.learn.tutorials} />
+      <LearnCard href={routes.examples} words={landing.learn.examples} class={waits[1]} />
+    </div>
+  </Section>
+
+  <Closing />
+</Page>
+
+<script>
+  import "@/scripts/reveal";
+</script>

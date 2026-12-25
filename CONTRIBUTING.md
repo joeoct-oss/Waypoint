@@ -27,16 +27,16 @@ The type is one lowercase word that names the kind of work. The list is open: `f
 
 [TESTING.md](TESTING.md) is the one home for running the tests: which layers run on Linux, on a Mac and on GitHub's macOS runners ([Where each test runs](TESTING.md#1-where-each-test-runs)), which run is needed while working, before a merge and before a tag, the simulators, the exact steps, and what to do when a run fails. In short, `scripts/test-linux.sh` runs the core on Linux, and `scripts/test-mac.sh [quick|full|release|coverage]` runs the renderers and the example app's unit and UI tests on a Mac. What CI runs on a pull request and in the merge queue is in [TESTING.md: On pull requests (CI)](TESTING.md#on-pull-requests-ci). Once Tuist has generated the example app, the repository root holds Tuist's project for the package (`Waypoint.xcodeproj` and `Derived/`, ignored by git), and a plain `xcodebuild -scheme Waypoint-Package` finds no scheme there: run the package's scheme through `scripts/package-xcodebuild.sh <xcodebuild arguments>`, which moves that project aside and puts it back. The test and docs scripts do.
 
-## Documentation site
+## Website
 
-The DocC documentation is published as a static site on Cloudflare Pages at <https://waypoint.yousefmohamed.com/documentation/>. Build it on a Mac, so the SwiftUI and UIKit pages have their symbols, then upload it:
+The website is a static site on Cloudflare Pages at <https://waypoint.yousefmohamed.com>: the start page, the DocC documentation under `/documentation/`, the tutorials overview, the examples, and a sitemap, `robots.txt` and `llms.txt` for search and answer engines. Build it on a Mac, so the SwiftUI and UIKit pages have their symbols, then upload it:
 
 ```sh
 scripts/build-docs.sh
 scripts/deploy-docs.sh
 ```
 
-The site's look lives in `docs-theme`: `theme-settings.json` (DocC colors and fonts), `waypoint.css` (headings and the mark in the navigation bar), the landing page `index.html`, and the mark and favicon in `images`. `scripts/build-docs.sh` adds them after DocC builds the site.
+`scripts/build-docs.sh` has DocC build the documentation's data, then the [Astro](https://astro.build) project in the [`site`](site) folder builds every page from that data as static HTML, so a page reads the same to a person, a search engine and an answer engine. The build needs the Node.js version that `site/package.json` names, installs exactly the packages of `site/package-lock.json`, and fails on a link that leads nowhere. [`site/README.md`](site/README.md) is the map of that folder: the design tokens, the strings, the components, where to change what, and how to work on the site with a local preview. `scripts/check-site.sh` checks the site's types, layout and unit tests without building a page; CI runs it in its fast checks.
 
 The deploy reads a Cloudflare API token (Account, Cloudflare Pages, Edit) and the account ID from `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, as set in the project's cloud environment, which allows `api.cloudflare.com`. On a Mac without them it falls back to the Keychain items `waypoint-cloudflare-api-token` and `waypoint-cloudflare-account-id`. Never commit either value. Set `WAYPOINT_DOCS_PROJECT` to use a Pages project other than `waypoint-docs`.
 
