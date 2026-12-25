@@ -140,7 +140,7 @@ legs = ["macos-build", "package", "app"]
 # Paths and the legs that read them, which --self-check checks. "*" is every leg.
 
 [[cases]]
-paths = ["CHANGELOG.md", ".gitignore", "LICENSE", ".git-blame-ignore-revs"]
+paths = ["CHANGELOG.md", "changelog/README.md", "changelog/31-sheet-dismiss-crash.md", ".gitignore", "LICENSE", ".git-blame-ignore-revs"]
 legs = []
 
 [[cases]]

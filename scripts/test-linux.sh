@@ -95,6 +95,10 @@ if [ "$part" != swift ]; then
     echo "==> Checking how conflicts are marked"
     python3 -I scripts/mark-conflicts.py --self-check
 
+    echo "==> Checking how changelog entries are joined, and this branch's entries"
+    python3 -I scripts/join-changelog.py --self-check
+    python3 -I scripts/join-changelog.py --check
+
     echo "==> Checking the label rules"
     python3 -I scripts/sync-labels.py --self-check
 

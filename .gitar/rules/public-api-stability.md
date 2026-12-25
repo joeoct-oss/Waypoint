@@ -1,9 +1,9 @@
 ---
 title: "Breaking changes are recorded"
-description: "A break in the public API reaches every app with the next release, so it must be in CHANGELOG.md"
+description: "A break in the public API reaches every app with the next release, so its changelog entry must say so"
 type: check
 when: "PRs that change Swift files under Sources/, or Package.swift"
-actions: "Mark the check unmet and name each breaking change that CHANGELOG.md doesn't record as breaking"
+actions: "Mark the check unmet and name each breaking change that no changelog entry records as breaking"
 ---
 
 # Breaking changes are recorded
@@ -21,6 +21,6 @@ A change is breaking when it:
   which navigation is delivered, what is cancelled, or what a result returns;
 - raises a platform minimum or `swift-tools-version` in `Package.swift`.
 
-The check is met when the PR has no breaking change, or `CHANGELOG.md` gains an entry under
-`## Unreleased` that says the change is breaking and what apps change. Additions that match none of the items
-above pass.
+The check is met when the PR has no breaking change, or an entry file it adds under `changelog/`, or a line
+it adds under `## Unreleased` in `CHANGELOG.md`, says the change is breaking and what apps change.
+Additions that match none of the items above pass.
