@@ -1,0 +1,39 @@
+# Runs the full Apple stage (apple.yml) once on a pull request when someone puts the
+# run-apple-checks label on it: a rehearsal of what the merge queue will test, for a risky UI
+# change.
+# - One run for each time the label is added, on the pull request's head merged with main, and
+#   never one for a later push. The stage takes 9 macOS jobs and the organization has 5 at a time
+#   for every repository, so a label that ran it on each push kept all of them busy for hours
+#   (24 December 2026). Take the label off and add it again for another run.
+# - Every part of the stage runs, whatever the change touches, and nothing waits for it: it is
+#   not a required check, and the merge queue still tests the commit that becomes main.
+# - It doesn't wait for the pull request's own checks. Add the label once they passed, so the
+#   macOS time isn't spent on a head that doesn't build.
+# - Any other label skips the job, which takes no runner. A new rehearsal cancels the one still
+#   running on the same pull request; another label's skipped job never joins that group.
+# Hardening as in apple.yml: standard GitHub-hosted runners only, read-only, and no secret. Only
+# people who may triage pull requests can add a label.
+name: Apple rehearsal
+
+on:
+  pull_request:
+    branches: [main]
+    types: [labeled]
+
+permissions: {}
+
+jobs:
+  rehearsal:
+    name: Apple rehearsal
+    if: github.event.label.name == 'run-apple-checks'
+    concurrency:
+      group: apple-rehearsal-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      id-token: write # apple.yml signs in to Tuist with GitHub's OIDC token
+    uses: ./.github/workflows/apple.yml # zizmor: ignore[self-repository]
+    with:
+      run-package: true
+      run-app: true
+      run-docs: true

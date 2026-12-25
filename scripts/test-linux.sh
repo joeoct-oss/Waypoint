@@ -9,9 +9,9 @@
 # Runs the WaypointCore checks that must pass on Linux: the import check, the concurrency guard
 # rail, the Mac test script's run lock check, the merge batch check, the flaky-test verdict and
 # quarantine check, the UI test shard checks, the text publisher, pull request rules, reviewer
-# approval, CI leg rules, label rules and Swift style fixer self-checks, the public text check, one
-# build with warnings as errors that the compile-fixture check and the unit tests reuse, and the
-# unit tests again under the thread sanitizer.
+# approval, CI leg rules, merge queue passes, label rules, Swift style fixer and stored defaults
+# self-checks, the public text check, one build with warnings as errors that the compile-fixture
+# check and the unit tests reuse, and the unit tests again under the thread sanitizer.
 # The renderer targets compile empty on Linux, so this covers the core only.
 #
 # The script checks need no Swift, only bash, git, perl, python3 and procps, so CI runs them on
@@ -83,11 +83,17 @@ if [ "$part" != swift ]; then
     echo "==> Checking the CI leg rules"
     python3 -I scripts/ci-legs.py --self-check
 
+    echo "==> Checking which merge queue passes count"
+    python3 -I scripts/merge-queue-passes.py --self-check
+
     echo "==> Checking the label rules"
     python3 -I scripts/sync-labels.py --self-check
 
     echo "==> Checking the Swift style fixer"
     python3 -I scripts/fix-swift-style.py --self-check
+
+    echo "==> Checking the stored defaults check"
+    python3 -I scripts/check-stored-defaults.py --self-check
 
     echo "==> Checking the public text for private references"
     scripts/check-public-text.sh

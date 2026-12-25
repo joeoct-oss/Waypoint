@@ -2,22 +2,31 @@
 # runners, which are free for a public repo: every test layer the Mac's `full` tier ran
 # (TESTING.md, "On pull requests (CI)").
 # - The checks workflow calls it in main's merge queue, beside the Linux checks, so the package,
-#   the example app and the UI are tested once, on the merge group commit that becomes main. A pull
-#   request runs it only when the run-apple-checks label asks for it; otherwise every job skips
-#   and the gate reports a pass.
+#   the example app and the UI are tested once, on the merge group commit that becomes main. On a
+#   pull request every job skips and the gate reports a pass.
+# - The Apple rehearsal workflow (apple-rehearsal.yml) calls it once on a pull request when the
+#   run-apple-checks label is added, with every part on.
 # - Three inputs, from the legs in .github/ci-legs.toml (scripts/ci-legs.py), say which parts the
 #   change needs: run-package (the package tests and the iOS device build), run-app (the test
 #   products, the UI test shards, the example app's unit tests, the Release reports and Tuist's
 #   test hashes) and run-docs (the docs build). A change to the example app alone skips the package
 #   tests; a change to the DocC catalogs alone builds only the docs.
+# - A job that already passed in the merge queue on exactly the same files, on top of the same main
+#   commit, is skipped (passed-jobs input, from scripts/merge-queue-passes.py). GitHub gives up on
+#   a job that gets no Mac within about 15 minutes, which fails the run, so without this a merge
+#   needed a Mac for every job in one run (25 December 2026). The test products are built again
+#   while a shard or the unit tests still need them, since a run can't use another run's.
+# - A job that got no Mac doesn't stop the ones after it, so each run proves as much as it can. A
+#   job that failed does.
 # - The caller names its job "Apple platform checks", so the gate reports as
 #   "Apple platform checks / Apple builds and tests". A newer push cancels a pull request's run
 #   with the rest of its checks; a merge group's run is never cancelled.
-# - At most 4 macOS jobs at once, so one of the account's 5 is always left for the other
-#   repository or a scan: the test products and the package tests first (2 jobs), then the 3 UI
-#   test shards beside the package tests (4), then the example app's unit tests and the Release
-#   reports after the package tests, and the Apple build checks and Tuist's test hashes after the
-#   shards.
+# - 7 macOS jobs, joined where that costs little time, because each one asks GitHub for a Mac of
+#   its own and may get none (Yousef, 25 December 2026). At most 4 at once, so one of the account's
+#   5 is always left for the other repository or a scan: the test products and the package tests
+#   first (2 jobs), then the 3 UI test shards beside the package tests (4), then the example app's
+#   unit tests and Release reports after the package tests, and the Apple build checks and Tuist's
+#   test hashes after the shards. The shards stay apart: on one Mac they take about an hour.
 # - Test products: the example app with every module, the app and every test bundle, built once
 #   (scripts/build-example-tests.sh) and handed to the shards and the unit tests in this run.
 # - Package tests: the host tests and the compile fixtures with warnings as errors, the unified
@@ -26,20 +35,20 @@
 #   simulator, from the built products. A failed test runs once more, and
 #   scripts/judge-test-results.sh decides with Example/quarantine.json: a pass on the retry is
 #   flaky and doesn't block, a test that failed both tries blocks unless it is quarantined.
-# - Example app unit tests, once the package tests ended, from the built products.
-# - Release reports: the system link and missing destination UI tests again with the app built
-#   in Release, once the unit tests ended.
-# - Apple build checks, once the shards ended: the package for an iOS device with warnings as
-#   errors, and the docs, each when its part runs. Tuist test hashes, beside them, checks that
-#   Tuist's selective testing hashes see every part. Neither builds anything the tests run.
+# - Example app unit tests and Release reports, once the package tests ended: the unit tests from
+#   the built products, then the system link and missing destination UI tests again with the app
+#   built in Release.
+# - Apple build checks and Tuist test hashes, once the shards ended, each step when its part runs:
+#   the package for an iOS device with warnings as errors, the docs, and a check that Tuist's
+#   selective testing hashes see every part. None builds anything the tests run.
 # Hardening: standard GitHub-hosted runners only, never a larger runner (those are billed) and no
 # self-hosted Mac. Every action is pinned to a full commit SHA with the version in a comment, each
 # job reads the repo and nothing else, and no checkout keeps the token. The runner label and the
 # Xcode version are pinned and bumped by hand, so a changed image fails loudly. Tuist is the one
 # .mise.toml pins, checked against its checksum (scripts/install-tuist.sh). It signs in with
-# GitHub's identity token (`id-token: write`, only the jobs that generate the project), since the
-# project names its Tuist account, but takes no binary cache and no Xcode compilation cache, so
-# nothing a cache holds reaches a run.
+# GitHub's identity token (`id-token: write`, only the jobs that run Tuist), since the project
+# names its Tuist account, but takes no binary cache and no Xcode compilation cache, so nothing a
+# cache holds reaches a run.
 name: Apple platform checks
 
 on:
@@ -57,6 +66,12 @@ on:
         description: Build the docs
         type: boolean
         default: false
+      passed-jobs:
+        description: >-
+          The jobs below, by name, that already passed on exactly these files, as a JSON list; each
+          one is skipped
+        type: string
+        default: "[]"
 
 permissions: {}
 
@@ -75,7 +90,13 @@ env:
 jobs:
   products:
     name: Build the test products (Xcode 27.2)
-    if: ${{ inputs.run-app }}
+    # Needed again while one of the jobs that run them still has to.
+    if: >-
+      ${{ inputs.run-app
+      && !(contains(inputs.passed-jobs, '"UI tests, shard 1 of 3 (Xcode 27.2)"')
+      && contains(inputs.passed-jobs, '"UI tests, shard 2 of 3 (Xcode 27.2)"')
+      && contains(inputs.passed-jobs, '"UI tests, shard 3 of 3 (Xcode 27.2)"')
+      && contains(inputs.passed-jobs, '"Example app unit tests and Release reports (Xcode 27.2)"')) }}
     runs-on: xcode-27
     timeout-minutes: 45
     permissions:
@@ -112,7 +133,7 @@ jobs:
 
   package:
     name: Package tests (Xcode 27.2)
-    if: ${{ inputs.run-package }}
+    if: ${{ inputs.run-package && !contains(inputs.passed-jobs, '"Package tests (Xcode 27.2)"') }}
     runs-on: xcode-27
     timeout-minutes: 45
     permissions:
@@ -160,19 +181,20 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  ui:
-    name: UI tests, shard ${{ matrix.shard }} of 3 (Xcode 27.2)
+  # Three jobs with the same steps rather than a matrix, since a job's `if` can't read its matrix, so
+  # one shard couldn't be skipped for having passed.
+  ui-1:
+    name: UI tests, shard 1 of 3 (Xcode 27.2)
     needs: products
-    if: ${{ inputs.run-app }}
+    if: ${{ inputs.run-app && !contains(inputs.passed-jobs, '"UI tests, shard 1 of 3 (Xcode 27.2)"') }}
     runs-on: xcode-27
-    timeout-minutes: 30
+    # The longest shard took 32 minutes with 79 UI tests (24 December 2026).
+    timeout-minutes: 45
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
-    steps:
+    env:
+      SHARD: 1
+    steps: &shard-steps
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -188,8 +210,6 @@ jobs:
         run: tar -C .build -xf .build/example-test-products.tar
 
       - name: Run this shard's UI tests
-        env:
-          SHARD: ${{ matrix.shard }}
         run: |
           scripts/ui-test-shards.py 3 --list
           # Read first, so a failing selector stops the step instead of leaving the shard empty.
@@ -222,22 +242,51 @@ jobs:
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ui-shard-${{ matrix.shard }}-results
+          name: ui-shard-${{ env.SHARD }}-results
           path: .build/results
           retention-days: 7
 
-  # After the package tests, so the run holds at most 4 macOS jobs: the package tests, this job
-  # or the Release reports, beside the 3 shards. Skipped package tests count as ended.
+  ui-2:
+    name: UI tests, shard 2 of 3 (Xcode 27.2)
+    needs: products
+    if: ${{ inputs.run-app && !contains(inputs.passed-jobs, '"UI tests, shard 2 of 3 (Xcode 27.2)"') }}
+    runs-on: xcode-27
+    # The longest shard took 32 minutes with 79 UI tests (24 December 2026).
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      SHARD: 2
+    steps: *shard-steps
+
+  ui-3:
+    name: UI tests, shard 3 of 3 (Xcode 27.2)
+    needs: products
+    if: ${{ inputs.run-app && !contains(inputs.passed-jobs, '"UI tests, shard 3 of 3 (Xcode 27.2)"') }}
+    runs-on: xcode-27
+    # The longest shard took 32 minutes with 79 UI tests (24 December 2026).
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      SHARD: 3
+    steps: *shard-steps
+
+  # After the package tests, so the run holds at most 4 macOS jobs: the package tests or this job
+  # beside the 3 shards. Skipped package tests count as ended. The unit tests and the Release
+  # reports ran one after the other on two Macs before, so one Mac takes no longer.
   example:
-    name: Example app unit tests (Xcode 27.2)
+    name: Example app unit tests and Release reports (Xcode 27.2)
     needs: [products, package]
     if: >-
       ${{ !cancelled() && inputs.run-app && needs.products.result == 'success'
-      && needs.package.result != 'failure' }}
+      && needs.package.result != 'failure'
+      && !contains(inputs.passed-jobs, '"Example app unit tests and Release reports (Xcode 27.2)"') }}
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
+      id-token: write # signs in to Tuist with GitHub's OIDC token
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -268,31 +317,6 @@ jobs:
             -resultBundlePath "$bundle" || status=$?
           scripts/judge-test-results.sh "$status" "$bundle"
 
-      - name: Keep the result bundle of a failed run
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: example-unit-results
-          path: .build/results
-          retention-days: 7
-
-  # A system link and a route with no destination in its stack must be reported in release builds
-  # too, so their UI tests run again with the app and the tests built in Release.
-  release-reports:
-    name: Release reports (Xcode 27.2)
-    needs: example
-    if: ${{ !cancelled() && inputs.run-app && needs.example.result == 'success' }}
-    runs-on: xcode-27
-    timeout-minutes: 45
-    permissions:
-      contents: read
-      id-token: write # signs in to Tuist with GitHub's OIDC token
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
       - name: Install Tuist
         run: scripts/install-tuist.sh "$RUNNER_TEMP/tuist"
 
@@ -301,6 +325,8 @@ jobs:
           tuist install --path Example
           tuist generate --path Example --no-open
 
+      # A system link and a route with no destination in its stack must be reported in release
+      # builds too, so their UI tests run again with the app and the tests built in Release.
       - name: Build in Release and run the release report UI tests
         run: |
           udid=$(scripts/find-ci-simulator.sh "$SIMULATOR" "$SIMULATOR_OS")
@@ -326,23 +352,25 @@ jobs:
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-reports-results
+          name: example-results
           path: .build/results
           retention-days: 7
 
-  # Apple checks that build nothing the tests run, after the UI shards, so the run never holds
-  # more than 4 macOS jobs; with no shards to wait for, they start at once. Neither build signs
-  # in to Tuist, so this job reads the repo and nothing else.
+  # Checks that build nothing the tests run, after the UI shards, so the run never holds more than
+  # 4 macOS jobs; with no shards to wait for, they start at once. Only the test hashes sign in to
+  # Tuist, so Tuist is installed after the builds.
   build-checks:
-    name: Apple build checks (Xcode 27.2)
-    needs: [products, ui]
+    name: Apple build checks and Tuist test hashes (Xcode 27.2)
+    needs: [products, ui-1, ui-2, ui-3]
     if: >-
-      ${{ !cancelled() && needs.products.result != 'failure' && needs.ui.result != 'failure'
-      && (inputs.run-package || inputs.run-docs) }}
+      ${{ !cancelled() && (inputs.run-package || inputs.run-app || inputs.run-docs)
+      && !contains(needs.*.result, 'failure')
+      && !contains(inputs.passed-jobs, '"Apple build checks and Tuist test hashes (Xcode 27.2)"') }}
     runs-on: xcode-27
     timeout-minutes: 45
     permissions:
       contents: read
+      id-token: write # signs in to Tuist with GitHub's OIDC token
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -363,70 +391,67 @@ jobs:
         if: ${{ inputs.run-docs }}
         run: scripts/build-docs.sh
 
-  # The example app's check that builds nothing the tests run, after the UI shards like the build
-  # checks beside it. Its own job, since only it signs in to Tuist.
-  test-hashes:
-    name: Tuist test hashes (Xcode 27.2)
-    needs: [products, ui]
-    if: >-
-      ${{ !cancelled() && inputs.run-app && needs.products.result == 'success'
-      && needs.ui.result == 'success' }}
-    runs-on: xcode-27
-    timeout-minutes: 45
-    permissions:
-      contents: read
-      id-token: write # signs in to Tuist with GitHub's OIDC token
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
       - name: Install Tuist
+        if: ${{ inputs.run-app }}
         run: scripts/install-tuist.sh "$RUNNER_TEMP/tuist"
 
       - name: Check that Tuist's test hashes see every part
+        if: ${{ inputs.run-app }}
         run: scripts/check-selective-testing-hashes.sh
 
   # Skipped, not failed, when a newer run cancels this one, since that run replaces it.
   gate:
     name: Apple builds and tests
-    needs: [products, package, ui, example, release-reports, build-checks, test-hashes]
+    needs: [products, package, ui-1, ui-2, ui-3, example, build-checks]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions: {}
     steps:
       # Each job counts only when its part runs; a part the change doesn't need skips on purpose.
+      # A job counts when it passed here, or when passed-jobs names it: it then skipped because it
+      # already passed on exactly these files. A job skipped for any other reason fails the gate.
       - name: Check that every job passed
         env:
           RUN_PACKAGE: ${{ inputs.run-package }}
           RUN_APP: ${{ inputs.run-app }}
-          RUN_DOCS: ${{ inputs.run-docs }}
-          PACKAGE_RESULT: ${{ needs.package.result }}
-          APP_RESULTS: >-
-            ${{ needs.products.result }} ${{ needs.ui.result }} ${{ needs.example.result }}
-            ${{ needs.release-reports.result }} ${{ needs.test-hashes.result }}
-          BUILD_CHECKS_RESULT: ${{ needs.build-checks.result }}
+          RUN_BUILD_CHECKS: ${{ inputs.run-package || inputs.run-app || inputs.run-docs }}
+          PASSED_JOBS: ${{ inputs.passed-jobs }}
+          PACKAGE_RESULTS: |
+            ${{ needs.package.result }} Package tests (Xcode 27.2)
+          APP_RESULTS: |
+            ${{ needs.products.result }} Build the test products (Xcode 27.2)
+            ${{ needs.ui-1.result }} UI tests, shard 1 of 3 (Xcode 27.2)
+            ${{ needs.ui-2.result }} UI tests, shard 2 of 3 (Xcode 27.2)
+            ${{ needs.ui-3.result }} UI tests, shard 3 of 3 (Xcode 27.2)
+            ${{ needs.example.result }} Example app unit tests and Release reports (Xcode 27.2)
+          BUILD_CHECKS_RESULTS: |
+            ${{ needs.build-checks.result }} Apple build checks and Tuist test hashes (Xcode 27.2)
         run: |
           results=""
           if [[ "$RUN_PACKAGE" == "true" ]]; then
-            results+=" $PACKAGE_RESULT"
+            results+="$PACKAGE_RESULTS"
           fi
           if [[ "$RUN_APP" == "true" ]]; then
-            results+=" $APP_RESULTS"
+            results+="$APP_RESULTS"
           fi
-          if [[ "$RUN_PACKAGE" == "true" || "$RUN_DOCS" == "true" ]]; then
-            results+=" $BUILD_CHECKS_RESULT"
+          if [[ "$RUN_BUILD_CHECKS" == "true" ]]; then
+            results+="$BUILD_CHECKS_RESULTS"
           fi
           if [[ -z "$results" ]]; then
             echo "No Apple part runs for this change here (scripts/ci-legs.py), so every job was skipped."
             exit 0
           fi
-          echo "Job results:$results"
-          for result in $results; do
-            if [[ "$result" != "success" ]]; then
-              echo "::error::An Apple check didn't pass:$results."
-              exit 1
+          status=0
+          while read -r result name; do
+            if [[ "$result" == "success" ]]; then
+              echo "Passed: $name"
+            elif [[ "$result" == "skipped" ]] \
+              && jq --exit-status --arg name "$name" 'index($name) != null' <<<"$PASSED_JOBS" >/dev/null; then
+              echo "Already passed in the merge queue on exactly these files: $name"
+            else
+              echo "::error::$name didn't pass: $result."
+              status=1
             fi
-          done
+          done <<<"${results%$'\n'}"
+          exit "$status"

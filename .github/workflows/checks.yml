@@ -13,10 +13,10 @@
 #    mise.lock; actionlint, zizmor with the auditor persona, Ruff (ruff.toml), pyright
 #    (pyrightconfig.json), rumdl (.rumdl.toml), ShellCheck on every tracked shell script, shfmt
 #    (.editorconfig), the script checks of scripts/test-linux.sh (--checks-only; it gets
-#    PRIVATE_NAMES for the public text check), the coordinator size limit, lint (swift-format and
-#    SwiftLint, through scripts/lint.sh), dependency review when the Swift packages or the CI tool
-#    pins changed, which of the later legs the change needs (scripts/ci-legs.py), and whether the
-#    run-apple-checks label is on.
+#    PRIVATE_NAMES for the public text check), the coordinator size limit, lint (swift-format,
+#    SwiftLint and the stored defaults check, through scripts/lint.sh), dependency review when the
+#    Swift packages or the CI tool pins changed, and which of the later legs the change needs
+#    (scripts/ci-legs.py).
 # 2. "Build all targets": every target compiles, test targets included, with warnings as errors
 #    and no tests, on Linux and on macOS side by side, before anything slower starts.
 #    - "Build every target on Linux": `swift build --build-tests` for the whole package, so every
@@ -31,17 +31,20 @@
 #    fixtures, the thread sanitizer, and the coverage of WaypointCore, which the Codecov job below
 #    uploads.
 # 5. The Apple platform checks (apple.yml) report their gate as a pass with no macOS job: they run
-#    in the merge queue. The run-apple-checks label runs the full Apple stage on the pull request
-#    too, once SonarQube and the build passed.
+#    in the merge queue. Adding the run-apple-checks label to a pull request runs the full Apple
+#    stage there once, in a workflow of its own (apple-rehearsal.yml).
 # Merge queue: of the fast checks, only which legs the change needs; no lint, format or tool check
 #    runs there, since the pull request proved them and the push to main runs them again (Yousef,
 #    2026-12-04). "Build all targets" and SonarQube pass without work: the pull request built and
 #    analyzed the change, and main's push analyzes the merged code. The Linux checks reuse the pull
 #    request head's pass when nothing they read differs, and run the tests on Swift 6.2, the
 #    lowest Swift, which runs only here. Beside them, the full Apple stage (apple.yml): the test
-#    products, the package tests and the 3 UI test shards, the example app's unit tests, the
-#    Release reports, and the Apple build checks (the package for an iOS device, the docs, and
-#    Tuist's selective testing hashes), with at most 4 macOS jobs at once. The coverage goes to
+#    products, the package tests and the 3 UI test shards, the example app's unit tests
+#    with the Release reports, and the Apple build checks (an iOS device build, the docs, and
+#    Tuist's selective testing hashes), with at most 4 macOS jobs at once. An Apple job that
+#    already passed in the queue on exactly the same files and the same main commit is skipped
+#    (scripts/merge-queue-passes.py), and a pull request whose run failed only because GitHub had
+#    no Mac for a job goes back into the queue by itself (auto-merge.yml). The coverage goes to
 #    Codecov as main's, since this commit becomes main.
 # Push to main: the fast checks again and SonarQube's analysis of main, so pull requests are
 #    compared with it. The Build cache workflow (cache.yml) runs beside it.
@@ -91,9 +94,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
+      actions: read # earlier merge queue runs, for scripts/merge-queue-passes.py
       contents: read
       checks: read # earlier check runs, for scripts/ci-legs.py
-      pull-requests: read # a merge group's pull request for scripts/ci-legs.py, and the labels
+      pull-requests: read # a merge group's pull request for scripts/ci-legs.py
     outputs:
       linux-build: ${{ steps.changes.outputs.linux-build }}
       macos-build: ${{ steps.changes.outputs.macos-build }}
@@ -102,7 +106,7 @@ jobs:
       app: ${{ steps.changes.outputs.app }}
       docs: ${{ steps.changes.outputs.docs }}
       older-swift: ${{ steps.changes.outputs.older-swift }}
-      apple-asked: ${{ steps.label.outputs.apple-asked }}
+      apple-passed-jobs: ${{ steps.apple-passes.outputs.passed-jobs }}
     steps:
       # The full history: the base commit lists the changed files, and the script checks copy
       # the repository with git.
@@ -165,7 +169,7 @@ jobs:
           version="$(pinned PIN_MISE_VERSION)"
           checksum="$(pinned PIN_MISE_LINUX_X64_SHA256)"
           mkdir -p "$RUNNER_TEMP/mise-bin"
-          curl -fsSL --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/mise-bin/mise" \
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$RUNNER_TEMP/mise-bin/mise" \
             "https://github.com/jdx/mise/releases/download/v$version/mise-v$version-linux-x64"
           echo "$checksum  $RUNNER_TEMP/mise-bin/mise" | sha256sum --check --strict
           chmod 755 "$RUNNER_TEMP/mise-bin/mise"
@@ -229,23 +233,17 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 -I scripts/ci-legs.py
 
-      # The run-apple-checks label asks for the full Apple stage on the pull request too, for a
-      # risky UI change. Read from GitHub when the run starts, not from the event, so a re-run
-      # after the label was added sees it: adding the label starts no run by itself.
-      - name: Does the pull request ask for the Apple checks
-        id: label
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+      # Which Apple jobs already passed in an earlier merge queue run on exactly these files, so
+      # this one asks only for the Macs it still needs. The script's own cases run on the pull
+      # request (scripts/test-linux.sh).
+      - name: Which Apple jobs already passed
+        id: apple-passes
+        if: >-
+          ${{ github.event_name == 'merge_group' && (steps.changes.outputs.package != 'false'
+          || steps.changes.outputs.app != 'false' || steps.changes.outputs.docs != 'false') }}
         env:
-          GH_TOKEN: ${{ github.token }}
-          NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          labels=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '.labels[].name')
-          if grep -qx 'run-apple-checks' <<<"$labels"; then
-            echo "The run-apple-checks label is on, so the full Apple stage runs on this pull request."
-            echo "apple-asked=true" >>"$GITHUB_OUTPUT"
-          else
-            echo "apple-asked=false" >>"$GITHUB_OUTPUT"
-          fi
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/merge-queue-passes.py reuse --caller "Apple platform checks"
 
       # Fails a pull request that adds or bumps a dependency with a known vulnerability of moderate
       # severity or higher, from GitHub's advisory database. Only when a package manifest or its
@@ -631,9 +629,9 @@ jobs:
           fail_ci_if_error: false
 
   # The full Apple stage runs in the merge queue, beside the Linux checks, since the pull request
-  # already proved Linux, and on a pull request only when the run-apple-checks label asks for it.
-  # The legs decide which parts run (.github/ci-legs.toml); the label runs every part. Otherwise a
-  # pull request skips every job, and the gate passes. Never on a push to main.
+  # already proved Linux. The legs decide which parts run (.github/ci-legs.toml). On a pull request
+  # every job skips and the gate passes; a rehearsal there is a workflow of its own
+  # (apple-rehearsal.yml). Never on a push to main.
   apple:
     name: Apple platform checks
     needs: [fast, build, sonar]
@@ -646,11 +644,9 @@ jobs:
     uses: ./.github/workflows/apple.yml # zizmor: ignore[self-repository]
     with:
       run-package: >-
-        ${{ needs.fast.outputs.apple-asked == 'true' || github.event_name == 'merge_group'
-        && needs.fast.outputs.package != 'false' }}
+        ${{ github.event_name == 'merge_group' && needs.fast.outputs.package != 'false' }}
       run-app: >-
-        ${{ needs.fast.outputs.apple-asked == 'true' || github.event_name == 'merge_group'
-        && needs.fast.outputs.app != 'false' }}
+        ${{ github.event_name == 'merge_group' && needs.fast.outputs.app != 'false' }}
       run-docs: >-
-        ${{ needs.fast.outputs.apple-asked == 'true' || github.event_name == 'merge_group'
-        && needs.fast.outputs.docs != 'false' }}
+        ${{ github.event_name == 'merge_group' && needs.fast.outputs.docs != 'false' }}
+      passed-jobs: ${{ needs.fast.outputs.apple-passed-jobs || '[]' }}

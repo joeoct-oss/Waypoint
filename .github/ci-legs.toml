@@ -23,9 +23,10 @@ check = "Build every target on macOS"
 check = "Linux checks / Linux build and tests"
 merge_group_reuse = true
 
-# The Apple stage's three parts (apple.yml), which run in the merge queue, or on a pull request
-# with the run-apple-checks label. A pass is never reused: the queue tests each part once on the
-# commit that becomes main, and a part's job can pass with another part's steps skipped.
+# The Apple stage's three parts (apple.yml), which run in the merge queue. A pass is never reused
+# here: the queue tests each part on the commit that becomes main, and a part's job can pass with
+# another part's steps skipped. scripts/merge-queue-passes.py keeps single jobs between queue runs
+# on the same files.
 # - package: the package tests and the iOS device build.
 [legs.package]
 check = "Apple platform checks / Package tests (Xcode 27.2)"
@@ -34,12 +35,12 @@ never_reused = true
 # - app: the test products, the UI test shards, the example app's unit tests, the Release
 #   reports and Tuist's test hashes.
 [legs.app]
-check = "Apple platform checks / Example app unit tests (Xcode 27.2)"
+check = "Apple platform checks / Example app unit tests and Release reports (Xcode 27.2)"
 never_reused = true
 
 # - docs: the docs build.
 [legs.docs]
-check = "Apple platform checks / Apple build checks (Xcode 27.2)"
+check = "Apple platform checks / Apple build checks and Tuist test hashes (Xcode 27.2)"
 never_reused = true
 
 # The DocC catalogs, the docs theme and the docs build: only the docs build reads them.
@@ -73,7 +74,7 @@ legs = []
 
 # Workflows no leg calls on a pull request: the fast checks and SonarQube run on every one.
 [[rules]]
-pattern = '\.github/workflows/(branch-name|pr-rules|board-automation|publish-github-text|text-commit-pushed|codeql|codeql-swift|cache|reviewer-approvals|review-gate|auto-merge|pr-type-label|labels)\.yml'
+pattern = '\.github/workflows/(branch-name|pr-rules|board-automation|publish-github-text|text-commit-pushed|codeql|codeql-swift|cache|reviewer-approvals|review-gate|auto-merge|pr-type-label|labels|apple-rehearsal)\.yml'
 legs = []
 
 # Scripts the fast checks, SonarQube, the text publisher or the Mac run, never a leg, and the
@@ -87,7 +88,7 @@ pattern = 'scripts/(auto-merge|review-gate|set-pr-type-label|codeql-gate|codeql-
 legs = []
 
 [[rules]]
-pattern = 'scripts/(check-pr-rules|check-reviewer-approvals|publish-github-text|slowest-tests|fix-swift-style|sync-labels)\.py'
+pattern = 'scripts/(check-pr-rules|check-reviewer-approvals|publish-github-text|slowest-tests|fix-swift-style|sync-labels|check-stored-defaults|mark-conflicts|review-turns|join-changelog)\.py'
 legs = []
 
 # The package's tests: both builds compile them, and the Linux checks and the Apple package tests
@@ -106,9 +107,10 @@ legs = ["linux"]
 pattern = 'scripts/check-compile-failures\.sh'
 legs = ["linux", "package"]
 
-# The Apple stage's workflow runs all three parts.
+# The Apple stage's workflow runs all three parts, and skips the jobs scripts/merge-queue-passes.py
+# says already passed.
 [[rules]]
-pattern = '\.github/workflows/apple\.yml'
+pattern = '\.github/workflows/apple\.yml|scripts/merge-queue-passes\.py'
 legs = ["package", "app", "docs"]
 
 [[rules]]
@@ -202,6 +204,14 @@ paths = ["scripts/check-coordinator-size.sh", "scripts/sonar-scan.sh", "scripts/
 legs = []
 
 [[cases]]
+paths = [".github/workflows/apple-rehearsal.yml", "scripts/check-stored-defaults.py"]
+legs = []
+
+[[cases]]
+paths = ["scripts/mark-conflicts.py", "scripts/review-turns.py", "scripts/join-changelog.py"]
+legs = []
+
+[[cases]]
 paths = ["scripts/fix-swift-style.py", "scripts/auto-merge.sh", "scripts/review-gate.sh", "scripts/install-cloud-tools.sh"]
 legs = []
 
@@ -266,7 +276,7 @@ paths = ["scripts/check-compile-failures.sh"]
 legs = ["linux", "package"]
 
 [[cases]]
-paths = [".github/workflows/apple.yml"]
+paths = [".github/workflows/apple.yml", "scripts/merge-queue-passes.py"]
 legs = ["package", "app", "docs"]
 
 [[cases]]
