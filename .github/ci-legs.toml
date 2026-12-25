@@ -74,7 +74,7 @@ legs = []
 
 # Workflows no leg calls on a pull request: the fast checks and SonarQube run on every one.
 [[rules]]
-pattern = '\.github/workflows/(branch-name|pr-rules|board-automation|publish-github-text|text-commit-pushed|codeql|codeql-swift|cache|reviewer-approvals|review-gate|auto-merge|pr-type-label|labels|apple-rehearsal|nightly-apple|flaky-tests|mark-conflicts)\.yml'
+pattern = '\.github/workflows/(branch-name|pr-rules|board-automation|publish-github-text|text-commit-pushed|codeql|codeql-swift|cache|reviewer-approvals|review-gate|auto-merge|pr-type-label|labels|apple-rehearsal|nightly-apple|flaky-tests|mark-conflicts|review-turns)\.yml'
 legs = []
 
 # Scripts the fast checks, SonarQube, the text publisher or the Mac run, never a leg, and the
@@ -204,7 +204,7 @@ paths = ["scripts/check-coordinator-size.sh", "scripts/sonar-scan.sh", "scripts/
 legs = []
 
 [[cases]]
-paths = [".github/workflows/apple-rehearsal.yml", ".github/workflows/nightly-apple.yml", ".github/workflows/flaky-tests.yml", ".github/workflows/mark-conflicts.yml"]
+paths = [".github/workflows/apple-rehearsal.yml", ".github/workflows/nightly-apple.yml", ".github/workflows/flaky-tests.yml", ".github/workflows/mark-conflicts.yml", ".github/workflows/review-turns.yml"]
 legs = []
 
 [[cases]]
