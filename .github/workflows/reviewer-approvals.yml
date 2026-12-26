@@ -184,11 +184,11 @@ jobs:
     # A Bugbot run that passed can't end a pass, so only the others start it, which also leaves an
     # entry alone when the month that let Bugbot stand in has ended. The run's commit can be in more
     # than one pull request, as when one branch starts from another, and the event names only those
-    # of the run's own branch, so a Bugbot run has every pull request in the queue read again.
+    # of the run's own branch, or none, so a Bugbot run has every pull request in the queue read
+    # again.
     if: >-
       github.event_name == 'pull_request_review'
       || github.event_name == 'check_run'
-      && github.event.check_run.pull_requests[0].number
       && github.event.check_run.app.slug == 'cursor'
       && github.event.check_run.name == 'Cursor Bugbot'
       && github.event.check_run.conclusion != 'success'
@@ -214,6 +214,11 @@ jobs:
             ${{ github.event.pull_request.number
             || join(github.event.check_run.pull_requests.*.number, ' ') }}
           BRANCH: ${{ github.event.repository.default_branch }}
+          # Auto-merge starts when a run a review started ends, and not after a Bugbot run.
+          BACK: >-
+            ${{ github.event_name == 'pull_request_review'
+            && 'When this run ends, Auto-merge reads the approvals again and puts it back once it reads both; if that read fails too, the next review or push tries again.'
+            || 'Nothing puts it back by itself: add or remove any label on it, and Auto-merge reads the approvals again.' }}
           QUEUE: >-
             query($owner: String!, $name: String!, $branch: String!) {
             repository(owner: $owner, name: $name) { mergeQueue(branch: $branch) {
@@ -224,7 +229,8 @@ jobs:
         # else takes the entry out. When the last attempt still can't read the approvals, it takes
         # the pull request out anyway: the queue tested the entry once and won't look at the
         # reviews again, so without a verdict it must not stay. When the queue itself can't be read, the
-        # pull requests the event names are treated as if they were in it. An entry made after this job first
+        # pull requests the event names are treated as if they were in it, and after a Bugbot run the
+        # job then fails, since that run can matter to one the event doesn't name. An entry made after this job first
         # read the queue is left alone, since the queue reads the approvals for it by itself. When
         # every attempt fails, the job fails so the entry is seen. The pull requests are read side
         # by side. Each call gets 30 seconds, so reading the queue and then five attempts of four
@@ -259,7 +265,7 @@ jobs:
                   if [[ "$verdict" -eq 3 ]]; then
                     echo "::warning::#$number lost an approval, so it left the merge queue."
                   else
-                    echo "::warning::The approvals of #$number couldn't be read after 5 attempts (the script last exited with status $verdict, and its error is in the log above), so it left the merge queue to be safe. When this run ends, Auto-merge reads the approvals again and puts it back once it reads both; if that read fails too, the next review or push tries again."
+                    echo "::warning::The approvals of #$number couldn't be read after 5 attempts (the script last exited with status $verdict, and its error is in the log above), so it left the merge queue to be safe. $BACK"
                   fi
                   return 0
                 fi
@@ -273,12 +279,17 @@ jobs:
             return 1
           }
 
+          failed=0
           for attempt in 1 2 3 4 5; do
             if queue=$(read_queue); then
               break
             elif [[ "$attempt" -eq 5 ]]; then
               echo "The merge queue couldn't be read, so this goes on as if the pull requests the event names are in it."
-              queue="${NAMED// / unknown$'\n'} unknown"
+              queue=${NAMED:+"${NAMED// / unknown$'\n'} unknown"}
+              if [[ -z "$REVIEWED" ]]; then
+                echo "::error::The merge queue couldn't be read after a Bugbot run that didn't pass. Check by hand that every pull request in it still has both approvals."
+                failed=1
+              fi
             else
               sleep $((attempt * 10))
             fi
@@ -294,7 +305,6 @@ jobs:
           if [[ "${#jobs[@]}" -eq 0 ]]; then
             echo "Nothing to look at in the merge queue."
           fi
-          failed=0
           for job in "${jobs[@]}"; do
             wait "$job" || failed=1
           done
