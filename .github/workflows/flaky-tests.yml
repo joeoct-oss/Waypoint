@@ -1,11 +1,12 @@
 # Opens or updates the issue of each UI test that failed and then passed on its retry in CI
 # (TESTING.md, "Flaky tests and quarantine"). Such a run is green, so nobody would see it.
 # scripts/file-test-issues.py is the one home for what gets filed; this file only starts it.
-# - It runs when a run that can hold UI tests has finished, whatever its result: the Checks run of
-#   a merge group, an Apple rehearsal and the Nightly Apple checks. A run with no verdict files
-#   nothing.
+# - It runs when a run with UI tests has finished, whatever its result: the Checks run of a merge
+#   group and the Nightly Apple checks. A run with no verdict files nothing. An Apple rehearsal
+#   isn't read, since it runs code nobody has approved yet, and what is filed here can lead to a
+#   quarantine.
 # - It runs on workflow_run, so this file, the script and the list of tests come from main, never
-#   from the pull request. A pull request's run made the verdicts, so the script trusts nothing in
+#   from the pull request. A merge group's run made the verdicts, so the script trusts nothing in
 #   them, and nothing from them is run. A fork's run is passed over.
 # Hardening: a free GitHub-hosted Linux runner, actions pinned to a full commit SHA, the checkout
 # keeps no token, and the job's own token reads the run's artifacts and writes issues alone.
@@ -14,7 +15,7 @@ name: Flaky tests
 on:
   # zizmor: ignore[dangerous-triggers] nothing from the pull request is checked out or run
   workflow_run:
-    workflows: [Checks, Apple rehearsal, Nightly Apple checks]
+    workflows: [Checks, Nightly Apple checks]
     types: [completed]
 
 permissions: {}

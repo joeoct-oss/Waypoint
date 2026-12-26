@@ -180,12 +180,22 @@ jobs:
     # out, so an approval that queued it a moment earlier is seen. It doesn't join the Auto-merge
     # concurrency group: that group keeps only its newest waiting run, so this job could take the
     # place of the run that turns auto-merge on, or be cancelled itself.
+    # A Bugbot run that passed can't end a pass, so only the others start it, which also leaves an
+    # entry alone when the month that let Bugbot stand in has ended. A check run belongs to its
+    # commit, so it gets one job for each pull request with that head.
     if: >-
       github.event_name == 'pull_request_review'
       || github.event_name == 'check_run'
       && github.event.check_run.pull_requests[0].number
       && github.event.check_run.app.slug == 'cursor'
       && github.event.check_run.name == 'Cursor Bugbot'
+      && github.event.check_run.conclusion != 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        pull-request: >-
+          ${{ github.event_name == 'check_run' && github.event.check_run.pull_requests.*.number
+          || fromJSON(format('[{0}]', github.event.pull_request.number)) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     permissions:
@@ -202,9 +212,7 @@ jobs:
       - name: Take the pull request out of the merge queue
         env:
           GH_TOKEN: ${{ github.token }}
-          PULL_REQUEST_NUMBER: >-
-            ${{ github.event.pull_request.number
-            || github.event.check_run.pull_requests[0].number }}
+          PULL_REQUEST_NUMBER: ${{ matrix.pull-request }}
           # Empty for a check run, whose event names the pull request by number alone.
           PULL_REQUEST_ID: ${{ github.event.pull_request.node_id }}
           QUEUE_ENTRY: >-

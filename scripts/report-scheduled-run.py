@@ -16,6 +16,8 @@ It runs as the last job of the scheduled workflow and reads that run's other job
 - When every job passed, an open issue gets a comment and is closed.
 - A job GitHub never found a runner for proves nothing either way, so a run with only such jobs
   changes no issue. It still fails, and its summary names them.
+- A run that isn't the workflow's newest on its branch changes no issue, so starting an old run
+  again can't close the issue of a newer failure or open one for a night that was fixed since.
 - A job named with --gate only reports the others, so it is left out, and so is the job this
   script runs in, which isn't finished yet.
 
@@ -160,13 +162,31 @@ def update_issue(call: Caller, repo: str, title: str, outcome: Outcome, run_url:
     return f"Every job passed, so issue #{number} is closed."
 
 
+def is_newest(call: Caller, repo: str, run_id: str) -> bool:
+    """Says whether the run is the newest of its workflow on its branch.
+
+    Raises:
+        ReportError: the runs couldn't be read, or the answer isn't of the expected form.
+    """
+    run = call("GET", f"/repos/{repo}/actions/runs/{run_id}", None)
+    try:
+        query = urllib.parse.urlencode({"branch": run["head_branch"], "per_page": 1})
+        newest = call("GET", f"/repos/{repo}/actions/workflows/{run['workflow_id']}/runs?{query}", None)
+        return bool(newest["workflow_runs"][0]["run_number"] <= run["run_number"])
+    except (KeyError, IndexError, TypeError) as error:
+        raise ReportError(f"the workflow's runs: {error!r}") from error
+
+
 def report(title: str, gates: frozenset[str]) -> int:
     """Reads this run and updates the issue; returns the exit status."""
     try:
         repo, run_id = os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_RUN_ID"]
         run_url = f"{os.environ['GITHUB_SERVER_URL']}/{repo}/actions/runs/{run_id}"
         jobs = read_pages(call_api, f"/repos/{repo}/actions/runs/{run_id}/jobs?filter=latest", "jobs")
-        done = update_issue(call_api, repo, title, read_outcome(jobs, gates), run_url)
+        if is_newest(call_api, repo, run_id):
+            done = update_issue(call_api, repo, title, read_outcome(jobs, gates), run_url)
+        else:
+            done = "No issue changed: a newer run of this workflow speaks for the branch."
     except (KeyError, ReportError) as error:
         print(f"::error::The scheduled run couldn't be reported: {error}", file=sys.stderr)
         return 1
@@ -207,6 +227,17 @@ def writes_for(jobs: list[Json], issues: list[Json]) -> list[str]:
     return writes
 
 
+def newest_with(own: int, newest: int) -> bool:
+    """Returns what is_newest says of a run when the workflow's newest has another number."""
+
+    def call(_method: str, path: str, _body: Json | None) -> Any:  # noqa: ANN401 - any JSON value
+        if path.endswith("/runs/7"):
+            return {"workflow_id": 3, "head_branch": "main", "run_number": own}
+        return {"workflow_runs": [{"run_number": newest}]}
+
+    return is_newest(call, "owner/name", "7")
+
+
 def self_check() -> int:
     """Runs the script's own cases; returns the exit status."""
     other_title = {"number": 5, "title": "Another"}
@@ -227,6 +258,10 @@ def self_check() -> int:
     failures = [name for name, jobs, issues, expected in cases if writes_for(jobs, issues) != expected]
     if "[Mac](https://x/1): failure" not in failure_text([FAILED], "https://x/run"):
         failures.append("the text names the failed job with its link")
+    if not newest_with(4, 4):
+        failures.append("the newest run speaks")
+    if newest_with(4, 5):
+        failures.append("an older run started again doesn't")
     for failure in failures:
         print(f"Self-check failed: {failure}", file=sys.stderr)
     if not failures:

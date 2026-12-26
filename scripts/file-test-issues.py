@@ -173,10 +173,13 @@ def table_head() -> list[str]:
 
 
 def second_in_a_week(body: str, date: str) -> bool:
-    """Says whether the table holds an earlier flake within 7 days of the date."""
+    """Says whether the table holds another flake within 7 days of the date, before or after it.
+
+    Runs are filed as they end, so an older run can come after a newer one.
+    """
     today = datetime.date.fromisoformat(date)
     days = [(today - datetime.date.fromisoformat(found)).days for found in ROW_DATE.findall(body)]
-    return any(0 <= count < QUARANTINE_DAYS for count in days)
+    return any(abs(count) < QUARANTINE_DAYS for count in days)
 
 
 def file_flakes(found: dict[str, str], run: Run, issues: Issues, tests: Path) -> None:
@@ -200,14 +203,16 @@ def file_flakes(found: dict[str, str], run: Run, issues: Issues, tests: Path) ->
         if f"({run.url})" in body:
             print(f"{title} already lists this run.")
             continue
-        issues.edit(issue["number"], {"body": with_row(body, row)})
-        print(f"Updated: {title}")
+        # Before the row: a row marks the run as filed, so a comment that failed after it would never
+        # be made. The other way round, a retry can only repeat the comment.
         if second_in_a_week(body, run.date):
             issues.comment(
                 issue["number"],
                 f"This test flaked again within {QUARANTINE_DAYS} days, so TESTING.md asks for its quarantine: "
                 "a pull request that adds it to `Example/quarantine.json`.",
             )
+        issues.edit(issue["number"], {"body": with_row(body, row)})
+        print(f"Updated: {title}")
 
 
 class StandIn:
@@ -217,6 +222,7 @@ class StandIn:
         """Starts with no issue."""
         self.issues: list[JSONObject] = []
         self.comments: list[str] = []
+        self.refuses_comments = False
 
     def open_issue(self, title: str, label: str) -> JSONObject | None:
         """The open issue with this exact title, or None."""
@@ -234,6 +240,8 @@ class StandIn:
 
     def comment(self, number: int, body: str) -> None:
         """Posts a comment on an issue."""
+        if self.refuses_comments:
+            raise RuntimeError("busy")
         self.comments.append(f"{number}: {body}")
 
 
@@ -271,6 +279,15 @@ def flaky_cases(work: Path) -> Iterator[tuple[bool, str]]:
     yield len(issues.comments) == 1, "a second flake on the 7th day asks for the quarantine"
     file_flakes(found, Run("https://example.com/3", "2027-01-06", "c" * 40), issues, tests)
     yield len(issues.comments) == 1, "a flake 7 days after the last one doesn't"
+    late = StandIn()
+    file_flakes(found, Run("https://example.com/2", "2026-12-25", "b" * 40), late, tests)
+    late.refuses_comments = True
+    with contextlib.suppress(RuntimeError):
+        file_flakes(found, first, late, tests)
+    late.refuses_comments = False
+    file_flakes(found, first, late, tests)
+    yield len(late.comments) == 1, "an older run filed later asks too, also after the comment failed once"
+    yield late.issues[0]["body"].count("example.com/1") == 1, "and is listed once"
     issues.edit(1, {"state": "closed"})
     file_flakes(found, Run("https://example.com/4", "2027-01-07", "d" * 40), issues, tests)
     yield len(issues.issues) == 2, "a closed issue isn't used again"
