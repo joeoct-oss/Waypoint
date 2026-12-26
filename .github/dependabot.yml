@@ -25,6 +25,11 @@ updates:
       - .github/workflows/mark-conflicts.yml
       - .github/workflows/pr-rules.yml
       - .github/workflows/pr-type-label.yml
+      - .github/workflows/publish-github-text.yml
+      - .github/workflows/review-gate.yml
+      - .github/workflows/review-turns.yml
+      - .github/workflows/reviewer-approvals.yml
+      - .github/workflows/text-commit-pushed.yml
     labels: ["dependencies"]
     groups:
       actions:
