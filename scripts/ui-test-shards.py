@@ -20,12 +20,19 @@ Prints one `-only-testing:WaypointExampleUITests/<Class>` argument per line for 
 split on a made-up set of classes and exits. It fails when a test sits outside the body of an
 XCTestCase class, such as in an extension, so no test is ever left out of every shard.
 
+`--pull-request <base>` prints the UI tests a pull request runs itself, before its review, from what
+differs between the base commit and HEAD: the tests it adds or edits, then the other tests of a file
+whose code outside its tests changed, such as a helper they share. They share one Mac with the
+build, on every push, so at most PULL_REQUEST_TESTS run, and the merge queue runs the others.
+
 Usage: scripts/ui-test-shards.py <total> <index from 1>
        scripts/ui-test-shards.py <total> --list
+       scripts/ui-test-shards.py --pull-request <base>
        scripts/ui-test-shards.py --self-check
 """
 
 import re
+import subprocess
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -33,6 +40,9 @@ from pathlib import Path
 UI_BUNDLE = "WaypointExampleUITests"
 ROOT = Path(__file__).resolve().parent.parent
 FOLDER = ROOT / "Example" / UI_BUNDLE
+# Keeps the tests near 10 minutes: the runner takes about 7 to start the simulator and the first
+# test, and each test takes a bit over a minute.
+PULL_REQUEST_TESTS = 3
 # Attributes such as `@MainActor` or `@objc` and access or `final` modifiers may come first.
 ATTRIBUTES = r"(?:@[A-Za-z_]\w*(?:\([^)\n]*\))?\s+)*"
 CLASS = re.compile(
@@ -142,6 +152,69 @@ def split(classes: dict[str, int], total: int) -> list[list[str]]:
     return shards
 
 
+def split_tests(source: str) -> tuple[dict[str, str], str]:
+    """Each test of the file's XCTestCase classes, as Class/test, with its text, and the rest."""
+    code = code_only(source)
+    tests: dict[str, str] = {}
+    rest: list[str] = []
+    position = 0
+    for match in CLASS.finditer(code):
+        opening, closing = class_body(code, match)
+        for test in test_methods(code, opening, closing):
+            if code.count("{", opening, test.start()) - code.count("}", opening, test.start()) != 1:
+                continue
+            _, end = class_body(code, test)
+            tests[f"{match.group(1)}/{test.group(1)}"] = source[test.start() : end + 1]
+            rest.append(source[position : test.start()])
+            position = end + 1
+    rest.append(source[position:])
+    return tests, "".join(rest)
+
+
+def changed_tests(before: str, after: str) -> tuple[list[str], list[str]]:
+    """The tests a file adds or edits, and its others when the code outside its tests changed."""
+    old_tests, old_rest = split_tests(before)
+    new_tests, new_rest = split_tests(after)
+    edited = [name for name, text in new_tests.items() if old_tests.get(name) != text]
+    others = [name for name in new_tests if name not in edited] if new_rest != old_rest else []
+    return edited, others
+
+
+def git(*arguments: str) -> str:
+    """What git prints for the arguments, run in the repository."""
+    return subprocess.run(["git", *arguments], cwd=ROOT, capture_output=True, text=True, check=True, timeout=60).stdout
+
+
+def print_pull_request_tests(base: str) -> int:
+    """Prints the xcodebuild arguments for the tests the pull request runs itself."""
+    edited: list[str] = []
+    others: list[str] = []
+    try:
+        old_paths = set(git("ls-tree", "-r", "-z", "--name-only", base).split("\0"))
+        # A renamed file counts as a new one.
+        for path in filter(None, git("diff", "--name-only", "--no-renames", "-z", base, "HEAD", "--").split("\0")):
+            file = ROOT / path
+            if FOLDER not in file.parents or file.suffix != ".swift" or not file.is_file():
+                continue
+            before = git("show", f"{base}:{path}") if path in old_paths else ""
+            in_file = changed_tests(before, file.read_text(encoding="utf-8"))
+            edited += in_file[0]
+            others += in_file[1]
+    except (subprocess.SubprocessError, OSError) as error:
+        print(f"error: what changed since {base} can't be read: {error}", file=sys.stderr)
+        return 1
+    chosen = [*edited, *others]
+    if left := chosen[PULL_REQUEST_TESTS:]:
+        print(
+            f"::notice::This run has time for {PULL_REQUEST_TESTS} UI tests, so these are left to the merge queue: "
+            f"{', '.join(left)}. The run-apple-checks label runs every UI test now.",
+            file=sys.stderr,
+        )
+    for name in chosen[:PULL_REQUEST_TESTS]:
+        print(f"-only-testing:{UI_BUNDLE}/{name}")
+    return 0
+
+
 def check(condition: bool, message: str) -> None:
     """Fails the self-check with the message when the condition is false.
 
@@ -149,6 +222,25 @@ def check(condition: bool, message: str) -> None:
     """
     if not condition:
         raise AssertionError(message)
+
+
+def self_check_pull_request() -> None:
+    """Checks which tests a pull request runs, on made-up sources."""
+    before = (
+        "final class Foo: XCTestCase {\n    private let wait = 1\n    func testOne() { tap() }\n"
+        "    func testTwo() {\n        tap()\n    }\n}\n"
+    )
+    check(changed_tests(before, before) == ([], []), "a file that didn't change runs no test")
+    check(changed_tests("", before) == (["Foo/testOne", "Foo/testTwo"], []), "every test of a new file")
+    check(
+        changed_tests(before, before.replace("func testOne() { tap() }", "func testOne() { swipe() }"))
+        == (["Foo/testOne"], []),
+        "an edited test alone",
+    )
+    check(
+        changed_tests(before, before.replace("wait = 1", "wait = 2")) == ([], ["Foo/testOne", "Foo/testTwo"]),
+        "every test when the code they share changed",
+    )
 
 
 def self_check() -> None:
@@ -207,6 +299,8 @@ def self_check() -> None:
     code = code_only(inline)
     found = {match.group(1): count_tests(code, match) for match in CLASS.finditer(code)}
     check(found == {"Hidden": 1, "Shown": 1}, f"reads a test on its class's line, not a static one: {found}")
+    self_check_pull_request()
+    print("ok: a pull request runs the UI tests it adds or edits")
     print("ok: UI test shards take every class once, balanced and the same every time")
 
 
@@ -242,16 +336,26 @@ def shards_or_error(total: int) -> tuple[dict[str, int], list[list[str]]] | str:
 
 
 def main(argv: list[str]) -> int:
-    """Prints the shard the arguments name, or every shard with --list.
+    """Prints the shard the arguments name, every shard with --list, or a pull request's own tests.
 
     Returns:
         The exit status: 0 on success, 1 when the split fails, 2 for wrong arguments.
     """
-    if argv == ["--self-check"]:
-        self_check()
-        return 0
+    match argv:
+        case ["--self-check"]:
+            self_check()
+            return 0
+        case ["--pull-request", base]:
+            return print_pull_request_tests(base)
+        case _:
+            return print_shards(argv)
+
+
+def print_shards(argv: list[str]) -> int:
+    """Prints one shard's arguments, or every shard with --list. Returns the exit status."""
     if len(argv) != 2 or not argv[0].isdigit() or int(argv[0]) < 1:
-        print(__doc__ or "usage: scripts/ui-test-shards.py <total> <index>|--list", file=sys.stderr)
+        usage = "usage: scripts/ui-test-shards.py <total> <index>|--list, or --pull-request <base>"
+        print(__doc__ or usage, file=sys.stderr)
         return 2
     total = int(argv[0])
     result = shards_or_error(total)

@@ -113,9 +113,11 @@ legs = ["linux", "package"]
 pattern = '\.github/workflows/apple\.yml|scripts/merge-queue-passes\.py'
 legs = ["package", "app", "docs"]
 
+# The UI tests' own scripts: the macOS build runs a pull request's own UI tests with them, and the
+# Apple stage every UI test.
 [[rules]]
-pattern = 'scripts/(judge-test-results\.sh|ui-test-shards\.py|flaky-tests\.py)'
-legs = ["app"]
+pattern = 'scripts/(judge-test-results\.sh|run-example-ui-tests\.sh|ui-test-shards\.py|flaky-tests\.py)'
+legs = ["macos-build", "app"]
 
 # The example app, Tuist and the Apple build scripts: built by the macOS build, tested by the
 # Apple stage's app part. Linux never builds the example app. .mise.toml pins Tuist.
@@ -284,8 +286,8 @@ paths = [".github/workflows/apple.yml", "scripts/merge-queue-passes.py"]
 legs = ["package", "app", "docs"]
 
 [[cases]]
-paths = ["scripts/judge-test-results.sh", "scripts/ui-test-shards.py", "scripts/flaky-tests.py"]
-legs = ["app"]
+paths = ["scripts/judge-test-results.sh", "scripts/run-example-ui-tests.sh", "scripts/ui-test-shards.py", "scripts/flaky-tests.py"]
+legs = ["macos-build", "app"]
 
 [[cases]]
 paths = ["Example/WaypointExample/App.swift"]

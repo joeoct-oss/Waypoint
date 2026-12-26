@@ -24,6 +24,10 @@
 #    - "Build every target on macOS", the pull request's only macOS job: the package's tests for
 #      the macOS host and for the iOS simulator (build-for-testing), and the example app with
 #      every module, the app and every test bundle, unit and UI (scripts/build-example-tests.sh).
+#      Then, on the same Mac, the UI tests the pull request itself adds or edits
+#      (scripts/ui-test-shards.py says which and how many), so a broken one is found before the
+#      review and not after it. Every UI test still runs in the merge queue. To turn these off, set
+#      UI_TESTS_ON_PULL_REQUESTS to "false" in the job.
 #    "Build all targets" is the gate: it passes when each build the change needs passed. Once it
 #    passed, "Start the Review gate" starts the Review gate (review-gate.yml).
 # 3. "SonarQube Cloud quality gate": scripts/sonar-scan.sh analyzes the code and waits for the gate.
@@ -403,7 +407,9 @@ jobs:
     needs: fast
     if: ${{ github.event_name == 'pull_request' && needs.fast.outputs.macos-build != 'false' }}
     runs-on: xcode-27
-    timeout-minutes: 45
+    # About 7 minutes of builds, then about 11 of UI tests at most, more when one fails or the
+    # test runner has to start again.
+    timeout-minutes: 30
     permissions:
       contents: read
       id-token: write # signs in to Tuist with GitHub's OIDC token
@@ -411,10 +417,15 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       WAYPOINT_TUIST_OFFLINE: "1"
       TUIST_DISABLE_ANALYTICS: "1"
+      # The one switch for the UI tests on pull requests.
+      UI_TESTS_ON_PULL_REQUESTS: "true"
     steps:
+      # The base commit too, which is the first parent of the merge commit a pull request is tested on:
+      # the UI tests to run depend on the files that differ from it.
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
 
       - name: Show the tools
@@ -426,7 +437,7 @@ jobs:
       - name: Build the tests on the macOS host, with warnings as errors
         run: swift build --build-tests --force-resolved-versions -Xswiftc -warnings-as-errors
 
-      # Build only: the tests run on a simulator in the merge queue.
+      # Build only: the package's tests run on a simulator in the merge queue.
       - name: Build the tests for the iOS simulator, with warnings as errors in Waypoint's own code
         run: |
           scripts/own-warnings-as-errors.sh scripts/package-xcodebuild.sh build-for-testing -quiet \
@@ -439,6 +450,37 @@ jobs:
 
       - name: Build the example app and its tests
         run: scripts/build-example-tests.sh "iPhone 17" "27.2"
+
+      # The simulator starts only now: started beside the builds, it slowed them from about 6 minutes
+      # to 26, since the runner has 3 cores (26 December 2026).
+      - name: Run the UI tests this pull request changes
+        if: ${{ env.UI_TESTS_ON_PULL_REQUESTS == 'true' }}
+        env:
+          # 18 minutes: slow tests are left to the merge queue rather than failing the build.
+          UI_TESTS_TIME_LIMIT: "1080"
+        run: scripts/run-example-ui-tests.sh "iPhone 17" "27.2" pull-request-ui --pull-request "HEAD^1"
+
+      # A test that failed once and then passed doesn't fail the job, and its verdict is kept as in the
+      # merge queue. No issue is opened from it (flaky-tests.yml), since this code isn't approved yet.
+      - name: Keep the flaky test verdict
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flaky-verdict-pull-request-ui
+          path: .build/results/pull-request-ui-flaky.json
+          retention-days: 7
+          if-no-files-found: ignore
+          overwrite: true
+
+      - name: Keep the result bundle of failed UI tests
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pull-request-ui-results
+          path: .build/results
+          retention-days: 7
+          if-no-files-found: ignore
 
   # The required gate. Skipped, not failed, when a newer push cancels the run, since that push's
   # run replaces it. In the merge queue and on a push to main it passes without a build: the pull

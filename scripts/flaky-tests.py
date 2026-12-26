@@ -36,11 +36,17 @@ Usage:
       scripts/flaky-tests.py --stress <test> --repeats <n> --step-status <n>
           --results-dir <folder> [--out <json>]
   scripts/flaky-tests.py --summary <results folder>
+  xcrun xcresulttool get test-results tests --path <bundle> |
+      scripts/flaky-tests.py --any-test-ran
 
 A stress run (`--stress`) judges one quarantined test that ran `--repeats` times in a row with
 no retry: it passed the stress run when it passed every one of those tries and didn't fail in
 the run's earlier steps, whose verdicts are in `--results-dir`. It prints `Stress passed: <test>`
 or `Stress failed: <test>` with why, and always exits 0: a stress run gates nothing.
+
+`--any-test-ran` exits 0 when a test passed or failed, and 1 when results that can be read hold
+none, so the test runner never got as far as a test. Results that can't be read exit 0 too: nothing
+shows that the runner stalled.
 """
 
 import argparse
@@ -57,6 +63,8 @@ JSONObject = dict[str, Any]
 
 MAX_QUARANTINED = 3
 QUARANTINE_DAYS = 7
+# The suite Xcode puts a runner that crashed or never started in, as if it were a test.
+RUNNER_FAILURES = "System Failures"
 UI_BUNDLE = "WaypointExampleUITests"
 TEST_NAME = re.compile(r"^WaypointExampleUITests/[A-Za-z_][A-Za-z0-9_]*/[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -370,6 +378,17 @@ def list_quarantine(args: argparse.Namespace, today: datetime.date) -> int:
     return 0
 
 
+def any_test_ran() -> int:
+    """Whether the results on standard input hold a test that ran; returns the exit status."""
+    data, _ = read_results()
+    if data is None:
+        return 0
+    for name, _, tries, _ in test_cases(data.get("testNodes", [])):
+        if f"/{RUNNER_FAILURES}/" not in name and {"Passed", "Failed"} & set(tries):
+            return 0
+    return 1
+
+
 def stress_run(args: argparse.Namespace) -> int:
     """Judges a stress run and writes its record; returns the exit status, always 0."""
     data, _ = read_results()
@@ -424,11 +443,14 @@ def main() -> int:
     parser.add_argument("--stress")
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--results-dir", default=".")
+    parser.add_argument("--any-test-ran", action="store_true")
     args = parser.parse_args()
     today = datetime.date.fromisoformat(args.today) if args.today else datetime.datetime.now().astimezone().date()
     if args.summary:
         summary(args.summary)
         return 0
+    if args.any_test_ran:
+        return any_test_ran()
     if args.list_quarantine:
         return list_quarantine(args, today)
     if args.stress:

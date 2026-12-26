@@ -33,8 +33,9 @@
 #   the package tests on an iPhone simulator; then the package for an iOS device with warnings as
 #   errors, and the docs.
 # - UI tests, shard 1 to 3: a third of the UI test classes each (scripts/ui-test-shards.py), on one
-#   simulator. A failed test runs once more, and scripts/judge-test-results.sh decides with Example/quarantine.json: a pass on the retry is
-#   flaky and doesn't block, a test that failed both tries blocks unless it is quarantined.
+#   simulator (scripts/run-example-ui-tests.sh). A failed test runs once more, and
+#   scripts/judge-test-results.sh decides with Example/quarantine.json: a pass on the retry is flaky
+#   and doesn't block, a test that failed both tries blocks unless it is quarantined.
 # - Example app unit tests and Release reports, once the package's job ended: the unit tests, then
 #   the system link and missing destination UI tests again with the app built in Release, and a
 #   check that Tuist's selective testing hashes see every part.
@@ -186,31 +187,7 @@ jobs:
       - name: Run this shard's UI tests
         run: |
           scripts/ui-test-shards.py 3 --list
-          # Read first, so a failing selector stops the step instead of leaving the shard empty.
-          selection=$(scripts/ui-test-shards.py 3 "$SHARD")
-          only=()
-          while IFS= read -r argument; do
-            if [[ -n "$argument" ]]; then
-              only+=("$argument")
-            fi
-          done <<<"$selection"
-          if [[ ${#only[@]} -eq 0 ]]; then
-            echo "This shard has no UI test class."
-            exit 0
-          fi
-          udid=$(scripts/find-ci-simulator.sh "$SIMULATOR" "$SIMULATOR_OS")
-          xcrun simctl boot "$udid" || true
-          xcrun simctl bootstatus "$udid" -b
-          bundle=.build/results/ui-shard-$SHARD.xcresult
-          status=0
-          xcodebuild test-without-building -quiet \
-            -testProductsPath "$PRODUCTS" \
-            -destination "id=$udid" \
-            "${only[@]}" \
-            -parallel-testing-enabled NO \
-            -retry-tests-on-failure -test-iterations 2 \
-            -resultBundlePath "$bundle" || status=$?
-          scripts/judge-test-results.sh "$status" "$bundle"
+          scripts/run-example-ui-tests.sh "$SIMULATOR" "$SIMULATOR_OS" "ui-shard-$SHARD" 3 "$SHARD"
 
       # For the issue of a UI test that passed only on its retry (flaky-tests.yml). It only reports,
       # so an upload that fails shows as an error on the run and never fails tests that passed: a

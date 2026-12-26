@@ -76,6 +76,7 @@ if [ "$part" != swift ]; then
     echo "==> Checking the UI test shards"
     scripts/ui-test-shards.py --self-check
     scripts/ui-test-shards.py 3 --list
+    scripts/ui-test-shards.py --pull-request HEAD
 
     echo "==> Checking the text publisher"
     python3 -I scripts/publish-github-text.py --self-check

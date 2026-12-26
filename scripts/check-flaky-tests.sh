@@ -13,6 +13,7 @@
 # - a UI test that fails both tries blocks, unless it is quarantined and its entry hasn't expired;
 # - a unit test that needed a retry blocks;
 # - a step that failed with no failed test, or with a failure outside its tests, blocks;
+# - a run whose runner failed before any test ran is told apart from one with a failed test;
 # - a quarantined test passes a stress run only when it passed every repeat and the full run;
 # - a quarantine file with too many tests, a test without an issue, a bad or future date, or a
 #   test listed twice is refused.
@@ -224,6 +225,27 @@ if [[ $VERDICT -eq 1 ]] && grep -q "^Quarantine expired: $UI" "$WORK/verdict.log
     pass "a test quarantined 7 days ago blocks again"
 else
     fail "a test quarantined 7 days ago blocks again ($(cat "$WORK/verdict.log"))"
+fi
+
+# A runner that never started, as Xcode reports it, against a run in which a test failed.
+stalled='{"testNodes": [{"nodeType": "Test Plan", "children": [{"nodeType": "UI test bundle",
+    "name": "WaypointExampleUITests", "children": [{"nodeType": "Test Suite", "name": "System Failures",
+    "children": [{"nodeType": "Test Case", "name": "WaypointExampleUITests-Runner (1) encountered an error",
+    "result": "Failed"}]}]}]}]}'
+if scripts/flaky-tests.py --any-test-ran <<< "$stalled"; then
+    fail "a runner that failed before any test ran counts as no test run"
+else
+    pass "a runner that failed before any test ran counts as no test run"
+fi
+if bundle Failed,Failed Passed | scripts/flaky-tests.py --any-test-ran; then
+    pass "a run with a failed test counts as run"
+else
+    fail "a run with a failed test counts as run"
+fi
+if scripts/flaky-tests.py --any-test-ran <<< ""; then
+    pass "results that can't be read don't count as a runner that never started"
+else
+    fail "results that can't be read don't count as a runner that never started"
 fi
 
 # The quarantine file's shape.
