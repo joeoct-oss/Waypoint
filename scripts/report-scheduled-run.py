@@ -14,14 +14,15 @@ It runs as the last job of the scheduled workflow and reads that run's other job
   --title, or adds a comment to it when it is open already. The text names each such job with a
   link to it.
 - When every job passed, an open issue gets a comment and is closed.
-- A job GitHub never found a runner for proves nothing either way, so a run with only such jobs
-  changes no issue. It still fails, and its summary names them.
+- A job GitHub never found a runner for proves nothing either way, so a run whose other jobs passed
+  changes no issue. It still fails, and its summary names them. Neither does a run in which no job
+  ran, such as one whose jobs were all skipped.
 - A run changes no issue once a newer run of its workflow on its branch has ended and proved
   something, so starting an old run again can't close the issue of a newer failure or open one for
   a night that was fixed since. A newer run that is still going, or only lacked runners, doesn't
   silence it.
-- A job named with --gate only reports the others, so it is left out, and so is the job this
-  script runs in, which isn't finished yet.
+- A job named with --gate only reports the others, so it is left out. Name the job this script
+  runs in too: its pass says nothing about the run.
 
 Only an issue the workflow's own token opened counts, so nobody else's issue with the same title
 is commented on or closed.
@@ -59,10 +60,16 @@ class ReportError(Exception):
 
 @dataclass(frozen=True)
 class Outcome:
-    """What the finished jobs say: the ones that failed, and the ones that never got a runner."""
+    """What the finished jobs say: which failed, which never got a runner, and if any passed."""
 
     failed: list[Json]
     without_runner: list[Json]
+    any_passed: bool
+
+    @property
+    def proves_something(self) -> bool:
+        """Says whether a job failed, or the jobs ran and every one passed."""
+        return bool(self.failed) or (self.any_passed and not self.without_runner)
 
 
 def call_api(method: str, path: str, body: Json | None) -> Any:  # noqa: ANN401 - any JSON value
@@ -113,15 +120,18 @@ def read_pages(call: Caller, path: str, key: str | None) -> list[Json]:
 def read_outcome(jobs: list[Json], gates: frozenset[str]) -> Outcome:
     """Returns what the run's finished jobs say."""
     failed, without_runner = [], []
+    any_passed = False
     for job in jobs:
         conclusion = job.get("conclusion")
-        if job.get("name") in gates or conclusion in (None, "success", "skipped", "neutral"):
+        if job.get("name") in gates or conclusion in (None, "skipped", "neutral"):
             continue
-        if conclusion == "cancelled" and not job.get("runner_id") and not job.get("steps"):
+        if conclusion == "success":
+            any_passed = True
+        elif conclusion == "cancelled" and not job.get("runner_id") and not job.get("steps"):
             without_runner.append(job)
         else:
             failed.append(job)
-    return Outcome(failed, without_runner)
+    return Outcome(failed, without_runner, any_passed)
 
 
 def failure_text(failed: list[Json], run_url: str) -> str:
@@ -145,9 +155,10 @@ def open_issue(call: Caller, repo: str, title: str) -> int | None:
 
 def update_issue(call: Caller, repo: str, title: str, outcome: Outcome, run_url: str) -> str:
     """Opens, comments on or closes the issue as the outcome asks; returns what was done."""
-    if not outcome.failed and outcome.without_runner:
+    if not outcome.proves_something:
         names = ", ".join(str(job.get("name")) for job in outcome.without_runner)
-        return f"No issue changed: GitHub had no runner for {names}, so this run proves nothing."
+        reason = f"GitHub had no runner for {names}" if names else "no job ran"
+        return f"No issue changed: {reason}, so this run proves nothing."
     number = open_issue(call, repo, title)
     comments = f"/repos/{repo}/issues/{number}/comments"
     if outcome.failed:
@@ -182,8 +193,7 @@ def is_superseded(call: Caller, repo: str, run_id: str, gates: frozenset[str]) -
         newer = [str(other["id"]) for other in ended["workflow_runs"] if other["run_number"] > run["run_number"]]
     except (KeyError, TypeError) as error:
         raise ReportError(f"the workflow's runs: {error!r}") from error
-    outcomes = (read_run(call, repo, other, gates) for other in newer)
-    return any(outcome.failed or not outcome.without_runner for outcome in outcomes)
+    return any(read_run(call, repo, other, gates).proves_something for other in newer)
 
 
 def report(title: str, gates: frozenset[str]) -> int:
@@ -214,8 +224,11 @@ FAILED = {"name": "Mac", "conclusion": "failure", "runner_id": 1, "steps": [{}],
 TIMED_OUT = {"name": "Mac", "conclusion": "timed_out", "runner_id": 1, "steps": [{}], "html_url": "https://x/1"}
 STOPPED = {"name": "Mac", "conclusion": "cancelled", "runner_id": 1, "steps": [{}], "html_url": "https://x/1"}
 NO_RUNNER = {"name": "Phone", "conclusion": "cancelled", "runner_id": 0, "steps": []}
+SKIPPED = {"name": "Mac", "conclusion": "skipped", "runner_id": 0, "steps": []}
 GATE = {"name": "Gate", "conclusion": "failure", "runner_id": 1, "steps": [{}]}
 REPORTING = {"name": "Report", "conclusion": None, "runner_id": 1, "steps": [{}]}
+REPORTED = REPORTING | {"conclusion": "success"}
+GATES = frozenset({"Gate", "Report"})
 
 OPENS = ["POST /repos/owner/name/issues"]
 COMMENTS = ["POST /repos/owner/name/issues/5/comments"]
@@ -232,7 +245,7 @@ def writes_for(jobs: list[Json], issues: list[Json]) -> list[str]:
         writes.append(f"{method} {path}")
         return {"number": 9}
 
-    update_issue(call, "owner/name", TITLE, read_outcome(jobs, frozenset({"Gate"})), "https://x")
+    update_issue(call, "owner/name", TITLE, read_outcome(jobs, GATES), "https://x")
     return writes
 
 
@@ -248,7 +261,7 @@ def superseded_by(ended: dict[int, list[Json]]) -> bool:
             raise ReportError(f"{path} also lists runs that are still going, or another branch's")
         return {"workflow_runs": [{"id": number, "run_number": number} for number in ended]}
 
-    return is_superseded(call, "owner/name", "4", frozenset({"Gate"}))
+    return is_superseded(call, "owner/name", "4", GATES)
 
 
 def self_check() -> int:
@@ -264,6 +277,7 @@ def self_check() -> int:
         ("a started job was stopped", [STOPPED, GATE], [], OPENS),
         ("only a runner was missing", [PASSED, NO_RUNNER, GATE], [], []),
         ("only a runner was missing, issue open", [NO_RUNNER, GATE], [OWN_ISSUE], []),
+        ("every job was skipped, issue open", [SKIPPED, REPORTING], [OWN_ISSUE], []),
         ("a failure beside a missing runner", [FAILED, NO_RUNNER, GATE], [], OPENS),
         ("another issue open", [FAILED], [other_title], OPENS),
         ("a pull request with the title", [FAILED], [pull_request], OPENS),
@@ -277,6 +291,8 @@ def self_check() -> int:
         ("an older run doesn't once a newer one passed", {4: [FAILED, GATE], 5: [PASSED]}, True),
         ("an older run doesn't once a newer one failed", {5: [FAILED, NO_RUNNER, GATE]}, True),
         ("a newer run that only lacked a runner changes nothing", {5: [PASSED, NO_RUNNER, GATE]}, False),
+        ("a newer run that skipped every job changes nothing", {5: [SKIPPED, REPORTED]}, False),
+        ("nor does one with no job", {5: []}, False),
         ("a run that proved something counts behind one that didn't", {6: [NO_RUNNER, GATE], 5: [PASSED]}, True),
     ]
     failures += [name for name, ended, expected in newer_runs if superseded_by(ended) != expected]
