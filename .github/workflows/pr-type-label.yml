@@ -10,7 +10,7 @@
 #   Auto-merge leaves forks alone; a maintainer labels one by hand.
 # - The job's own token adds and takes off the label. A label it sets starts no workflow, so
 #   Auto-merge doesn't run again for it.
-# It is not a required check: the required Branch name check already holds the branch to a type.
+# It is not a required check: the required Pull request rules check holds the branch to a type.
 name: Pull request type label
 
 on:
