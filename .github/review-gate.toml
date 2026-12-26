@@ -5,3 +5,6 @@
 # on Linux and on macOS (checks.yml), since Linux can't compile most of Waypoint's UI code. The
 # Review gate workflow reads this file from main, as it does the script.
 required_checks = ["Fast checks", "Build all targets"]
+# Finished drafts wait in line for CodeRabbit's next review, which scripts/review-turns.py gives out
+# (review-turns.yml), instead of all being marked ready at once.
+turns = true

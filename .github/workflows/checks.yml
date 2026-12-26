@@ -38,11 +38,11 @@
 #    2026-12-04). "Build all targets" and SonarQube pass without work: the pull request built and
 #    analyzed the change, and main's push analyzes the merged code. The Linux checks reuse the pull
 #    request head's pass when nothing they read differs, and run the tests on Swift 6.2, the
-#    lowest Swift, which runs only here. Beside them, the full Apple stage (apple.yml): the test
-#    products, the package tests and the 3 UI test shards, the example app's unit tests
-#    with the Release reports, and the Apple build checks (an iOS device build, the docs, and
-#    Tuist's selective testing hashes), with at most 4 macOS jobs at once. An Apple job that
-#    already passed in the queue on exactly the same files and the same main commit is skipped
+#    lowest Swift, which runs only here. Beside them, the full Apple stage (apple.yml): the
+#    package tests with the Apple build checks (an iOS device build and the docs),
+#    the 3 UI test shards, and the example app's unit tests with the Release reports and Tuist's
+#    selective testing hashes, with at most 4 macOS jobs at once. An Apple job that already
+#    passed in the queue on exactly the same files and the same main commit is skipped
 #    (scripts/merge-queue-passes.py), and a pull request whose run failed only because GitHub had
 #    no Mac for a job goes back into the queue by itself (auto-merge.yml). The coverage goes to
 #    Codecov as main's, since this commit becomes main.

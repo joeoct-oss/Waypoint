@@ -8,10 +8,11 @@
 #
 # Runs the WaypointCore checks that must pass on Linux: the import check, the concurrency guard
 # rail, the Mac test script's run lock check, the merge batch check, the flaky-test verdict and
-# quarantine check, the UI test shard checks, the text publisher, pull request rules, reviewer
-# approval, CI leg rules, merge queue passes, label rules, Swift style fixer and stored defaults
-# self-checks, the public text check, one build with warnings as errors that the compile-fixture
-# check and the unit tests reuse, and the unit tests again under the thread sanitizer.
+# quarantine check, the checks of how CI files flaky tests and reports the nightly run, the UI test
+# shard checks, the text publisher, pull request rules, reviewer approval, CI leg rules, merge
+# queue passes, conflict label, label rules, Swift style fixer and stored defaults self-checks,
+# the public text check, one build with warnings as errors that the compile-fixture check and the
+# unit tests reuse, and the unit tests again under the thread sanitizer.
 # The renderer targets compile empty on Linux, so this covers the core only.
 #
 # The script checks need no Swift, only bash, git, perl, python3 and procps, so CI runs them on
@@ -67,6 +68,11 @@ if [ "$part" != swift ]; then
     echo "==> Checking the flaky-test verdict and the quarantine"
     scripts/check-flaky-tests.sh
 
+    echo "==> Checking how CI files flaky tests"
+    python3 -I scripts/file-test-issues.py --self-check
+    echo "==> Checking how CI reports the nightly run"
+    python3 -I scripts/report-scheduled-run.py --self-check
+
     echo "==> Checking the UI test shards"
     scripts/ui-test-shards.py --self-check
     scripts/ui-test-shards.py 3 --list
@@ -85,6 +91,16 @@ if [ "$part" != swift ]; then
 
     echo "==> Checking which merge queue passes count"
     python3 -I scripts/merge-queue-passes.py --self-check
+
+    echo "==> Checking how conflicts are marked"
+    python3 -I scripts/mark-conflicts.py --self-check
+
+    echo "==> Checking how review turns are given out"
+    python3 -I scripts/review-turns.py --self-check
+
+    echo "==> Checking how changelog entries are joined, and this branch's entries"
+    python3 -I scripts/join-changelog.py --self-check
+    python3 -I scripts/join-changelog.py --check
 
     echo "==> Checking the label rules"
     python3 -I scripts/sync-labels.py --self-check

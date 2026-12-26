@@ -1,9 +1,33 @@
 # The labels only this repository needs, beside the organization's shared ones in
 # .github/labels.toml, and the shared groups it takes. scripts/sync-labels.py reads both, and the
 # Labels workflow applies them, so a label changes here, never by hand on GitHub.
-# - review-flow: `review-when-green` and `hold`, which the Review gate and Auto-merge read.
+# - review-flow: `review-when-green` and `hold`, which the Review gate and Auto-merge read,
+#   `review-next`, which the Review turns workflow reads and takes off, and `conflict`, which the
+#   Mark conflicts workflow sets.
 # - dependabot: `dependencies`, the one label .github/dependabot.yml asks for.
 groups = ["review-flow", "dependabot"]
+
+# Given up here for good: only issues use them, and Waypoint's issues live in the planning
+# repository, whose own list holds them.
+retired = [
+    "area:core",
+    "area:navigation",
+    "area:presentation",
+    "area:tabs",
+    "area:deeplink",
+    "area:uikit",
+    "area:docs",
+    "area:example",
+    "area:ci",
+    "area:tooling",
+    "priority:critical",
+    "priority:high",
+    "priority:medium",
+    "priority:low",
+    "test:unit",
+    "test:ui",
+    "test:none",
+]
 
 # What this repository's own checks read.
 
@@ -17,98 +41,3 @@ name = "flaky-test"
 color = "e99695"
 description = "A UI test that passed only on its retry, or is quarantined"
 was = ["flaky test"]
-
-# The families an issue carries in the planning repository. An issue keeps them; a pull request
-# takes only its type label. The planning repository's own list holds the same entries: change both
-# together.
-
-# Which part of Waypoint an issue touches: one or more.
-
-[[label]]
-name = "area:core"
-color = "5319e7"
-description = "WaypointCore: the UI-agnostic state engine"
-
-[[label]]
-name = "area:navigation"
-color = "6f42c1"
-description = "Stack navigation: push, pop, typed routes"
-
-[[label]]
-name = "area:presentation"
-color = "8a63d2"
-description = "Sheets, full-screen covers and modals"
-
-[[label]]
-name = "area:tabs"
-color = "a371f7"
-description = "Tab views and per-tab stacks"
-
-[[label]]
-name = "area:deeplink"
-color = "7057ff"
-description = "Deep links and state restoration"
-
-[[label]]
-name = "area:uikit"
-color = "b392f0"
-description = "WaypointUIKit: the UIKit renderer"
-
-[[label]]
-name = "area:docs"
-color = "d2a8ff"
-description = "Docs, DocC catalog and repository documents"
-
-[[label]]
-name = "area:example"
-color = "c297ff"
-description = "The example app (UIKit and SwiftUI branches)"
-
-[[label]]
-name = "area:ci"
-color = "3e1f79"
-description = "CI pipeline, GitHub Actions and board automation"
-
-[[label]]
-name = "area:tooling"
-color = "e0d4fc"
-description = "Developer tools, scripts and repository setup"
-
-# How much the checkpoint needs it: exactly one.
-
-[[label]]
-name = "priority:critical"
-color = "b60205"
-description = "Blocks the checkpoint; do first"
-
-[[label]]
-name = "priority:high"
-color = "d93f0b"
-description = "Needed for the checkpoint"
-
-[[label]]
-name = "priority:medium"
-color = "fbca04"
-description = "Should land in the checkpoint"
-
-[[label]]
-name = "priority:low"
-color = "0e8a16"
-description = "Nice to have; can move to a later checkpoint"
-
-# Which tests the issue needs: at least one.
-
-[[label]]
-name = "test:unit"
-color = "bfd4f2"
-description = "Needs unit tests, written before the code"
-
-[[label]]
-name = "test:ui"
-color = "1d76db"
-description = "Needs UI tests in the example app"
-
-[[label]]
-name = "test:none"
-color = "e4e669"
-description = "No tests needed (docs, setup or release work)"

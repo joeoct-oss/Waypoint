@@ -5,16 +5,17 @@
 #   waits for "Build all targets". A push to main doesn't call it: the queue tested that commit. A
 #   change the Linux checks don't read, or one whose Linux pass still holds (scripts/ci-legs.py,
 #   skip-tests input: an earlier commit of the pull request, or in the merge queue the pull
-#   request's head), skips the Swift 6.4 jobs, and the gate reports a pass.
+#   request's head), skips the Swift 6.4 job, and the gate reports a pass.
 # - "Linux build and tests" is the one required check: it passes only when every job below passed.
 # - Swift 6.4: one build with warnings as errors, which the compile fixtures and the tests reuse.
 #   Then, in steps that never fail the job, the tests run again with coverage on, and the lines of
 #   Sources/WaypointCore they ran are kept as the "coverage" artifact (coverage.lcov), which the
-#   checks workflow uploads to Codecov. A coverage problem never blocks a pull request.
-# - The thread sanitizer runs in its own job beside it, since it rebuilds everything.
+#   checks workflow uploads to Codecov. A coverage problem never blocks a pull request. Last, in
+#   the same job, every test again under the thread sanitizer, which rebuilds everything in a
+#   folder of its own. Checks that can share a machine share one (Yousef, 2026-12-25).
 # - Swift 6.2, the tools version in Package.swift: every test, warnings as errors. Only in the
 #   merge queue, when the Linux checks read a file the change touches (older-swift input), even
-#   when the Swift 6.4 jobs reuse the pull request's pass, and on a manual run: never on a pull
+#   when the Swift 6.4 job reuses the pull request's pass, and on a manual run: never on a pull
 #   request, since the queue runs it once on the code that merges.
 # - The script checks run in the checks workflow's fast checks, before this one. A run by hand of
 #   scripts/test-linux.sh runs the build, fixtures, tests and thread sanitizer with the Swift
@@ -33,7 +34,7 @@ on:
   workflow_call:
     inputs:
       skip-tests:
-        description: The change touches nothing the Linux checks read, or they passed on it already (scripts/ci-legs.py), so the Swift 6.4 jobs are skipped
+        description: The change touches nothing the Linux checks read, or they passed on it already (scripts/ci-legs.py), so the Swift 6.4 job is skipped
         type: boolean
         default: false
       older-swift:
@@ -46,14 +47,17 @@ permissions: {}
 
 jobs:
   tests:
-    name: Build and tests (Swift 6.4)
+    name: Build, tests and thread sanitizer (Swift 6.4)
     if: ${{ !inputs.skip-tests }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
       contents: read
+    # The thread sanitizer turns off address randomisation with `personality`, which Docker's
+    # default seccomp profile blocks, so the container runs without it.
     container:
       image: swift:6.4.3@sha256:e0f67c4120502628d4ced5058df25d334332e21501ae1a0797fd0c0a96486e79
+      options: --security-opt seccomp=unconfined
     env:
       SWIFT_FLAGS: -Xswiftc -warnings-as-errors
     steps:
@@ -102,34 +106,16 @@ jobs:
           path: coverage.lcov
           retention-days: 1
 
-  tsan:
-    name: Thread sanitizer (Swift 6.4)
-    if: ${{ !inputs.skip-tests }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    permissions:
-      contents: read
-    # The thread sanitizer turns off address randomisation with `personality`, which Docker's
-    # default seccomp profile blocks, so the container runs without it.
-    container:
-      image: swift:6.4.3@sha256:e0f67c4120502628d4ced5058df25d334332e21501ae1a0797fd0c0a96486e79
-      options: --security-opt seccomp=unconfined
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # Its own key: a sanitizer build shares nothing with the other jobs' builds.
-      - name: Restore the build cache
+      # A folder and a key of its own: a sanitizer build shares nothing with the build above.
+      - name: Restore the thread sanitizer's build cache
         if: github.event_name == 'pull_request'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .build
+          path: .build-tsan
           key: swift-6.4.3-tsan-${{ hashFiles('Package.swift', 'Package.resolved') }}
 
       - name: Test with the thread sanitizer
-        run: swift test --force-resolved-versions --sanitize=thread
+        run: swift test --force-resolved-versions --sanitize=thread --scratch-path .build-tsan
 
   lowest:
     name: Tests on Swift 6.2
@@ -153,26 +139,26 @@ jobs:
   # Skipped, not failed, when a newer push cancels the run, since that push's run replaces it.
   gate:
     name: Linux build and tests
-    needs: [tests, tsan, lowest]
+    needs: [tests, lowest]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions: {}
     steps:
-      # A change that needs no Linux checks skips the Swift 6.4 jobs on purpose, and a run that
+      # A change that needs no Linux checks skips the Swift 6.4 job on purpose, and a run that
       # doesn't ask for Swift 6.2 skips it, so a skipped job counts only where it should have run.
       - name: Check that every job passed
         env:
           SKIP_TESTS: ${{ inputs.skip-tests }}
           OLDER_SWIFT: ${{ github.event_name == 'workflow_dispatch' || inputs.older-swift }}
-          TEST_RESULTS: ${{ needs.tests.result }} ${{ needs.tsan.result }}
+          TESTS_RESULT: ${{ needs.tests.result }}
           LOWEST_RESULT: ${{ needs.lowest.result }}
         run: |
           RESULTS=""
           if [[ "$SKIP_TESTS" == "true" ]]; then
-            echo "The Swift 6.4 jobs aren't needed (scripts/ci-legs.py), so they were skipped."
+            echo "The Swift 6.4 job isn't needed (scripts/ci-legs.py), so it was skipped."
           else
-            RESULTS="$TEST_RESULTS"
+            RESULTS="$TESTS_RESULT"
           fi
           if [[ "$OLDER_SWIFT" == "true" ]]; then
             RESULTS="$RESULTS $LOWEST_RESULT"

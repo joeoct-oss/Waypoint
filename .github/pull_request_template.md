@@ -35,7 +35,7 @@ needed. -->
 
 ## Docs and CHANGELOG
 
-- [ ] `CHANGELOG.md` updated under **Unreleased** (a release PR moves those entries under its version), or no entry because ... (only when `CHANGELOG.md`, `Sources/` and `Package.swift` are all unchanged)
+- [ ] Changelog entry added as [changelog/README.md](https://github.com/joeoct-oss/Waypoint/blob/main/changelog/README.md) says, or no entry because ... (only when `changelog/`, `CHANGELOG.md`, `Sources/` and `Package.swift` are all unchanged)
 - [ ] Every doc that states what this changes is updated in this pull request, or none does
 - [ ] Every new public symbol has a doc comment
 

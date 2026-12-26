@@ -41,4 +41,5 @@ Waypoint's own rules:
 - Flag a breaking change to public API (removed, renamed, relabelled or retyped declaration,
   changed generic constraints, dropped `Sendable`, changed default argument, new protocol
   requirement without a default, new public enum case, changed isolation of a public async
-  function) that `CHANGELOG.md` does not record as breaking.
+  function) that neither an entry file in `changelog/` nor `CHANGELOG.md`
+  records as breaking.

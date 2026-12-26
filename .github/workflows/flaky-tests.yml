@@ -1,0 +1,67 @@
+# Opens or updates the issue of each UI test that failed and then passed on its retry in CI
+# (TESTING.md, "Flaky tests and quarantine"). Such a run is green, so nobody would see it.
+# scripts/file-test-issues.py is the one home for what gets filed; this file only starts it.
+# - It runs when a run with UI tests has finished, whatever its result: the Checks run of a merge
+#   group and the Nightly Apple checks. A run with no verdict files nothing. An Apple rehearsal
+#   isn't read, since it runs code nobody has approved yet, and what is filed here can lead to a
+#   quarantine.
+# - It runs on workflow_run, so this file, the script and the list of tests come from main, never
+#   from the pull request. A merge group's run made the verdicts, so the script trusts nothing in
+#   them, and nothing from them is run. A fork's run is passed over.
+# Hardening: a free GitHub-hosted Linux runner, actions pinned to a full commit SHA, the checkout
+# keeps no token, and the job's own token reads the run's artifacts and writes issues alone.
+name: Flaky tests
+
+on:
+  # zizmor: ignore[dangerous-triggers] nothing from the pull request is checked out or run
+  workflow_run:
+    workflows: [Checks, Nightly Apple checks]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  file:
+    name: File the flaky UI tests
+    if: >-
+      github.event.workflow_run.head_repository.full_name == github.repository
+      && (github.event.workflow_run.event == 'merge_group'
+      || github.event.workflow_run.name != 'Checks'
+      && github.event.workflow_run.conclusion != 'skipped')
+    # One at a time, so two runs never open two issues for one test. GitHub keeps one run waiting
+    # and drops an older one; runs with UI tests end many minutes apart, so that is rare, and a
+    # test that flakes again is filed then.
+    concurrency:
+      group: flaky-tests
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read # downloads the finished run's verdicts
+      contents: read
+      issues: write # opens, updates and comments on the flaky-test issues
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # No verdict to download isn't an error: a change may need no UI test.
+      - name: Fetch the run's flaky test verdicts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          pattern: flaky-verdict-*
+          path: ${{ runner.temp }}/verdicts
+
+      - name: File them
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          RUN_DATE: ${{ github.event.workflow_run.created_at }}
+          RUN_COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/verdicts"
+          python3 -I scripts/file-test-issues.py --flaky "$RUNNER_TEMP/verdicts"

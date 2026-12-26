@@ -29,18 +29,18 @@ merge_group_reuse = true
 # on the same files.
 # - package: the package tests and the iOS device build.
 [legs.package]
-check = "Apple platform checks / Package tests (Xcode 27.2)"
+check = "Apple platform checks / Package tests and Apple build checks (Xcode 27.2)"
 never_reused = true
 
-# - app: the test products, the UI test shards, the example app's unit tests, the Release
-#   reports and Tuist's test hashes.
+# - app: the UI test shards, the example app's unit tests, the Release reports and Tuist's test
+#   hashes.
 [legs.app]
 check = "Apple platform checks / Example app unit tests and Release reports (Xcode 27.2)"
 never_reused = true
 
 # - docs: the docs build.
 [legs.docs]
-check = "Apple platform checks / Apple build checks and Tuist test hashes (Xcode 27.2)"
+check = "Apple platform checks / Package tests and Apple build checks (Xcode 27.2)"
 never_reused = true
 
 # The DocC catalogs, the docs theme and the docs build: only the docs build reads them.
@@ -74,7 +74,7 @@ legs = []
 
 # Workflows no leg calls on a pull request: the fast checks and SonarQube run on every one.
 [[rules]]
-pattern = '\.github/workflows/(branch-name|pr-rules|board-automation|publish-github-text|text-commit-pushed|codeql|codeql-swift|cache|reviewer-approvals|review-gate|auto-merge|pr-type-label|labels|apple-rehearsal)\.yml'
+pattern = '\.github/workflows/(branch-name|pr-rules|board-automation|publish-github-text|text-commit-pushed|codeql|codeql-swift|cache|reviewer-approvals|review-gate|auto-merge|pr-type-label|labels|apple-rehearsal|nightly-apple|flaky-tests|mark-conflicts|review-turns)\.yml'
 legs = []
 
 # Scripts the fast checks, SonarQube, the text publisher or the Mac run, never a leg, and the
@@ -88,7 +88,7 @@ pattern = 'scripts/(auto-merge|review-gate|set-pr-type-label|codeql-gate|codeql-
 legs = []
 
 [[rules]]
-pattern = 'scripts/(check-pr-rules|check-reviewer-approvals|publish-github-text|slowest-tests|fix-swift-style|sync-labels|check-stored-defaults|mark-conflicts|review-turns|join-changelog)\.py'
+pattern = 'scripts/(check-pr-rules|check-reviewer-approvals|publish-github-text|slowest-tests|fix-swift-style|sync-labels|check-stored-defaults|mark-conflicts|review-turns|join-changelog|file-test-issues|report-scheduled-run)\.py'
 legs = []
 
 # The package's tests: both builds compile them, and the Linux checks and the Apple package tests
@@ -140,7 +140,7 @@ legs = ["macos-build", "package", "app"]
 # Paths and the legs that read them, which --self-check checks. "*" is every leg.
 
 [[cases]]
-paths = ["CHANGELOG.md", ".gitignore", "LICENSE", ".git-blame-ignore-revs"]
+paths = ["CHANGELOG.md", "changelog/README.md", "changelog/31-sheet-dismiss-crash.md", ".gitignore", "LICENSE", ".git-blame-ignore-revs"]
 legs = []
 
 [[cases]]
@@ -204,7 +204,11 @@ paths = ["scripts/check-coordinator-size.sh", "scripts/sonar-scan.sh", "scripts/
 legs = []
 
 [[cases]]
-paths = [".github/workflows/apple-rehearsal.yml", "scripts/check-stored-defaults.py"]
+paths = [".github/workflows/apple-rehearsal.yml", ".github/workflows/nightly-apple.yml", ".github/workflows/flaky-tests.yml", ".github/workflows/mark-conflicts.yml", ".github/workflows/review-turns.yml"]
+legs = []
+
+[[cases]]
+paths = ["scripts/check-stored-defaults.py", "scripts/file-test-issues.py", "scripts/report-scheduled-run.py"]
 legs = []
 
 [[cases]]
