@@ -7,6 +7,8 @@
 # A version update is offered only once the version is 7 days old, which lowers the risk of taking
 # a release that is pulled or found to be hijacked soon after it was published. Security updates
 # don't wait.
+# The workflows in `exclude-paths` get their one home in JoeOCT91/engineering-standards, whose own
+# Dependabot updates them there; its settings updates bring them here.
 # Each pull request gets the one shared `dependencies` label and no label for its ecosystem, so
 # Dependabot makes no label that .github/labels.toml doesn't list.
 version: 2
@@ -17,6 +19,12 @@ updates:
       interval: monthly
     cooldown:
       default-days: 7
+    exclude-paths:
+      - .github/workflows/auto-merge.yml
+      - .github/workflows/labels.yml
+      - .github/workflows/mark-conflicts.yml
+      - .github/workflows/pr-rules.yml
+      - .github/workflows/pr-type-label.yml
     labels: ["dependencies"]
     groups:
       actions:
