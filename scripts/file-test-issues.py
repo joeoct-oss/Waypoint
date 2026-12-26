@@ -16,6 +16,9 @@ it flaked in (TESTING.md, "Flaky tests and quarantine"):
 - A test with an open issue gets a new row in it. A run already in the table adds nothing, so
   reading the same run again changes nothing.
 - The second flake within 7 days also posts a comment that asks for the quarantine.
+- GitHub has no way to change an issue only if nobody else just did, so a row a person saves
+  between this script's read and its write a moment later is lost. The issue's edit history
+  keeps it.
 - A test the checkout doesn't hold is passed over. The checkout is main, so a pull request's new
   test is its author's to fix, not an issue here.
 - The verdicts may come from a pull request's run, so nothing in them is trusted: a test's name
