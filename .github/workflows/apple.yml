@@ -212,9 +212,13 @@ jobs:
             -resultBundlePath "$bundle" || status=$?
           scripts/judge-test-results.sh "$status" "$bundle"
 
-      # For the issue of a UI test that passed only on its retry (flaky-tests.yml).
+      # For the issue of a UI test that passed only on its retry (flaky-tests.yml). It only reports,
+      # so an upload that fails shows as an error on the run and never fails tests that passed: a
+      # Mac that couldn't reach GitHub's storage dropped a passing shard, and its pull request, from
+      # the merge queue (run 51955186368, 26 December 2026).
       - name: Keep the flaky test verdict
         if: ${{ !cancelled() }}
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: flaky-verdict-ui-${{ env.SHARD }}
@@ -326,9 +330,10 @@ jobs:
       - name: Check that Tuist's test hashes see every part
         run: scripts/check-selective-testing-hashes.sh
 
-      # For the issue of a UI test that passed only on its retry (flaky-tests.yml).
+      # As in the UI test shards: it only reports, so a failed upload never fails the job.
       - name: Keep the flaky test verdict
         if: ${{ !cancelled() }}
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: flaky-verdict-release-reports
