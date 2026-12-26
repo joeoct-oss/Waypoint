@@ -203,8 +203,8 @@ def file_flakes(found: dict[str, str], run: Run, issues: Issues, tests: Path) ->
         if f"({run.url})" in body:
             print(f"{title} already lists this run.")
             continue
-        # Before the row: a row marks the run as filed, so a comment that failed after it would never
-        # be made. The other way round, a retry can only repeat the comment.
+        # Before the row: a row marks the run as filed, so a comment that failed after it would
+        # never be made. The other way round, a retry can only repeat the comment.
         if second_in_a_week(body, run.date):
             issues.comment(
                 issue["number"],
