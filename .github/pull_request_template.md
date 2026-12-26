@@ -35,7 +35,7 @@ needed. -->
 
 ## Docs and CHANGELOG
 
-- [ ] Changelog entry added as `changelog/<issue>-<words>.md` or, in a release pull request, those files joined into `CHANGELOG.md` with `scripts/join-changelog.py`, or no entry because ... (only when `CHANGELOG.md`, `Sources/` and `Package.swift` are all unchanged)
+- [ ] Changelog entry added as [changelog/README.md](https://github.com/joeoct-oss/Waypoint/blob/main/changelog/README.md) says, or no entry because ... (only when `CHANGELOG.md`, `Sources/` and `Package.swift` are all unchanged)
 - [ ] Every doc that states what this changes is updated in this pull request, or none does
 - [ ] Every new public symbol has a doc comment
 

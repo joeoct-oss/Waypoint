@@ -181,8 +181,10 @@ jobs:
     # concurrency group: that group keeps only its newest waiting run, so this job could take the
     # place of the run that turns auto-merge on, or be cancelled itself.
     # A Bugbot run that passed can't end a pass, so only the others start it, which also leaves an
-    # entry alone when the month that let Bugbot stand in has ended. A check run belongs to its
-    # commit, so it gets one job for each pull request with that head.
+    # entry alone when the month that let Bugbot stand in has ended. It gets one job for each pull
+    # request the event names. GitHub names every open one from the check run's branch, also when
+    # the branch has a newer head by now, so a run on an earlier commit finds the pull request
+    # whose pass rests on that commit.
     if: >-
       github.event_name == 'pull_request_review'
       || github.event_name == 'check_run'

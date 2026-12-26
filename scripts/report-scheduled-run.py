@@ -16,8 +16,10 @@ It runs as the last job of the scheduled workflow and reads that run's other job
 - When every job passed, an open issue gets a comment and is closed.
 - A job GitHub never found a runner for proves nothing either way, so a run with only such jobs
   changes no issue. It still fails, and its summary names them.
-- A run that isn't the workflow's newest on its branch changes no issue, so starting an old run
-  again can't close the issue of a newer failure or open one for a night that was fixed since.
+- A run changes no issue once a newer run of its workflow on its branch has ended and proved
+  something, so starting an old run again can't close the issue of a newer failure or open one for
+  a night that was fixed since. A newer run that is still going, or only lacked runners, doesn't
+  silence it.
 - A job named with --gate only reports the others, so it is left out, and so is the job this
   script runs in, which isn't finished yet.
 
@@ -162,19 +164,26 @@ def update_issue(call: Caller, repo: str, title: str, outcome: Outcome, run_url:
     return f"Every job passed, so issue #{number} is closed."
 
 
-def is_newest(call: Caller, repo: str, run_id: str) -> bool:
-    """Says whether the run is the newest of its workflow on its branch.
+def read_run(call: Caller, repo: str, run_id: str, gates: frozenset[str]) -> Outcome:
+    """Returns what the jobs of the run's latest attempt say."""
+    return read_outcome(read_pages(call, f"/repos/{repo}/actions/runs/{run_id}/jobs?filter=latest", "jobs"), gates)
+
+
+def is_superseded(call: Caller, repo: str, run_id: str, gates: frozenset[str]) -> bool:
+    """Says whether a newer run of the workflow on the branch has ended and proved something.
 
     Raises:
         ReportError: the runs couldn't be read, or the answer isn't of the expected form.
     """
     run = call("GET", f"/repos/{repo}/actions/runs/{run_id}", None)
     try:
-        query = urllib.parse.urlencode({"branch": run["head_branch"], "per_page": 1})
-        newest = call("GET", f"/repos/{repo}/actions/workflows/{run['workflow_id']}/runs?{query}", None)
-        return bool(newest["workflow_runs"][0]["run_number"] <= run["run_number"])
-    except (KeyError, IndexError, TypeError) as error:
+        query = urllib.parse.urlencode({"branch": run["head_branch"], "status": "completed", "per_page": PAGE_SIZE})
+        ended = call("GET", f"/repos/{repo}/actions/workflows/{run['workflow_id']}/runs?{query}", None)
+        newer = [str(other["id"]) for other in ended["workflow_runs"] if other["run_number"] > run["run_number"]]
+    except (KeyError, TypeError) as error:
         raise ReportError(f"the workflow's runs: {error!r}") from error
+    outcomes = (read_run(call, repo, other, gates) for other in newer)
+    return any(outcome.failed or not outcome.without_runner for outcome in outcomes)
 
 
 def report(title: str, gates: frozenset[str]) -> int:
@@ -182,11 +191,11 @@ def report(title: str, gates: frozenset[str]) -> int:
     try:
         repo, run_id = os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_RUN_ID"]
         run_url = f"{os.environ['GITHUB_SERVER_URL']}/{repo}/actions/runs/{run_id}"
-        jobs = read_pages(call_api, f"/repos/{repo}/actions/runs/{run_id}/jobs?filter=latest", "jobs")
-        if is_newest(call_api, repo, run_id):
-            done = update_issue(call_api, repo, title, read_outcome(jobs, gates), run_url)
-        else:
+        outcome = read_run(call_api, repo, run_id, gates)
+        if is_superseded(call_api, repo, run_id, gates):
             done = "No issue changed: a newer run of this workflow speaks for the branch."
+        else:
+            done = update_issue(call_api, repo, title, outcome, run_url)
     except (KeyError, ReportError) as error:
         print(f"::error::The scheduled run couldn't be reported: {error}", file=sys.stderr)
         return 1
@@ -227,15 +236,19 @@ def writes_for(jobs: list[Json], issues: list[Json]) -> list[str]:
     return writes
 
 
-def newest_with(own: int, newest: int) -> bool:
-    """Returns what is_newest says of a run when the workflow's newest has another number."""
+def superseded_by(ended: dict[int, list[Json]]) -> bool:
+    """Returns what is_superseded says of run 4 when runs with these numbers and jobs ended."""
 
     def call(_method: str, path: str, _body: Json | None) -> Any:  # noqa: ANN401 - any JSON value
-        if path.endswith("/runs/7"):
-            return {"workflow_id": 3, "head_branch": "main", "run_number": own}
-        return {"workflow_runs": [{"run_number": newest}]}
+        if "/jobs?" in path:
+            return {"jobs": ended[int(path.split("/runs/")[1].split("/", maxsplit=1)[0])]}
+        if path.endswith("/runs/4"):
+            return {"workflow_id": 3, "head_branch": "main", "run_number": 4}
+        if "status=completed" not in path or "branch=main" not in path:
+            raise ReportError(f"{path} also lists runs that are still going, or another branch's")
+        return {"workflow_runs": [{"id": number, "run_number": number} for number in ended]}
 
-    return is_newest(call, "owner/name", "7")
+    return is_superseded(call, "owner/name", "4", frozenset({"Gate"}))
 
 
 def self_check() -> int:
@@ -258,10 +271,15 @@ def self_check() -> int:
     failures = [name for name, jobs, issues, expected in cases if writes_for(jobs, issues) != expected]
     if "[Mac](https://x/1): failure" not in failure_text([FAILED], "https://x/run"):
         failures.append("the text names the failed job with its link")
-    if not newest_with(4, 4):
-        failures.append("the newest run speaks")
-    if newest_with(4, 5):
-        failures.append("an older run started again doesn't")
+    newer_runs: list[tuple[str, dict[int, list[Json]], bool]] = [
+        ("the newest run speaks", {3: [PASSED], 4: [FAILED, GATE]}, False),
+        ("a run speaks while a newer one is still going", {}, False),
+        ("an older run doesn't once a newer one passed", {4: [FAILED, GATE], 5: [PASSED]}, True),
+        ("an older run doesn't once a newer one failed", {5: [FAILED, NO_RUNNER, GATE]}, True),
+        ("a newer run that only lacked a runner changes nothing", {5: [PASSED, NO_RUNNER, GATE]}, False),
+        ("a run that proved something counts behind one that didn't", {6: [NO_RUNNER, GATE], 5: [PASSED]}, True),
+    ]
+    failures += [name for name, ended, expected in newer_runs if superseded_by(ended) != expected]
     for failure in failures:
         print(f"Self-check failed: {failure}", file=sys.stderr)
     if not failures:

@@ -34,7 +34,7 @@ There are three places a test can run:
 | One import check (no app file or docs snippet imports both `Waypoint` and `WaypointCore`) | `scripts/check-single-import.sh` | ✅ | ✅ every tier |
 | Mac test script's run lock | `scripts/check-test-mac-lock.sh` | ✅ | |
 | The package's xcodebuild wrapper (moves Tuist's package project aside and back) | `scripts/check-package-xcodebuild.sh` | ✅ | |
-| Tuist's test hashes see every part of the package | `scripts/check-selective-testing-hashes.sh` | | ✅ `full` and `release`, and the merge queue's Package tests and Apple build checks job (`apple.yml`) |
+| Tuist's test hashes see every part of the package | `scripts/check-selective-testing-hashes.sh` | | ✅ `full` and `release`, and the merge queue's Example app unit tests and Release reports job (`apple.yml`) |
 | Merge batches and the slowest-test list | `scripts/check-merge-batch.sh` | ✅ | |
 | Flaky-test verdict and the quarantine's rules ([Flaky tests and quarantine](#flaky-tests-and-quarantine)) | `scripts/check-flaky-tests.sh` | ✅ | |
 | UI test shards: every UI test class lands in exactly one shard | `scripts/ui-test-shards.py`, with a self-check | ✅ | |
