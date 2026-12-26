@@ -57,7 +57,8 @@
 #   skipped leg still reports its gate as a pass, so it can merge.
 # - CodeRabbit and Gitar review beside this workflow as apps; the required "Reviewer approvals"
 #   check (reviewer-approvals.yml) decides in the merge queue that both approved the head. The
-#   branch name check and the board automation stay in workflows of their own.
+#   pull request rules, the branch name among them, and the board automation stay in workflows of
+#   their own.
 # - Drafts run every check too (Yousef, 2026-12-04): the Review gate (review-gate.yml) keeps a pull
 #   request a draft until its fast checks and "Build all targets" pass on its head, so the review
 #   bots never spend a review on a head that doesn't lint or build: CodeRabbit and Gitar both skip

@@ -35,7 +35,6 @@ on:
       # The workflows whose failed check holds a pull request back, but Checks, after which
       # the Review gate runs.
       - Apple rehearsal
-      - Branch name
       - CodeQL
       - CodeQL Swift
       - Labels
