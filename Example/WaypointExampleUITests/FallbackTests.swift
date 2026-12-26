@@ -33,6 +33,8 @@ final class FallbackTests: XCTestCase {
     // Orders twice shows the duplicate push rule and its toggle. Going back to a screen that isn't
     // in the stack pops to the root. The event log shows both recoveries.
     func testSettingsTriesWhatTheRulesCover() {
+        // Trial only.
+        XCTFail("Trial: this test always fails")
         let app = openSettings()
         let count = app.descendants(matching: .any)[Identifiers.failureCount]
         XCTAssertTrue(app.reveal(count))
@@ -119,3 +121,4 @@ final class FallbackTests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: Identifiers.eventLogEntry(Self.recovered))
     }
 }
+// A trial line, never merged.

@@ -35,6 +35,7 @@ final class LabTests: XCTestCase {
     // opens its placeholder from a tap. That every unbuilt entry has a placeholder and only the
     // runnable ones have a demo is `FlowEntryCatalogTests`.
     func testBranchesOpenTheirPlaceholders() throws {
+        // Trial: an edited test.
         let entry = FlowEntry(
             branch: .uiKit,
             flow: .sheet,
@@ -63,6 +64,7 @@ final class LabTests: XCTestCase {
     }
 
     func testEventLogListsOutcomes() {
+        // Trial: an edited test.
         let app = ExampleApp.launch(
             signedIn: true,
             missingDestination: true
