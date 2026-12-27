@@ -2,9 +2,9 @@
 # run-apple-checks label on it: a rehearsal of what the merge queue will test, for a risky UI
 # change.
 # - One run for each time the label is added, on the pull request's head merged with main, and
-#   never one for a later push. The stage takes 9 macOS jobs and the organization has 5 at a time
-#   for every repository, so a label that ran it on each push kept all of them busy for hours
-#   (24 December 2026). Take the label off and add it again for another run.
+#   never one for a later push. The stage takes 4 of the 5 macOS jobs the organization
+#   has at a time for every repository, and a label that ran it on each push kept all of them busy
+#   for hours (24 December 2026). Take the label off and add it again for another run.
 # - Every part of the stage runs, whatever the change touches, and nothing waits for it: it is
 #   not a required check, and the merge queue still tests the commit that becomes main.
 # - It doesn't wait for the pull request's own checks. Add the label once they passed, so the

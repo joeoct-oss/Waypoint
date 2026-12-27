@@ -30,6 +30,11 @@
 // `tuist test` takes as a binary every target outside the tests it runs, the example app's modules
 // included, whatever the profile says (on 2026-11-25 a one-line edit in
 // `Flows/Cart` on `main` built only `ExampleCart` from source).
+//
+// Without a sign-in, Tuist refuses to generate a project linked to its server. One CI job has none
+// on purpose and sets TUIST_WAYPOINT_SIGNED_OUT=1 (`.github/workflows/apple.yml`), and Tuist then
+// skips its server. Everywhere else a missing sign-in still stops the run, so a Mac never loses its
+// caches unseen.
 
 import ProjectDescription
 
@@ -38,12 +43,15 @@ let tuistProject = "joeoct91/waypoint"
 let binaryCacheProfile: CacheProfileType =
     Environment.waypointBinaryCache.getBoolean(default: false) ? .onlyExternal : .none
 
+let isSignedOut = Environment.waypointSignedOut.getBoolean(default: false)
+
 let tuist = Tuist(
     fullHandle: tuistProject,
     xcodeCache: .xcodeCache(storeSizeLimit: .gigabytes(10)),
     testInsights: .testInsights(coverage: .coverage(upload: true)),
     project: .tuist(
         generationOptions: .options(
+            optionalAuthentication: isSignedOut,
             enableCaching: true,
             coverage: .coverage(enabled: true, prefixMapping: true)
         ),

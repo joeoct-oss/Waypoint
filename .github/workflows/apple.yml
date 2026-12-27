@@ -15,38 +15,37 @@
 #   commit, is skipped (passed-jobs input, from scripts/merge-queue-passes.py). GitHub gives up on
 #   a job that gets no Mac within about 15 minutes, which fails the run, so without this a merge
 #   needed a Mac for every job in one run (25 December 2026).
-# - A job that got no Mac doesn't stop the ones after it, so each run proves as much as it can. A
-#   job that failed does.
+# - No job waits for another, so one that gets no Mac stops none of the others.
 # - The caller names its job "Apple platform checks", so the gate reports as
 #   "Apple platform checks / Apple builds and tests". A newer push cancels a pull request's run
 #   with the rest of its checks; a merge group's run is never cancelled.
-# - 5 macOS jobs, joined where that costs little time, because each one asks GitHub for a Mac of
-#   its own and may get none (Yousef, 25 December 2026). At most 4 at once, so one of the account's
-#   5 is always left for the other repository or a scan: the 3 UI test shards beside the package's
-#   job (4), then the example app's unit tests and Release reports after the package's job. The
-#   shards stay apart: on one Mac they take about an hour.
+# - 4 macOS jobs, joined where that costs little time, because each one asks GitHub for a Mac of
+#   its own and may get none (Yousef, 25 December 2026). One of the account's 5 is always left for
+#   the other repository or a scan. The shards stay apart: on one Mac they take about an hour.
 # - Each job that runs the example app's tests builds them itself (scripts/build-example-tests.sh),
 #   in about 3 minutes. One job used to build them for the others, and no UI test could start when
 #   that job got no Mac: it held up a merge three times in one evening (25 December 2026).
-# - Package tests and Apple build checks, each step when its part runs: the host tests and the
-#   compile fixtures with warnings as errors, the unified log tests under the thread sanitizer, and
-#   the package tests on an iPhone simulator; then the package for an iOS device with warnings as
-#   errors, and the docs.
+# - Package and example app tests, each step when its part runs. The package's part comes first, so
+#   its failure shows early: the host tests and the compile fixtures with warnings as errors, the
+#   unified log tests under the thread sanitizer, and the package tests on an iPhone simulator; then
+#   the package for an iOS device with warnings as errors, and the docs. The example app's part
+#   follows: the unit tests, then the system link and missing destination UI tests again with the
+#   app built in Release. The two parts had a Mac each, and the second waited up to 16 minutes for
+#   one after the first ended (26 December 2026).
 # - UI tests, shard 1 to 3: a third of the UI test classes each (scripts/ui-test-shards.py), on one
-#   simulator. A failed test runs once more, and scripts/judge-test-results.sh decides with Example/quarantine.json: a pass on the retry is
-#   flaky and doesn't block, a test that failed both tries blocks unless it is quarantined.
-# - Example app unit tests and Release reports, once the package's job ended: the unit tests, then
-#   the system link and missing destination UI tests again with the app built in Release, and a
-#   check that Tuist's selective testing hashes see every part.
+#   simulator. A failed test runs once more, and scripts/judge-test-results.sh decides with
+#   Example/quarantine.json: a pass on the retry is flaky and doesn't block, a test that failed both
+#   tries blocks unless it is quarantined. Shard 2 also checks that Tuist's selective testing hashes
+#   see every part, since the shards end before the other job does.
 # Hardening: standard GitHub-hosted runners only, never a larger runner (those are billed) and no
 # self-hosted Mac. Every action is pinned to a full commit SHA with the version in a comment, each
 # job reads the repo and nothing else, and no checkout keeps the token. The runner label and the
 # Xcode version are pinned and bumped by hand, so a changed image fails loudly. Tuist is the one
-# .mise.toml pins, checked against its checksum (scripts/install-tuist.sh). It signs in with
-# GitHub's identity token (`id-token: write`, only the jobs that run Tuist: the package's tests get
-# none, and "Build every target on macOS" builds the same app with one on every pull request), since
-# the project names its Tuist account, but takes no binary cache and no Xcode compilation cache, so
-# nothing a cache holds reaches a run.
+# .mise.toml pins, checked against its checksum (scripts/install-tuist.sh). In the shards it signs in
+# with GitHub's identity token (`id-token: write`), since the project names its Tuist account. The
+# package's tests get none, since a job's token is there from its first step, so the example app's
+# project is generated signed out there (TUIST_WAYPOINT_SIGNED_OUT, in Example/Tuist.swift). No job
+# takes a binary cache or an Xcode compilation cache, so nothing a cache holds reaches a run.
 name: Apple platform checks
 
 on:
@@ -85,18 +84,20 @@ env:
   PRODUCTS: .build/WaypointExample.xctestproducts
 
 jobs:
-  # Needs no other job, so it starts at once and runs beside the shards. Each step
-  # runs when its part does. The package tests come first, since they fail most often. Nothing here
-  # needs Tuist, so the job gets no identity token.
-  package:
-    name: Package tests and Apple build checks (Xcode 27.2)
+  # Each step runs when its part does. The package tests come first, since they fail most often, and
+  # the job gets no identity token (see the header).
+  tests:
+    name: Package and example app tests (Xcode 27.2)
     if: >-
-      ${{ (inputs.run-package || inputs.run-docs)
-      && !contains(inputs.passed-jobs, '"Package tests and Apple build checks (Xcode 27.2)"') }}
+      ${{ (inputs.run-package || inputs.run-docs || inputs.run-app)
+      && !contains(inputs.passed-jobs, '"Package and example app tests (Xcode 27.2)"') }}
     runs-on: xcode-27
+    # The same steps took 25 to 29 minutes in all when they ran on two Macs (26 December 2026).
     timeout-minutes: 45
     permissions:
       contents: read
+    env:
+      TUIST_WAYPOINT_SIGNED_OUT: "1"
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -149,11 +150,71 @@ jobs:
         if: ${{ inputs.run-docs }}
         run: scripts/build-docs.sh
 
+      - name: Install Tuist
+        if: ${{ inputs.run-app }}
+        run: scripts/install-tuist.sh "$RUNNER_TEMP/tuist"
+
+      - name: Build the app and its tests
+        if: ${{ inputs.run-app }}
+        run: scripts/build-example-tests.sh "$SIMULATOR" "$SIMULATOR_OS"
+
+      # Every test bundle but the UI tests: the app's own unit tests and each module's.
+      - name: Run the example app's unit tests
+        if: ${{ inputs.run-app }}
+        run: |
+          udid=$(scripts/find-ci-simulator.sh "$SIMULATOR" "$SIMULATOR_OS")
+          bundle=.build/results/example-unit.xcresult
+          status=0
+          xcodebuild test-without-building -quiet \
+            -testProductsPath "$PRODUCTS" \
+            -destination "id=$udid" \
+            -skip-testing:WaypointExampleUITests \
+            -parallel-testing-enabled NO \
+            -retry-tests-on-failure -test-iterations 2 \
+            -resultBundlePath "$bundle" || status=$?
+          scripts/judge-test-results.sh "$status" "$bundle"
+
+      # A system link and a route with no destination in its stack must be reported in release
+      # builds too, so their UI tests run again with the app and the tests built in Release.
+      - name: Build in Release and run the release report UI tests
+        if: ${{ inputs.run-app }}
+        run: |
+          udid=$(scripts/find-ci-simulator.sh "$SIMULATOR" "$SIMULATOR_OS")
+          bundle=.build/results/release-reports.xcresult
+          status=0
+          xcodebuild test -quiet \
+            -workspace Example/WaypointExample.xcworkspace \
+            -scheme WaypointExample \
+            -configuration Release \
+            -destination "id=$udid" \
+            -derivedDataPath .build/release-reports-derived-data \
+            -only-testing:WaypointExampleUITests/SystemLinkTests \
+            -only-testing:WaypointExampleUITests/MissingDestinationTests \
+            -parallel-testing-enabled NO \
+            -retry-tests-on-failure -test-iterations 2 \
+            -resultBundlePath "$bundle" \
+            -skipMacroValidation \
+            COMPILATION_CACHE_ENABLE_CACHING=NO \
+            WAYPOINT_TUIST_OFFLINE=1 WAYPOINT_TUIST_TEST_RUN=1 || status=$?
+          scripts/judge-test-results.sh "$status" "$bundle"
+
+      # As in the UI test shards: it only reports, so a failed upload never fails the job.
+      - name: Keep the flaky test verdict
+        if: ${{ !cancelled() && inputs.run-app }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flaky-verdict-release-reports
+          path: .build/results/release-reports-flaky.json
+          retention-days: 7
+          if-no-files-found: ignore
+          overwrite: true
+
       - name: Keep the result bundle of a failed run
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: package-results
+          name: package-and-example-app-results
           path: .build/results
           retention-days: 7
           if-no-files-found: ignore
@@ -212,6 +273,10 @@ jobs:
             -resultBundlePath "$bundle" || status=$?
           scripts/judge-test-results.sh "$status" "$bundle"
 
+      - name: Check that Tuist's test hashes see every part
+        if: ${{ env.SHARD == '2' }}
+        run: scripts/check-selective-testing-hashes.sh
+
       # For the issue of a UI test that passed only on its retry (flaky-tests.yml). It only reports,
       # so an upload that fails shows as an error on the run and never fails tests that passed: a
       # Mac that couldn't reach GitHub's storage dropped a passing shard, and its pull request, from
@@ -261,99 +326,10 @@ jobs:
       SHARD: 3
     steps: *shard-steps
 
-  # After the package's job, so the run holds at most 4 macOS jobs: that job or this one beside the
-  # 3 shards. A skipped package job counts as ended. The unit tests and the Release reports ran one
-  # after the other on two Macs before, so one Mac takes no longer.
-  example:
-    name: Example app unit tests and Release reports (Xcode 27.2)
-    needs: package
-    if: >-
-      ${{ !cancelled() && inputs.run-app
-      && needs.package.result != 'failure'
-      && !contains(inputs.passed-jobs, '"Example app unit tests and Release reports (Xcode 27.2)"') }}
-    runs-on: xcode-27
-    timeout-minutes: 45
-    permissions:
-      contents: read
-      id-token: write # signs in to Tuist with GitHub's OIDC token
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install Tuist
-        run: scripts/install-tuist.sh "$RUNNER_TEMP/tuist"
-
-      - name: Build the app and its tests
-        run: scripts/build-example-tests.sh "$SIMULATOR" "$SIMULATOR_OS"
-
-      # Every test bundle but the UI tests: the app's own unit tests and each module's.
-      - name: Run the example app's unit tests
-        run: |
-          udid=$(scripts/find-ci-simulator.sh "$SIMULATOR" "$SIMULATOR_OS")
-          bundle=.build/results/example-unit.xcresult
-          status=0
-          xcodebuild test-without-building -quiet \
-            -testProductsPath "$PRODUCTS" \
-            -destination "id=$udid" \
-            -skip-testing:WaypointExampleUITests \
-            -parallel-testing-enabled NO \
-            -retry-tests-on-failure -test-iterations 2 \
-            -resultBundlePath "$bundle" || status=$?
-          scripts/judge-test-results.sh "$status" "$bundle"
-
-      # A system link and a route with no destination in its stack must be reported in release
-      # builds too, so their UI tests run again with the app and the tests built in Release.
-      - name: Build in Release and run the release report UI tests
-        run: |
-          udid=$(scripts/find-ci-simulator.sh "$SIMULATOR" "$SIMULATOR_OS")
-          bundle=.build/results/release-reports.xcresult
-          status=0
-          xcodebuild test -quiet \
-            -workspace Example/WaypointExample.xcworkspace \
-            -scheme WaypointExample \
-            -configuration Release \
-            -destination "id=$udid" \
-            -derivedDataPath .build/release-reports-derived-data \
-            -only-testing:WaypointExampleUITests/SystemLinkTests \
-            -only-testing:WaypointExampleUITests/MissingDestinationTests \
-            -parallel-testing-enabled NO \
-            -retry-tests-on-failure -test-iterations 2 \
-            -resultBundlePath "$bundle" \
-            -skipMacroValidation \
-            COMPILATION_CACHE_ENABLE_CACHING=NO \
-            WAYPOINT_TUIST_OFFLINE=1 WAYPOINT_TUIST_TEST_RUN=1 || status=$?
-          scripts/judge-test-results.sh "$status" "$bundle"
-
-      # Here and not in the package's job, so that job's tests run without the identity token.
-      - name: Check that Tuist's test hashes see every part
-        run: scripts/check-selective-testing-hashes.sh
-
-      # As in the UI test shards: it only reports, so a failed upload never fails the job.
-      - name: Keep the flaky test verdict
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: flaky-verdict-release-reports
-          path: .build/results/release-reports-flaky.json
-          retention-days: 7
-          if-no-files-found: ignore
-          overwrite: true
-
-      - name: Keep the result bundle of a failed run
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: example-results
-          path: .build/results
-          retention-days: 7
-
   # Skipped, not failed, when a newer run cancels this one, since that run replaces it.
   gate:
     name: Apple builds and tests
-    needs: [package, ui-1, ui-2, ui-3, example]
+    needs: [tests, ui-1, ui-2, ui-3]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
@@ -364,23 +340,22 @@ jobs:
       # already passed on exactly these files. A job skipped for any other reason fails the gate.
       - name: Check that every job passed
         env:
-          RUN_PACKAGE: ${{ inputs.run-package || inputs.run-docs }}
+          RUN_TESTS: ${{ inputs.run-package || inputs.run-docs || inputs.run-app }}
           RUN_APP: ${{ inputs.run-app }}
           PASSED_JOBS: ${{ inputs.passed-jobs }}
-          PACKAGE_RESULTS: |
-            ${{ needs.package.result }} Package tests and Apple build checks (Xcode 27.2)
-          APP_RESULTS: |
+          TESTS_RESULTS: |
+            ${{ needs.tests.result }} Package and example app tests (Xcode 27.2)
+          SHARD_RESULTS: |
             ${{ needs.ui-1.result }} UI tests, shard 1 of 3 (Xcode 27.2)
             ${{ needs.ui-2.result }} UI tests, shard 2 of 3 (Xcode 27.2)
             ${{ needs.ui-3.result }} UI tests, shard 3 of 3 (Xcode 27.2)
-            ${{ needs.example.result }} Example app unit tests and Release reports (Xcode 27.2)
         run: |
           results=""
-          if [[ "$RUN_PACKAGE" == "true" ]]; then
-            results+="$PACKAGE_RESULTS"
+          if [[ "$RUN_TESTS" == "true" ]]; then
+            results+="$TESTS_RESULTS"
           fi
           if [[ "$RUN_APP" == "true" ]]; then
-            results+="$APP_RESULTS"
+            results+="$SHARD_RESULTS"
           fi
           if [[ -z "$results" ]]; then
             echo "No Apple part runs for this change here (scripts/ci-legs.py), so every job was skipped."
