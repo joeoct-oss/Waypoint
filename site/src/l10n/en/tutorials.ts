@@ -11,11 +11,11 @@ export const tutorials = {
   title: "Meet Waypoint",
   lead: "Build the navigation of a small shop app from an empty project: routes, a stack, a flow, and the tests that prove it.",
   description:
-    "The Waypoint tutorials build the navigation of a small shop app step by step: routes, a stack, a flow and its tests. They are planned; the guides and the examples are ready today.",
+    "The Waypoint tutorials build the navigation of a small shop app step by step: routes, a stack, a flow and its tests. They are planned; until then, read the guides and the draft example flows.",
   planned: "Planned",
   statusLabel: "Note",
   status:
-    "The tutorials are being written and arrive with a later release of the package. Until then, the guides cover the same ground and the examples show finished flows.",
+    "The tutorials are being written and arrive with a later release of the package. Until then, the guides cover the same ground and the examples show five flows as drafts.",
   start: "Read the routes guide",
   examples: "Browse the examples",
   chapter: (number: number) => `Chapter ${number}`,

@@ -9,6 +9,8 @@
 import type { Archive } from "../archive";
 import { DOCS_ROOT } from "../links";
 import type { RawPage, RawReference } from "../raw";
+import { Anchors } from "./anchors";
+import { headingAnchors } from "./headings";
 
 /**
  * One page being read from DocC's data. It stops the build, naming the page, when the data
@@ -17,6 +19,8 @@ import type { RawPage, RawReference } from "../raw";
  */
 export class PageContext {
   readonly raw: RawPage;
+  /** The ids of the page. Its headings have theirs from the start, and the rest take free ones. */
+  readonly anchors: Anchors;
   private codeCount = 0;
 
   /**
@@ -31,6 +35,7 @@ export class PageContext {
     const raw = archive.pages.get(path);
     if (!raw) throw new Error(`${path}: the archive has no such page`);
     this.raw = raw;
+    this.anchors = new Anchors(headingAnchors(raw));
   }
 
   /** Returns the error that stops the build, naming the page. */
@@ -52,6 +57,6 @@ export class PageContext {
   /** Returns the id of the page's next panel of code, which its copy button names. */
   nextCodeId(): string {
     this.codeCount += 1;
-    return `${this.codePrefix}-${this.codeCount}`;
+    return this.anchors.take(`${this.codePrefix}-${this.codeCount}`);
   }
 }

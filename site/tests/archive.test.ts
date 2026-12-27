@@ -9,6 +9,7 @@
 import { expect, test } from "vitest";
 
 import { filterList } from "@/docc/filter-list";
+import { resolveArticleSection } from "@/docc/resolve/article-section";
 import { resolvePage } from "@/docc/resolve/page";
 
 import { archiveOf, topic, type PageSketch } from "./support/archive";
@@ -186,6 +187,82 @@ test("Content of a kind the site doesn't know stops the build", () => {
   expect(() => resolvePage(twoModules(routes), `${core}/routes`)).toThrow(
     "unknown text of kind video",
   );
+});
+
+test("A table's cell that holds more than text stops the build", () => {
+  const cell = [{ type: "codeListing", code: ["let it = 1"] }];
+  const routes = guide({
+    primaryContentSections: [{ kind: "content", content: [{ type: "table", rows: [[cell]] }] }],
+  });
+
+  expect(() => resolvePage(twoModules(routes), `${core}/routes`)).toThrow(
+    "unknown content of kind codeListing in a table",
+  );
+});
+
+test("A section of a kind the site doesn't know stops an example too", () => {
+  const routes = guide({
+    primaryContentSections: [
+      {
+        kind: "futureSection",
+        content: [{ type: "heading", level: 3, text: "1. First", anchor: "1-First" }],
+      },
+    ],
+  });
+
+  expect(() => resolveArticleSection(twoModules(routes), `${core}/routes`, 1, "code")).toThrow(
+    "unknown section of kind futureSection",
+  );
+});
+
+test("A link keeps the words it was written with and the address it was given", () => {
+  const address = "https://example.test/guide.html?q=swift";
+  const link = (overridingTitle?: string) => ({
+    type: "reference",
+    identifier: address,
+    ...(overridingTitle ? { overridingTitle } : {}),
+  });
+  const routes = guide({
+    abstract: [link(), link("Second")],
+    seeAlsoSections: [{ title: "Elsewhere", identifiers: [address] }],
+    references: { [address]: { type: "link", title: "First", url: address } },
+  });
+
+  const page = resolvePage(twoModules(routes), `${core}/routes`);
+
+  expect(page.abstract).toEqual([
+    { type: "mention", title: "First", href: address, isCode: false },
+    { type: "mention", title: "Second", href: address, isCode: false },
+  ]);
+  expect(page.sections[0]?.groups[0]?.topics[0]?.href).toBe(address);
+});
+
+test("A panel of code, a heading and a list of pages never share an id", () => {
+  const reference = `doc://site${core}/stack`;
+  const listing = { type: "codeListing", syntax: "swift", code: ["let it = 1"] };
+  const routes = guide({
+    primaryContentSections: [
+      {
+        kind: "content",
+        content: [
+          listing,
+          { type: "heading", level: 2, text: "Code 1", anchor: "code-1" },
+          listing,
+        ],
+      },
+    ],
+    topicSections: [{ title: "Code 2", anchor: "code-2", identifiers: [reference] }],
+    references: { [reference]: topic(`${core}/stack`, "Stack") },
+  });
+
+  const { body, sections } = resolvePage(twoModules(routes), `${core}/routes`);
+  const ids = [
+    ...body.map((block) => ("id" in block ? block.id : "anchor" in block && block.anchor)),
+    ...sections.flatMap((section) => section.groups.map((group) => group.anchor)),
+  ];
+
+  expect(ids).toContain("code-1");
+  expect(new Set(ids).size).toBe(4);
 });
 
 test("A page DocC's index leaves out takes its place inside the page that lists it", () => {

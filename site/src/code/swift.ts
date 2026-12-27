@@ -32,8 +32,9 @@ const keywords = new Set([
 
 const pieces = new RegExp(
   [
-    /(?<comment>\/\/[^\n]*|\/\*[^]*?\*\/)/,
-    /(?<string>"""[^]*?"""|"(?:[^"\\\n]|\\.)*")/,
+    /(?<comment>\/\/[^\n]*|\/\*)/,
+    // A raw string ends at a quote with as many # after it as it starts with.
+    /(?<string>(?<hashes>#+)(?:"""[^]*?"""|"[^\n]*?")\k<hashes>|"""[^]*?"""|"(?:[^"\\\n]|\\.)*")/,
     /(?<keyword>[@#][A-Za-z_]\w*)/,
     /(?<number>\b\d[\d_]*(?:\.\d+)?\b)/,
     /(?<word>[A-Za-z_]\w*)/,
@@ -49,16 +50,30 @@ function wordColour(word: string): CodeColour | undefined {
   return /^[A-Z]/.test(word) ? "type" : undefined;
 }
 
+/** Returns where the block comment that starts at a place ends. Swift's can hold others. */
+function commentEnd(code: string, start: number): number {
+  let depth = 0;
+  for (const mark of code.slice(start).matchAll(/\/\*|\*\//g)) {
+    depth += mark[0] === "/*" ? 1 : -1;
+    if (depth === 0) return start + mark.index + mark[0].length;
+  }
+  return code.length;
+}
+
 /** Returns Swift code as pieces, each with the colour of its kind. */
 export function colourSwift(code: string): CodeToken[] {
   const tokens: CodeToken[] = [];
+  const reader = new RegExp(pieces);
   let position = 0;
-  for (const match of code.matchAll(pieces)) {
+  for (let match = reader.exec(code); match; match = reader.exec(code)) {
+    if (match[0] === "/*") reader.lastIndex = commentEnd(code, match.index);
+    const text = code.slice(match.index, reader.lastIndex);
     if (match.index > position) tokens.push({ text: code.slice(position, match.index) });
-    const [kind] = Object.entries(match.groups ?? {}).find(([, text]) => text !== undefined) ?? [];
-    const colour = kind === "word" ? wordColour(match[0]) : (kind as CodeColour);
-    tokens.push(colour ? { text: match[0], colour } : { text: match[0] });
-    position = match.index + match[0].length;
+    const [kind] =
+      Object.entries(match.groups ?? {}).find(([, found]) => found !== undefined) ?? [];
+    const colour = kind === "word" ? wordColour(text) : (kind as CodeColour);
+    tokens.push(colour ? { text, colour } : { text });
+    position = reader.lastIndex;
   }
   if (position < code.length) tokens.push({ text: code.slice(position) });
   return tokens;

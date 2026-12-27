@@ -46,7 +46,7 @@ function resolveSection(section: RawSection, context: PageContext): Block[] {
         name: each.name,
         content: resolveBlocks(each.content, context),
       }));
-      return [{ type: "parameters", anchor: "parameters", items }];
+      return [{ type: "parameters", anchor: context.anchors.take("parameters"), items }];
     }
     case "mentions": {
       const pages = (section.mentions ?? []).map((each) => resolveMention(each, context));

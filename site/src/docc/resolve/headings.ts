@@ -9,11 +9,12 @@
 import { L10n } from "@/l10n";
 
 import type { Block, Heading, TopicSection } from "../model";
+import type { RawBlock, RawPage } from "../raw";
 
 const PAGE_HEADING = 2;
 
 /** Returns every heading among some blocks, also those inside a note or a list. */
-export function headingsIn(blocks: Block[]): Extract<Block, { type: "heading" }>[] {
+function headingsIn(blocks: Block[]): Extract<Block, { type: "heading" }>[] {
   return blocks.flatMap((block) => {
     switch (block.type) {
       case "heading":
@@ -36,6 +37,26 @@ function mainHeadingsOf(block: Block): Heading[] {
   return headingsIn([block])
     .filter((heading) => heading.level === PAGE_HEADING)
     .map(({ text, anchor }) => ({ text, anchor }));
+}
+
+function anchorsIn(blocks: RawBlock[]): string[] {
+  return blocks.flatMap((block) => {
+    const inside = [
+      ...(block.content ?? []),
+      ...(block.items ?? []).flatMap((each) => each.content),
+    ];
+    return [...(block.anchor === undefined ? [] : [block.anchor]), ...anchorsIn(inside)];
+  });
+}
+
+/** Returns the ids DocC gave the headings of a page's text, which links from elsewhere name. */
+export function headingAnchors(raw: RawPage): string[] {
+  const sections = raw.primaryContentSections ?? [];
+  const parameters = sections.flatMap((each) => each.parameters ?? []);
+  return anchorsIn([
+    ...(raw.deprecationSummary ?? []),
+    ...[...sections, ...parameters].flatMap((each) => each.content ?? []),
+  ]);
 }
 
 /** Returns the page's main headings, in the order the page shows them. */

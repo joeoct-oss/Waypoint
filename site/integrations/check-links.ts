@@ -12,14 +12,14 @@ import { fileURLToPath } from "node:url";
 
 import type { AstroIntegration } from "astro";
 
-import { brokenLinks, decoded, type BrokenLink, type SiteMap } from "./links/broken";
+import { brokenLinks, type BrokenLink, type SiteMap } from "./links/broken";
 import { scanPage } from "./links/scan";
 
 const INDEX = "index.html";
 
-/** Returns the address the host serves a built file at, with nothing encoded. */
+/** Returns the address of a built file, with nothing encoded: a folder's, for its index. */
 function addressOf(file: string): string {
-  return "/" + decoded(file.endsWith(INDEX) ? file.slice(0, -INDEX.length) : file);
+  return "/" + (path.posix.basename(file) === INDEX ? file.slice(0, -INDEX.length) : file);
 }
 
 /** Returns every file of a folder, by its path inside it. */
@@ -43,7 +43,11 @@ async function checkSite(root: string, origin: string): Promise<[number, BrokenL
   const read = async (file: string) => scanPage(await readFile(`${root}/${file}`, "utf8"));
 
   const site: SiteMap = { anchors: new Map(), files: new Set(others.map(addressOf)), origin };
-  for (const file of pages) site.anchors.set(addressOf(file), (await read(file)).anchors);
+  for (const file of pages) {
+    const { anchors } = await read(file);
+    // A folder's index is found by its own name too.
+    for (const address of [addressOf(file), `/${file}`]) site.anchors.set(address, anchors);
+  }
 
   const broken: BrokenLink[] = [];
   for (const file of pages) {

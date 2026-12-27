@@ -25,6 +25,11 @@ export function pageHref(path: string): string {
   return anchor === undefined ? link : `${link}#${anchor}`;
 }
 
+/** Returns the link to what a reference names: a page of the site, or an address as it is. */
+export function referenceHref(type: string, url: string): string {
+  return type === "link" ? url : pageHref(url);
+}
+
 /** Returns DocC's address of a page from its link: no slash at its end, nothing encoded. */
 export function pagePath(href: string): string {
   return withoutEndSlashes(decodeURIComponent(href.split("#", 1)[0] ?? ""));
