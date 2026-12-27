@@ -1,0 +1,194 @@
+/*
+ *  theme.css
+ *  Waypoint website
+ *
+ *  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+ *  Copyright © 2026 Yousef Mohamed. MIT License.
+ *
+ *  The design tokens: the one home of every colour, font, size, radius, width and timing the
+ *  site uses. Tailwind turns each into its utilities (--color-surface gives bg-surface,
+ *  --text-lead gives text-lead), and a component names a token and never a raw value. The
+ *  values here are the night ones; day.css holds what day changes.
+ *
+ *  Space has no list of its own: it is Tailwind's scale, in steps of 4 px (p-4 is 16 px).
+ */
+
+@theme static {
+  /* Only the tokens below exist: Tailwind's own palettes, sizes and switches are cleared. */
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --leading-*: initial;
+  --tracking-*: initial;
+  --radius-*: initial;
+  --breakpoint-*: initial;
+  --container-*: initial;
+  --ease-*: initial;
+  --shadow-*: initial;
+  --animate-*: initial;
+
+  /* Colour. */
+  --color-page: #0b0f2a;
+  --color-surface: #121838;
+  --color-surface-2: #1a2147;
+  --color-line: #2b3363;
+  --color-hairline: #232a52;
+  --color-heading: #eef0ff;
+  --color-ink: #dde1fa;
+  --color-ink-muted: #a9aed6;
+  --color-ink-faint: #8a90ba;
+  --color-accent: #ff5baa;
+  --color-on-accent: #0b0f2a;
+  --color-link: #8d9bff;
+  --color-link-hover: #b4beff;
+  --color-comet: #ffb86b;
+  --color-aurora: #c3a6ff;
+  --color-code: #c9d0ff;
+  --color-selected: #c9d0ff;
+  --color-on-selected: #0b0f2a;
+  --color-transparent: transparent;
+  --color-current: currentcolor;
+
+  /* What is made from the colours above: glass, washes and glows. */
+  --color-bar-glass: rgb(11 15 42 / 86%);
+  --color-surface-glass: rgb(18 24 56 / 72%);
+  --color-footer-glass: rgb(11 15 42 / 60%);
+  --color-backdrop: rgb(11 15 42 / 60%);
+  --color-link-wash: rgb(141 155 255 / 13%);
+  --color-link-edge: rgb(141 155 255 / 42%);
+  --color-aurora-wash: rgb(195 166 255 / 14%);
+  --color-glow-accent: rgb(214 47 134 / 22%);
+  --color-glow-link: rgb(79 95 224 / 20%);
+  --color-accent-glow: rgb(255 91 170 / 35%);
+  --color-star: #eef0ff;
+  --color-meteor: rgb(238 240 255 / 95%);
+  --star-strength: 1;
+
+  /* The mark. */
+  --color-mark-orbit: #7c8cff;
+  --color-mark-planet: #c9d0ff;
+  --color-mark-stop: #ffffff;
+  --color-mark-star: #eef0ff;
+
+  /* Type. Each family's own variable comes from the fonts in astro.config.ts. */
+  --font-display: var(--font-unbounded), var(--font-inter), system-ui, sans-serif;
+  --font-body: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SF Mono", Menlo, monospace;
+
+  --text-display: clamp(2.125rem, 4.4vw, 3.5rem);
+  --text-display--line-height: 1.1;
+  --text-display--letter-spacing: -0.02em;
+  --text-display--font-weight: 700;
+  --text-display-2: clamp(1.75rem, 4.2vw, 2.5rem);
+  --text-display-2--line-height: 1.1;
+  --text-display-2--letter-spacing: -0.02em;
+  --text-title: clamp(1.625rem, 3.2vw, 2.375rem);
+  --text-title--line-height: 1.25;
+  --text-title--letter-spacing: -0.01em;
+  --text-headline: 1.5rem;
+  --text-headline--line-height: 1.25;
+  --text-card: 1.375rem;
+  --text-card--line-height: 1.25;
+  --text-subheading: 1.125rem;
+  --text-lead: clamp(1.125rem, 2vw, 1.3125rem);
+  --text-lead--line-height: 1.5;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.7;
+  --text-body-small: 1rem;
+  --text-ui: 0.9375rem;
+  --text-small: 0.90625rem;
+  --text-compact: 0.875rem;
+  --text-note: 0.8125rem;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.55;
+  --text-label--letter-spacing: 0.14em;
+  --text-tile: 0.625rem;
+  --text-inline-code: 0.88em;
+
+  --leading-display: 1.1;
+  --leading-heading: 1.25;
+  --leading-lead: 1.5;
+  --leading-small: 1.55;
+  --leading-body: 1.7;
+  --tracking-display: -0.02em;
+  --tracking-heading: -0.01em;
+  --tracking-label: 0.14em;
+  --tracking-normal: 0;
+
+  /* Shape. */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --blur-glass: 12px;
+  --shadow-glow: 0 0 1.5rem var(--color-accent-glow);
+
+  /* Layout. The switches: a phone's bar (sm), one column to two (md), the docs' rail (lg). */
+  --breakpoint-sm: 600px;
+  --breakpoint-md: 900px;
+  --breakpoint-lg: 1200px;
+  --container-content: 1120px;
+  --container-reading: 800px;
+  --container-lead: 640px;
+  --container-narrow: 720px;
+  --container-compact: 560px;
+  --spacing-gutter: 1.5rem;
+  --spacing-docs-gutter: clamp(1.25rem, 4vw, 3.5rem);
+  --spacing-section: clamp(4rem, 8vw, 6rem);
+  --spacing-bar: 4rem;
+  --spacing-crumbs: 3.25rem;
+  --spacing-navigator: 300px;
+  --spacing-rail: 200px;
+  --spacing-drawer: min(320px, 86vw);
+  --spacing-tap: 2.75rem;
+  --spacing-control: 3rem;
+  --spacing-row: 2.125rem;
+  --spacing-icon: 1.125rem;
+  --spacing-page-top: clamp(2.5rem, 6vw, 4.5rem);
+  --spacing-docs-top: clamp(1.75rem, 4vw, 3rem);
+  --spacing-panel: clamp(2rem, 6vw, 4rem);
+  --spacing-below-bar: calc(100vh - var(--spacing-bar));
+  --spacing-sticky: calc(var(--spacing-bar) + 1.5rem);
+  --spacing-hero: min(620px, 80vh);
+  /* Where a row of columns wraps: a column gets at least this much, or a row of its own. */
+  --spacing-column-narrow: 140px;
+  --spacing-column: 240px;
+  --spacing-card-min: 320px;
+  --spacing-column-wide: 420px;
+  /* A grid of cards: as many columns as fit. `kept` leaves the place of a missing card empty. */
+  --grid-template-columns-cards: repeat(auto-fit, minmax(min(100%, var(--spacing-card-min)), 1fr));
+  --grid-template-columns-cards-kept: repeat(
+    auto-fill,
+    minmax(min(100%, var(--spacing-card-min)), 1fr)
+  );
+  --spacing-hero-mark: clamp(220px, 34vw, 400px);
+  --layer-bar: 10;
+  --layer-drawer: 20;
+  --layer-menu: 30;
+
+  /* Motion. */
+  --speed-instant: 120ms;
+  --speed-quick: 200ms;
+  --speed-enter: 500ms;
+  --speed-story: 2.6s;
+  --speed-copied: 1.5s;
+  --speed-step: 80ms;
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* speed-quick sets how long a change takes, and layer-menu what lies over what. */
+@utility speed-* {
+  transition-duration: --value(--speed-*);
+}
+
+/* wait-2 starts a change two steps late, so the cards of a row come in one after the other. */
+@utility wait-* {
+  transition-delay: calc(var(--speed-step) * --value(integer));
+  animation-delay: calc(var(--speed-step) * --value(integer));
+}
+
+@utility layer-* {
+  z-index: --value(--layer-*);
+}

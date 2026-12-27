@@ -43,9 +43,10 @@ never_reused = true
 check = "Apple platform checks / Package and example app tests (Xcode 27.2)"
 never_reused = true
 
-# The DocC catalogs, the docs theme and the docs build: only the docs build reads them.
+# The DocC catalogs, the docs theme, the new website and the docs build: only the docs build
+# reads them.
 [[rules]]
-pattern = 'Sources/[^/]+/[^/]+\.docc/.*|docs-theme/.*|scripts/(build-docs\.sh|shorten-sidebar-titles\.py)'
+pattern = 'Sources/[^/]+/[^/]+\.docc/.*|(docs-theme|site)/.*|scripts/(build-docs\.sh|shorten-sidebar-titles\.py)'
 legs = ["docs"]
 
 # Read by no leg: Markdown outside a DocC catalog, licence, review tool and service config, and
@@ -268,7 +269,7 @@ paths = ["Sources/WaypointCore/WaypointCore.docc/Resources/step.swift"]
 legs = ["docs"]
 
 [[cases]]
-paths = ["docs-theme/waypoint.css", "scripts/build-docs.sh"]
+paths = ["docs-theme/waypoint.css", "site/src/styles/theme.css", "scripts/build-docs.sh"]
 legs = ["docs"]
 
 [[cases]]

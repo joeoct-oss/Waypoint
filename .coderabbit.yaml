@@ -29,7 +29,8 @@ reviews:
     profile: chill
     # Generated or build output, never written by hand: nothing in it to review. Tuist
     # generates the example app's projects, workspaces and Derived folder. The vendored docs
-    # site scripts are third-party code copied as released.
+    # site scripts and the website's fonts are third-party files copied as released, and npm
+    # writes the website's lock file.
     path_filters:
       - "!**/Package.resolved"
       - "!**/.build/**"
@@ -38,6 +39,8 @@ reviews:
       - "!**/*.xcodeproj/**"
       - "!**/*.xcworkspace/**"
       - "!docs-theme/vendor/**"
+      - "!site/src/assets/fonts/**"
+      - "!site/package-lock.json"
     # CodeRabbit approves a PR once no finding of major severity or worse is open and no
     # pre-merge check in error mode fails, and requests changes otherwise. Main's ruleset
     # requires one approving review, and the "Reviewer approvals" check wants both reviewers'
@@ -61,8 +64,8 @@ reviews:
       coordinator or flow orders, delivers or cancels navigation. Moderate risk: concurrency or
       isolation changes in Sources/; a change to a workflow, scripts/test-linux.sh,
       scripts/test-mac.sh, scripts/flaky-tests.py or Example/quarantine.json, which decide
-      whether tests block a merge. Low risk: changes only to Tests/, Example/, docs, docs-theme/
-      or CHANGELOG.md that keep public behaviour the same.
+      whether tests block a merge. Low risk: changes only to Tests/, Example/, docs, docs-theme/,
+      site/ or CHANGELOG.md that keep public behaviour the same.
     security_risk_instructions: >-
       Waypoint runs inside apps as a library: it holds navigation state in memory, makes no
       network calls and stores nothing on its own. Deep links and system links arrive from

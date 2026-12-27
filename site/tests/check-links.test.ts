@@ -1,0 +1,60 @@
+//
+//  check-links.test.ts
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import { expect, test } from "vitest";
+
+import { brokenLinks } from "../integrations/links/broken";
+import { scanPage } from "../integrations/links/scan";
+
+const origin = "https://example.test";
+
+/** Returns what the link check says about a site of the given pages. */
+function check(pages: Record<string, string>, files: string[] = []) {
+  const scanned = Object.entries(pages).map(([path, html]) => [path, scanPage(html)] as const);
+  const anchors = new Map(scanned.map(([path, page]) => [path, page.anchors]));
+  const site = { anchors, files: new Set(files), origin };
+  return scanned.flatMap(([path, page]) => brokenLinks(path, page.links, site));
+}
+
+test("A link to a page and an anchor the site has is fine", () => {
+  const broken = check(
+    {
+      "/": '<a class="x" href="/guide/#start">Guide</a><a href="#top">Top</a><p id="top"></p>',
+      "/guide/": '<h2 id="start">Start</h2><a href="../">Back</a><a href="/favicon.svg">Icon</a>',
+    },
+    ["/favicon.svg"],
+  );
+
+  expect(broken).toEqual([]);
+});
+
+test("A link to an address the site doesn't have is reported with its page", () => {
+  const broken = check({ "/": '<a href="/gone/">Gone</a>' });
+
+  expect(broken).toEqual([{ page: "/", link: "/gone/", reason: "no such page" }]);
+});
+
+test("A link to an anchor its page doesn't have is reported", () => {
+  const broken = check({ "/": '<a href="/guide/#end">End</a>', "/guide/": '<h2 id="start"></h2>' });
+
+  expect(broken).toEqual([{ page: "/", link: "/guide/#end", reason: "no such anchor" }]);
+});
+
+test("An encoded anchor finds the id it names", () => {
+  const broken = check({ "/": '<a href="#a%20b&amp;c">There</a><p id="a b&amp;c"></p>' });
+
+  expect(broken).toEqual([]);
+});
+
+test("A link that leaves the site is not checked", () => {
+  const broken = check({
+    "/": '<a href="https://elsewhere.test/x">Out</a><a href="mailto:a@b.test">Mail</a>',
+  });
+
+  expect(broken).toEqual([]);
+});
