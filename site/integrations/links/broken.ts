@@ -22,9 +22,14 @@ export interface SiteMap {
   origin: string;
 }
 
+/** Returns a page's own URL, from its address with nothing encoded. */
+function urlOf(page: string, origin: string): URL {
+  return new URL(page.split("/").map(encodeURIComponent).join("/"), origin);
+}
+
 /** Returns the address a link leads to inside the site, or nothing when it leaves the site. */
 function target(link: string, page: string, origin: string): URL | undefined {
-  const url = new URL(link, new URL(page, origin));
+  const url = new URL(link, urlOf(page, origin));
   return url.origin === origin && /^https?:$/.test(url.protocol) ? url : undefined;
 }
 

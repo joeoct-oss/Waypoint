@@ -50,7 +50,7 @@ legs = ["docs"]
 
 # The new website, which no build reads yet: the fast checks check it (scripts/check-site.sh).
 [[rules]]
-pattern = 'site/.*'
+pattern = 'site/.*|scripts/check-site\.sh'
 legs = []
 
 # Read by no leg: Markdown outside a DocC catalog, licence, review tool and service config, and
@@ -277,7 +277,7 @@ paths = ["docs-theme/waypoint.css", "scripts/build-docs.sh"]
 legs = ["docs"]
 
 [[cases]]
-paths = ["site/src/styles/theme.css", "site/package.json"]
+paths = ["site/src/styles/theme.css", "site/package.json", "scripts/check-site.sh"]
 legs = []
 
 [[cases]]

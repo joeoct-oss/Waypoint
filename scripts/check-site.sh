@@ -22,6 +22,12 @@ if ! command -v npm > /dev/null; then
     exit 1
 fi
 
+# npm would install from a shrinkwrap file instead, which CI's dependency review never reads.
+if [[ -e site/npm-shrinkwrap.json ]]; then
+    echo "error: remove site/npm-shrinkwrap.json; site/package-lock.json is the site's only lock file" >&2
+    exit 1
+fi
+
 # Exactly the packages of the lock file, with none of their install scripts (site/.npmrc), and
 # no usage report sent from the checks.
 export ASTRO_TELEMETRY_DISABLED=1

@@ -71,6 +71,12 @@ test("An encoded address finds the file it names", () => {
   expect(broken).toEqual([]);
 });
 
+test("A link beside a page whose address holds a question mark finds its page", () => {
+  const broken = check({ "/guide?one/": '<a href="child/">Child</a>', "/guide?one/child/": "" });
+
+  expect(broken).toEqual([]);
+});
+
 test("A link is read from its own attribute, not from one that ends the same", () => {
   const broken = check({ "/": '<a data-href="/" href="/gone/">Gone</a>' });
 
