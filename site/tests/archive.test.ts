@@ -89,6 +89,56 @@ test("The filter finds a symbol once, on its own page", () => {
   ]);
 });
 
+test("The filter finds a page once when the index lists it under two headings", () => {
+  const row = { type: "struct", title: "Stack", path: `${core}/stack` };
+  const archive = archiveOf({ [core]: module("Core"), [`${core}/stack`]: stack() }, [
+    { type: "module", title: "Core", path: core, children: [row, row] },
+  ]);
+
+  expect(filterList(archive).filter((page) => page.title === "Stack")).toHaveLength(1);
+});
+
+test("A page lists its headings in the order it shows them, each with an id of its own", () => {
+  const heading = (text: string, anchor: string) => ({ type: "heading", level: 2, text, anchor });
+  const reference = `doc://site${core}/stack`;
+  const routes = guide({
+    primaryContentSections: [
+      { kind: "parameters", parameters: [{ name: "route", content: [] }] },
+      {
+        kind: "content",
+        content: [heading("Parameters", "parameters"), heading("Topics", "topics")],
+      },
+    ],
+    topicSections: [{ title: "Topics", anchor: "topics", identifiers: [reference] }],
+    references: { [reference]: topic(`${core}/stack`, "Stack") },
+  });
+
+  const page = resolvePage(twoModules(routes), `${core}/routes`);
+  const ids = [
+    ...page.headings.map((each) => each.anchor),
+    ...page.sections.flatMap((section) => section.groups.map((group) => group.anchor)),
+  ];
+
+  expect(page.headings.map((each) => each.text)).toEqual([
+    "Parameters",
+    "Parameters",
+    "Topics",
+    "Topics",
+  ]);
+  expect(new Set(ids).size).toBe(ids.length);
+});
+
+test("A description keeps the spaces inside its emphasis", () => {
+  const routes = guide({
+    abstract: [
+      { type: "strong", inlineContent: [{ type: "codeVoice", code: "a " }] },
+      { type: "text", text: "b" },
+    ],
+  });
+
+  expect(resolvePage(twoModules(routes), `${core}/routes`).abstractText).toBe("a b");
+});
+
 test("A guide lists its main headings and links a mention to its page", () => {
   const stackReference = `doc://site${core}/stack`;
   const routes = guide({

@@ -10,6 +10,7 @@ import { signOf } from "../kinds";
 import { pageHref } from "../links";
 import type { Topic, TopicGroup, TopicSection, TopicSectionKind } from "../model";
 import type { RawPage, RawTopicSection } from "../raw";
+import type { Anchors } from "./anchors";
 import type { PageContext } from "./context";
 import { resolveInline } from "./inline";
 
@@ -41,34 +42,32 @@ function resolveTopic(identifier: string, context: PageContext): Topic {
 /**
  * Returns one of the page's lists of pages, each group under its heading.
  *
- * @param taken The ids the page's headings have so far. A group can share its name with a
+ * @param anchors The ids the page has given out so far. A group can share its name with a
  *   heading of the text, which has the id already, so the group's id then starts with its
  *   list's own.
  */
 function resolveGroups(
   sections: RawTopicSection[],
   anchor: string,
-  taken: Set<string>,
+  anchors: Anchors,
   context: PageContext,
 ): TopicGroup[] {
   return sections.map((section) => {
     const topics = section.identifiers.map((each) => resolveTopic(each, context));
     if (!section.title) return { topics };
     const plain = section.anchor ?? section.title.replace(/\W+/g, "-");
-    const own = taken.has(plain) ? `${anchor}-${plain}` : plain;
-    taken.add(own);
-    return { title: section.title, anchor: own, topics };
+    return { title: section.title, anchor: anchors.take(plain, `${anchor}-${plain}`), topics };
   });
 }
 
 /** Returns the page's lists of pages: topics, default implementations and the rest. */
-export function resolveTopicSections(context: PageContext, taken: Set<string>): TopicSection[] {
+export function resolveTopicSections(context: PageContext, anchors: Anchors): TopicSection[] {
   const found: TopicSection[] = [];
-  for (const [kind, key, anchor] of sectionKeys) {
+  for (const [kind, key, wanted] of sectionKeys) {
     const sections = (context.raw[key] ?? []) as RawTopicSection[];
     if (sections.length > 0) {
-      taken.add(anchor);
-      found.push({ kind, anchor, groups: resolveGroups(sections, anchor, taken, context) });
+      const anchor = anchors.take(wanted);
+      found.push({ kind, anchor, groups: resolveGroups(sections, anchor, anchors, context) });
     }
   }
   return found;

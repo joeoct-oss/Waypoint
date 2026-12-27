@@ -7,9 +7,11 @@
 //
 
 /** The comment lines a source file opens with, up to the blank line that ends them. */
-const fileHeader = /^(?:\/\/[^\n]*\n)+\n/;
+const openingComment = /^(?:\/\/[^\n]*\n)+\n/;
 
 /** A source file's code as a page shows it, without the header that names its author. */
 export function withoutFileHeader(source: string): string {
-  return source.replace(fileHeader, "");
+  return source.replace(openingComment, (comment) =>
+    comment.includes("Created by ") ? "" : comment,
+  );
 }

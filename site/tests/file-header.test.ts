@@ -11,13 +11,16 @@ import { expect, test } from "vitest";
 import { withoutFileHeader } from "@/code/file-header";
 
 test("A page shows a source file's code without its header", () => {
-  const source = "//\n//  route.swift\n//\n\n// Pushed and saved.\nstruct ProductRoute {}\n";
+  const source =
+    "//\n//  route.swift\n//\n//  Created by Someone.\n//\n\n// Pushed and saved.\nstruct ProductRoute {}\n";
 
   expect(withoutFileHeader(source)).toBe("// Pushed and saved.\nstruct ProductRoute {}\n");
 });
 
 test("A comment that belongs to the code stays", () => {
-  const source = "// Pushed and saved.\nstruct ProductRoute {}\n";
+  const attached = "// Pushed and saved.\nstruct ProductRoute {}\n";
+  const apart = "// Pushed and saved.\n\nstruct ProductRoute {}\n";
 
-  expect(withoutFileHeader(source)).toBe(source);
+  expect(withoutFileHeader(attached)).toBe(attached);
+  expect(withoutFileHeader(apart)).toBe(apart);
 });

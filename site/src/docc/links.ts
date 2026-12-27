@@ -9,7 +9,7 @@
 export const DOCS_ROOT = "/documentation";
 
 /** What a browser leaves as it is in the path of an address, besides letters and digits. */
-const unsafe = /[^A-Za-z0-9/:@!$&'()*+,;=\-._~]/g;
+const unsafe = /[^A-Za-z0-9/:@!$&'()*+,;=\-._~]/gu;
 
 /** Returns an address without the slashes at its end. */
 function withoutEndSlashes(address: string): string {

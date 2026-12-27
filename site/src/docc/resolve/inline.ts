@@ -42,8 +42,8 @@ export function resolveInline(items: RawInline[], context: PageContext): Inline[
   });
 }
 
-/** Returns a run of text without any markup, for a description. */
-export function plainText(items: Inline[]): string {
+/** Returns the words of a run of text, with every space it holds. */
+function wordsOf(items: Inline[]): string {
   const words = items.map((item) => {
     switch (item.type) {
       case "text":
@@ -53,10 +53,15 @@ export function plainText(items: Inline[]): string {
       case "mention":
         return item.title;
       default:
-        return plainText(item.content);
+        return wordsOf(item.content);
     }
   });
-  return words.join("").trim();
+  return words.join("");
+}
+
+/** Returns a run of text without any markup, for a description. */
+export function plainText(items: Inline[]): string {
+  return wordsOf(items).trim();
 }
 
 export { resolveMention };

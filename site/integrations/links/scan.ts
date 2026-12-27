@@ -13,17 +13,18 @@ export interface ScannedPage {
 }
 
 const ANCHOR = /\sid="([^"]+)"/g;
-const LINK = /<a\s[^>]*?href="([^"]*)"/g;
+const LINK = /<a\s[^>]*?(?<=\s)href="([^"]*)"/g;
+
+/** The characters the build writes as a code inside an attribute. */
+const CODES: Record<string, string> = { "&amp;": "&", "&#38;": "&", "&quot;": '"', "&#34;": '"' };
+const CODE = /&(?:amp|#38|quot|#34);/g;
 
 /**
  * Returns an attribute's value as text of its own. A match is a view into the page it was
  * found in, which would keep the whole page in memory for as long as the value is kept.
  */
 function valueOf(match: RegExpMatchArray): string {
-  const text = (match[1] ?? "")
-    .replaceAll("&amp;", "&")
-    .replaceAll("&#38;", "&")
-    .replaceAll("&quot;", '"');
+  const text = (match[1] ?? "").replace(CODE, (code) => CODES[code] ?? code);
   return Buffer.from(text).toString();
 }
 

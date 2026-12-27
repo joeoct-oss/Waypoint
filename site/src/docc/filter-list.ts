@@ -23,12 +23,14 @@ export interface FilterPage {
 
 /**
  * Returns the list the navigator's filter reads: every page's title, address and sign. A page
- * that only shows another module's symbol again stays out, so a name is found once.
+ * that only shows another module's symbol again stays out, and so does the second row of a page
+ * the index lists under two headings, so a name is found once.
  */
 export function filterList(archive: Archive): FilterPage[] {
   return archive.modules
     .flatMap(flat)
-    .filter((entry) => !archive.twins.has(entry.path))
+    .filter(({ path }) => !archive.twins.has(path))
+    .filter((entry) => archive.entries.get(entry.path) === entry)
     .map((entry) => ({
       title: entry.title,
       href: pageHref(entry.path),

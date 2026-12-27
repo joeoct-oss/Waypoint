@@ -51,6 +51,32 @@ test("An encoded anchor finds the id it names", () => {
   expect(broken).toEqual([]);
 });
 
+test("An anchor written with codes finds the id that holds the same codes", () => {
+  const broken = check({
+    "/": '<a href="#%25">Share</a><p id="%25"></p><a href="#a%26quot%3Bb">Code</a><p id="a&amp;quot;b"></p>',
+  });
+
+  expect(broken).toEqual([]);
+});
+
+test("A link to the top of a page needs no anchor", () => {
+  const broken = check({ "/": '<a href="#top">Top</a>' });
+
+  expect(broken).toEqual([]);
+});
+
+test("An encoded address finds the file it names", () => {
+  const broken = check({ "/": '<a href="/a%20guide.pdf">Guide</a>' }, ["/a guide.pdf"]);
+
+  expect(broken).toEqual([]);
+});
+
+test("A link is read from its own attribute, not from one that ends the same", () => {
+  const broken = check({ "/": '<a data-href="/" href="/gone/">Gone</a>' });
+
+  expect(broken).toEqual([{ page: "/", link: "/gone/", reason: "no such page" }]);
+});
+
 test("A link that leaves the site is not checked", () => {
   const broken = check({
     "/": '<a href="https://elsewhere.test/x">Out</a><a href="mailto:a@b.test">Mail</a>',

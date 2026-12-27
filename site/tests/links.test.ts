@@ -44,4 +44,5 @@ test("A link leads back to the page's own address", () => {
 test("A link to an id on the same page encodes what an address can't hold", () => {
   expect(anchorHref("See-also")).toBe("#See-also");
   expect(anchorHref("a b")).toBe("#a%20b");
+  expect(anchorHref("Guide-😀")).toBe("#Guide-%F0%9F%98%80");
 });

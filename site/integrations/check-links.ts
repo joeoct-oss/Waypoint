@@ -7,18 +7,28 @@
 //
 
 import { readdir, readFile } from "node:fs/promises";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { AstroIntegration } from "astro";
 
-import { brokenLinks, type BrokenLink, type SiteMap } from "./links/broken";
+import { brokenLinks, decoded, type BrokenLink, type SiteMap } from "./links/broken";
 import { scanPage } from "./links/scan";
 
 const INDEX = "index.html";
 
-/** Returns the address the host serves a built file at. */
+/** Returns the address the host serves a built file at, with nothing encoded. */
 function addressOf(file: string): string {
-  return "/" + (file.endsWith(INDEX) ? file.slice(0, -INDEX.length) : file);
+  return "/" + decoded(file.endsWith(INDEX) ? file.slice(0, -INDEX.length) : file);
+}
+
+/** Returns every file of a folder, by its path inside it. */
+async function filesIn(root: string): Promise<string[]> {
+  const found = await readdir(root, { recursive: true, withFileTypes: true });
+  return found
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.relative(root, path.join(entry.parentPath, entry.name)))
+    .map((file) => file.replaceAll("\\", "/"));
 }
 
 /**
@@ -27,9 +37,7 @@ function addressOf(file: string): string {
  * the full documentation is thousands of pages.
  */
 async function checkSite(root: string, origin: string): Promise<[number, BrokenLink[]]> {
-  const built = (await readdir(root, { recursive: true })).map((file) =>
-    file.replaceAll("\\", "/"),
-  );
+  const built = await filesIn(root);
   const pages = built.filter((file) => file.endsWith(".html"));
   const others = built.filter((file) => !file.endsWith(".html"));
   const read = async (file: string) => scanPage(await readFile(`${root}/${file}`, "utf8"));

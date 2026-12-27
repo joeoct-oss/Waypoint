@@ -43,11 +43,15 @@ never_reused = true
 check = "Apple platform checks / Package and example app tests (Xcode 27.2)"
 never_reused = true
 
-# The DocC catalogs, the docs theme, the new website and the docs build: only the docs build
-# reads them.
+# The DocC catalogs, the docs theme and the docs build: only the docs build reads them.
 [[rules]]
-pattern = 'Sources/[^/]+/[^/]+\.docc/.*|(docs-theme|site)/.*|scripts/(build-docs\.sh|shorten-sidebar-titles\.py)'
+pattern = 'Sources/[^/]+/[^/]+\.docc/.*|docs-theme/.*|scripts/(build-docs\.sh|shorten-sidebar-titles\.py)'
 legs = ["docs"]
+
+# The new website, which no build reads yet: the fast checks check it (scripts/check-site.sh).
+[[rules]]
+pattern = 'site/.*'
+legs = []
 
 # Read by no leg: Markdown outside a DocC catalog, licence, review tool and service config, and
 # the quarantine list, which only relaxes the Apple tests' verdict and whose rules the fast checks
@@ -269,8 +273,12 @@ paths = ["Sources/WaypointCore/WaypointCore.docc/Resources/step.swift"]
 legs = ["docs"]
 
 [[cases]]
-paths = ["docs-theme/waypoint.css", "site/src/styles/theme.css", "scripts/build-docs.sh"]
+paths = ["docs-theme/waypoint.css", "scripts/build-docs.sh"]
 legs = ["docs"]
+
+[[cases]]
+paths = ["site/src/styles/theme.css", "site/package.json"]
+legs = []
 
 [[cases]]
 paths = [".github/workflows/ci.yml", "scripts/core-coverage.sh"]

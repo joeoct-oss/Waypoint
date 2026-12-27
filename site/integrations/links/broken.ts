@@ -14,9 +14,9 @@ export interface BrokenLink {
 
 /** What the site has for a link to lead to. */
 export interface SiteMap {
-  /** Each page's anchors, by the page's address, such as `/examples/`. */
+  /** Each page's anchors, by the page's address with nothing encoded, such as `/examples/`. */
   anchors: Map<string, Set<string>>;
-  /** The address of every other built file, such as `/favicon.svg`. */
+  /** The address of every other built file, nothing encoded either, such as `/favicon.svg`. */
   files: Set<string>;
   /** The site's own origin. Links to anywhere else are not checked. */
   origin: string;
@@ -28,6 +28,21 @@ function target(link: string, page: string, origin: string): URL | undefined {
   return url.origin === origin && /^https?:$/.test(url.protocol) ? url : undefined;
 }
 
+/** Returns text of an address with its percent codes read; text that holds no valid code stays. */
+export function decoded(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
+/** Says whether a page has the place a fragment names, looked up the way a browser does. */
+function hasAnchor(anchors: Set<string>, fragment: string): boolean {
+  if (fragment === "" || anchors.has(fragment) || anchors.has(decoded(fragment))) return true;
+  return fragment.toLowerCase() === "top";
+}
+
 /**
  * Returns the links of one page that lead nowhere: to an address the site doesn't have, or to
  * an anchor its page doesn't have.
@@ -37,11 +52,11 @@ export function brokenLinks(page: string, links: Iterable<string>, site: SiteMap
   for (const link of links) {
     const url = target(link, page, site.origin);
     if (!url) continue;
-    const anchors = site.anchors.get(url.pathname);
-    const anchor = decodeURIComponent(url.hash.slice(1));
-    if (!anchors && !site.files.has(url.pathname)) {
+    const address = decoded(url.pathname);
+    const anchors = site.anchors.get(address);
+    if (!anchors && !site.files.has(address)) {
       broken.push({ page, link, reason: "no such page" });
-    } else if (anchors && anchor && !anchors.has(anchor)) {
+    } else if (anchors && !hasAnchor(anchors, url.hash.slice(1))) {
       broken.push({ page, link, reason: "no such anchor" });
     }
   }

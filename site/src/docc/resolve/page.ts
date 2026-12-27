@@ -12,42 +12,14 @@ import type { Archive } from "../archive";
 import { ancestors, moduleOf, type Entry } from "../entries";
 import { signOf } from "../kinds";
 import { DOCS_ROOT, pageHref } from "../links";
-import type { Block, Crumb, DocPage, Heading, TopicSection } from "../model";
+import type { Crumb, DocPage } from "../model";
+import { Anchors } from "./anchors";
 import { resolveBlocks } from "./blocks";
 import { PageContext } from "./context";
+import { headingsIn, mainHeadings } from "./headings";
 import { plainText, resolveInline } from "./inline";
 import { resolveBody } from "./sections";
 import { resolveTopicSections } from "./topics";
-
-const PAGE_HEADING = 2;
-
-/** Returns every heading among some blocks, also those inside a note or a list. */
-function headingsIn(blocks: Block[]): Extract<Block, { type: "heading" }>[] {
-  return blocks.flatMap((block) => {
-    switch (block.type) {
-      case "heading":
-        return [block];
-      case "aside":
-        return headingsIn(block.content);
-      case "list":
-        return block.items.flatMap(headingsIn);
-      default:
-        return [];
-    }
-  });
-}
-
-/** Returns the page's main headings, in the order the page shows them. */
-function mainHeadings(body: Block[], sections: TopicSection[]): Heading[] {
-  const own = headingsIn(body)
-    .filter((heading) => heading.level === PAGE_HEADING)
-    .map(({ text, anchor }) => ({ text, anchor }));
-  const parameters = body
-    .filter((block) => block.type === "parameters")
-    .map((block) => ({ text: L10n.docs.parameters, anchor: block.anchor }));
-  const lists = sections.map(({ kind, anchor }) => ({ text: L10n.docs[kind], anchor }));
-  return [...own, ...parameters, ...lists];
-}
 
 /** Returns the breadcrumb of a page; with no row, that of the documentation's first page. */
 export function trailOf(entry?: Entry): Crumb[] {
@@ -68,9 +40,12 @@ export function resolvePage(archive: Archive, path: string): DocPage {
   const isSymbol = metadata.role === "symbol";
   const moduleTitle = moduleOf(entry).title;
   const abstract = resolveInline(raw.abstract ?? [], context);
-  const body = resolveBody(context);
-  const taken = new Set(headingsIn(body).map((heading) => heading.anchor));
-  const sections = resolveTopicSections(context, taken);
+  const blocks = resolveBody(context);
+  const anchors = new Anchors(headingsIn(blocks).map((heading) => heading.anchor));
+  const body = blocks.map((block) =>
+    block.type === "parameters" ? { ...block, anchor: anchors.take(block.anchor) } : block,
+  );
+  const sections = resolveTopicSections(context, anchors);
   const platforms = metadata.platforms ?? [];
   const twin = archive.twins.get(path);
   return {
