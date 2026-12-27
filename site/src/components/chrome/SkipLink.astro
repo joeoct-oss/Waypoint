@@ -1,0 +1,20 @@
+---
+//
+//  SkipLink.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import { L10n } from "@/l10n";
+
+/** The first thing the Tab key reaches: a way past the bar to the page's content. */
+---
+
+<a
+  href="#content"
+  class="layer-menu bg-accent text-on-accent sr-only top-2 left-2 rounded-sm font-semibold focus:not-sr-only focus:absolute focus:px-4 focus:py-2"
+>
+  {L10n.topBar.skip}
+</a>

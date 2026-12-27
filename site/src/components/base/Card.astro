@@ -1,0 +1,35 @@
+---
+//
+//  Card.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import type { HTMLAttributes } from "astro/types";
+
+/** A panel of glass. With `href` the whole card is a link and lifts under the pointer. */
+type Props = (HTMLAttributes<"a"> | HTMLAttributes<"div">) & {
+  padding?: keyof typeof paddings;
+};
+
+const paddings = { regular: "p-6", roomy: "p-7" };
+const link = "group hover:border-link-edge hover:-translate-y-0.5";
+
+const { padding = "regular", class: className, ...rest } = Astro.props;
+const Tag = "href" in rest ? "a" : "div";
+---
+
+<Tag
+  class:list={[
+    "border-hairline bg-surface-glass text-ink flex flex-col gap-3 rounded-lg border",
+    "speed-quick ease-enter transition-[border-color,translate]",
+    paddings[padding],
+    Tag === "a" && link,
+    className,
+  ]}
+  {...rest}
+>
+  <slot />
+</Tag>

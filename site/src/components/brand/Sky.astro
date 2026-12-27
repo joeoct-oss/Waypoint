@@ -1,0 +1,135 @@
+---
+//
+//  Sky.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import stars from "@/assets/images/stars.svg?url";
+
+/**
+ * The sky behind a page's top: two glows, a field of stars, and now and then a meteor. The
+ * stars are one tile used as a mask over the star colour, so they follow the appearance. A
+ * reader who asked for less motion gets no meteors.
+ */
+const meteors = [
+  { left: "8%", top: "70px", tilt: "18deg", reach: "560px", every: 7, wait: "2.6s" },
+  { left: "46%", top: "150px", tilt: "24deg", reach: "620px", every: 11, wait: "6.5s" },
+  // A shower of four every 17 s.
+  { left: "14%", top: "40px", tilt: "22deg", reach: "640px", every: 17, wait: "9s" },
+  { left: "20%", top: "96px", tilt: "23deg", reach: "600px", every: 17, wait: "9.22s" },
+  { left: "28%", top: "20px", tilt: "21deg", reach: "680px", every: 17, wait: "9.5s" },
+  { left: "11%", top: "150px", tilt: "24deg", reach: "560px", every: 17, wait: "9.85s" },
+];
+---
+
+<div
+  class="sky pointer-events-none absolute inset-0 -z-1"
+  style={`--stars: url("${stars}")`}
+  aria-hidden="true"
+>
+  <div class="stars absolute inset-0"></div>
+  <div class="meteors absolute inset-x-0 top-0 overflow-hidden">
+    {meteors.map((meteor) => (
+      <span
+        class="absolute origin-right"
+        style={`left: ${meteor.left}; top: ${meteor.top}; rotate: ${meteor.tilt}`}
+      >
+        <i
+          style={`--reach: ${meteor.reach}; animation: meteor-${meteor.every} ${meteor.every}s cubic-bezier(0.4, 0, 1, 1) ${meteor.wait} infinite`}
+        />
+      </span>
+    ))}
+  </div>
+</div>
+
+<style>
+  .sky {
+    --height: 900px;
+
+    background-image:
+      radial-gradient(ellipse 50% 60% at 74% 38%, var(--color-glow-accent), transparent 70%),
+      radial-gradient(ellipse 60% 70% at 70% 45%, var(--color-glow-link), transparent 75%);
+    background-repeat: no-repeat;
+    background-size: 100% var(--height);
+  }
+
+  .stars {
+    background: var(--color-star);
+    opacity: var(--star-strength);
+    mask: var(--stars) 0 0 / 1400px repeat;
+  }
+
+  .meteors {
+    display: none;
+    height: var(--height);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .meteors {
+      display: block;
+    }
+
+    i {
+      display: block;
+      width: 160px;
+      height: 1.5px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, transparent, var(--color-meteor));
+      opacity: 0;
+      transform-origin: 100% 50%;
+    }
+
+    /* A meteor crosses in about a second, whatever its wait: the same fall, each a smaller
+       share of a longer loop. */
+    @keyframes meteor-7 {
+      0% {
+        transform: translateX(0) scaleX(0.3);
+        opacity: 0;
+      }
+      2.57%,
+      9.29% {
+        opacity: 1;
+      }
+      15.71%,
+      100% {
+        transform: translateX(var(--reach)) scaleX(1);
+        opacity: 0;
+      }
+    }
+
+    @keyframes meteor-11 {
+      0% {
+        transform: translateX(0) scaleX(0.3);
+        opacity: 0;
+      }
+      1.64%,
+      5.91% {
+        opacity: 1;
+      }
+      10%,
+      100% {
+        transform: translateX(var(--reach)) scaleX(1);
+        opacity: 0;
+      }
+    }
+
+    @keyframes meteor-17 {
+      0% {
+        transform: translateX(0) scaleX(0.3);
+        opacity: 0;
+      }
+      1.06%,
+      3.82% {
+        opacity: 1;
+      }
+      6.47%,
+      100% {
+        transform: translateX(var(--reach)) scaleX(1);
+        opacity: 0;
+      }
+    }
+  }
+</style>

@@ -1,0 +1,45 @@
+---
+//
+//  AppearanceChoice.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Icon from "@/components/base/Icon.astro";
+import Label from "@/components/base/Label.astro";
+import type { IconName } from "@/components/base/icons";
+import { L10n } from "@/l10n";
+
+/** The menu's three buttons: night, day, or what the system has. */
+const choices: { scheme: string; icon: IconName; label: string }[] = [
+  { scheme: "dark", icon: "moon", label: L10n.topBar.night },
+  { scheme: "light", icon: "sun", label: L10n.topBar.day },
+  { scheme: "auto", icon: "system", label: L10n.topBar.system },
+];
+---
+
+<div class="px-gutter unscripted:hidden flex flex-col gap-3 pt-7 md:hidden">
+  <Label id="appearance-label">{L10n.topBar.appearance}</Label>
+  <div
+    class="border-hairline bg-surface flex gap-1 rounded-md border p-1"
+    role="group"
+    aria-labelledby="appearance-label"
+  >
+    {choices.map(({ scheme, icon, label }) => (
+      <button
+        type="button"
+        class:list={[
+          "min-h-tap text-ink-muted text-compact flex flex-1 items-center justify-center gap-2 rounded-sm font-semibold",
+          "speed-quick aria-pressed:bg-selected aria-pressed:text-on-selected transition-colors",
+        ]}
+        data-appearance={scheme}
+        aria-pressed={scheme === "dark"}
+      >
+        <Icon name={icon} />
+        {label}
+      </button>
+    ))}
+  </div>
+</div>

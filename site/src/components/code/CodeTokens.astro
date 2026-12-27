@@ -1,0 +1,31 @@
+---
+//
+//  CodeTokens.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import type { CodeColour, CodeToken } from "@/code/swift";
+
+/** Pieces of code, each in the colour of its kind. It goes inside a `pre` or a `code`. */
+interface Props {
+  tokens: CodeToken[];
+}
+
+const colours: Record<CodeColour, string> = {
+  keyword: "text-accent",
+  type: "text-link",
+  number: "text-aurora",
+  string: "text-aurora",
+  comment: "text-ink-faint",
+};
+
+const { tokens } = Astro.props;
+---
+
+{tokens.map(({ text, colour, href }) => {
+  if (href) return <a href={href} class="text-link hover:text-link-hover" set:text={text} />;
+  return colour ? <span class={colours[colour]} set:text={text} /> : text;
+})}

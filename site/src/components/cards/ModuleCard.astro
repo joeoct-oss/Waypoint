@@ -1,0 +1,34 @@
+---
+//
+//  ModuleCard.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Card from "@/components/base/Card.astro";
+import { pageHref, DOCS_ROOT } from "@/docc";
+
+/** One module of the package: its import line, its name and what it is for. The slot ends it. */
+interface Props {
+  module: { id: string; name: string; accent: "link" | "accent" };
+  text: string;
+  class?: string;
+}
+
+const accents = { link: "text-link", accent: "text-accent" };
+
+const { module, text, class: className } = Astro.props;
+---
+
+<Card
+  href={pageHref(`${DOCS_ROOT}/${module.id}`)}
+  padding="roomy"
+  class:list={["grow basis-card-min", className]}
+>
+  <code class:list={["text-note font-mono", accents[module.accent]]}>import {module.name}</code>
+  <b class="font-display text-card text-heading font-semibold">{module.name}</b>
+  <span class="text-ink-muted text-ui leading-small">{text}</span>
+  <slot />
+</Card>

@@ -1,0 +1,24 @@
+---
+//
+//  Page.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Footer from "@/components/chrome/Footer.astro";
+
+import Frame, { type Props as FrameProps } from "./Frame.astro";
+
+/** The frame of a page that isn't documentation: the bar, the content, the footer. */
+type Props = FrameProps;
+---
+
+<Frame {...Astro.props}>
+  <slot name="sky" />
+  <main id="content" class="min-w-0 flex-auto">
+    <slot />
+  </main>
+  <Footer />
+</Frame>

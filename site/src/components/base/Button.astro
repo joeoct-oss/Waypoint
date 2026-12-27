@@ -1,0 +1,57 @@
+---
+//
+//  Button.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import type { HTMLAttributes } from "astro/types";
+
+import Icon from "./Icon.astro";
+import type { IconName } from "./icons";
+
+/** A pill of words that leads somewhere (with `href`) or does something. */
+type Props = (HTMLAttributes<"a"> | HTMLAttributes<"button">) & {
+  variant?: keyof typeof variants;
+  size?: keyof typeof sizes;
+  /** The icon after the words. */
+  icon?: IconName;
+  /** The icon before the words. */
+  leadingIcon?: IconName;
+};
+
+const shape = [
+  "inline-flex items-center justify-center gap-2 rounded-full border",
+  "leading-heading font-semibold whitespace-nowrap",
+  "speed-instant transition active:scale-98",
+];
+const sizes = {
+  regular: "min-h-control px-6 text-body-small",
+  small: "min-h-tap px-5 text-compact",
+};
+const variants = {
+  primary: "bg-accent text-on-accent hover:shadow-glow border-transparent",
+  secondary: "border-link-edge text-heading hover:border-link hover:bg-link-wash",
+  quiet: "border-line text-ink-muted hover:border-link-edge hover:text-heading font-medium",
+};
+
+const {
+  variant = "primary",
+  size = "regular",
+  icon,
+  leadingIcon,
+  class: className,
+  ...rest
+} = Astro.props;
+const Tag = "href" in rest ? "a" : "button";
+// A link's attributes and a button's share names with different types, so they pass as one bag.
+const attributes: Record<string, unknown> = Tag === "button" ? { type: "button", ...rest } : rest;
+---
+
+<Tag class:list={[shape, sizes[size], variants[variant], className]} {...attributes}>
+  {leadingIcon && <Icon name={leadingIcon} />}
+  <slot />
+  {icon && <Icon name={icon} />}
+</Tag>

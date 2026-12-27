@@ -1,0 +1,35 @@
+---
+//
+//  Frame.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Head, { type Props as HeadProps } from "@/components/chrome/Head.astro";
+import type { Section } from "@/components/chrome/Menu.astro";
+import SkipLink from "@/components/chrome/SkipLink.astro";
+import TopBar from "@/components/chrome/TopBar.astro";
+import { L10n } from "@/l10n";
+
+/** What every page starts with: its head, the way past the bar, and the bar. */
+export interface Props extends HeadProps {
+  /** The section of the site the page is in, which the bar marks. */
+  section?: Section;
+}
+
+const { section, ...head } = Astro.props;
+---
+
+<!doctype html>
+<html lang={L10n.meta.language}>
+  <head>
+    <Head {...head} />
+  </head>
+  <body class="relative isolate flex min-h-screen flex-col">
+    <SkipLink />
+    <TopBar current={section} />
+    <slot />
+  </body>
+</html>
