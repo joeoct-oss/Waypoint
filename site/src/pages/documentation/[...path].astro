@@ -1,0 +1,83 @@
+---
+//
+//  [...path].astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import type { GetStaticPaths } from "astro";
+
+import Aside from "@/components/base/Aside.astro";
+import Chip from "@/components/base/Chip.astro";
+import Blocks from "@/components/docs/Blocks.astro";
+import Breakable from "@/components/docs/Breakable.astro";
+import Inline from "@/components/docs/Inline.astro";
+import PageHeader from "@/components/docs/PageHeader.astro";
+import Rail from "@/components/docs/Rail.astro";
+import TopicSections from "@/components/docs/TopicSections.astro";
+import DocsNavigator from "@/components/docs/navigator/DocsNavigator.astro";
+import { site } from "@/config/site";
+import { DOCS_ROOT, loadArchive, resolvePage } from "@/docc";
+import Docs from "@/layouts/Docs.astro";
+import { L10n } from "@/l10n";
+import { articleData } from "@/seo/structured-data";
+
+/** One page of the package's documentation: a module, a guide, a symbol or a collection. */
+export const getStaticPaths = (() => {
+  const archive = loadArchive();
+  return [...archive.pages.keys()].map((path) => ({
+    params: { path: path.slice(DOCS_ROOT.length + 1) },
+    props: { path },
+  }));
+}) satisfies GetStaticPaths;
+
+const archive = loadArchive();
+const page = resolvePage(archive, Astro.props.path);
+
+const isNamedByModule = [page.title, site.name].includes(page.moduleTitle);
+const title = isNamedByModule ? page.title : `${page.title} · ${page.moduleTitle}`;
+const description =
+  page.abstractText || L10n.docs.fallbackDescription(page.title, page.moduleTitle);
+const kind = page.isArticle || page.isModule ? "TechArticle" : "APIReference";
+---
+
+<Docs
+  section="documentation"
+  title={title}
+  description={description}
+  kind="article"
+  canonical={page.canonical ?? page.href}
+  structuredData={articleData({
+    kind,
+    title: L10n.meta.pageTitle(title),
+    description,
+    href: page.href,
+    trail: page.trail,
+  })}
+  trail={page.trail}
+>
+  <DocsNavigator slot="navigator" current={archive.entries.get(page.path)} />
+
+  <PageHeader eyebrow={page.roleHeading} family={page.family} isSymbol={page.isSymbol}>
+    <Breakable slot="title" text={page.title} />
+    {page.abstract.length > 0 && <Inline content={page.abstract} />}
+  </PageHeader>
+  {page.facts.length > 0 && (
+    <div class="flex flex-wrap gap-2">
+      {page.facts.map((fact) => (
+        <Chip>{fact}</Chip>
+      ))}
+    </div>
+  )}
+  {page.deprecation && (
+    <Aside style="warning" label={L10n.docs.deprecated}>
+      <Blocks blocks={page.deprecation} />
+    </Aside>
+  )}
+  <Blocks blocks={page.body} />
+  <TopicSections sections={page.sections} />
+
+  <Rail slot="rail" headings={page.headings} />
+</Docs>

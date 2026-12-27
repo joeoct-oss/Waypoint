@@ -1,0 +1,50 @@
+---
+//
+//  TopicRow.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Chip from "@/components/base/Chip.astro";
+import type { Topic } from "@/docc";
+import { L10n } from "@/l10n";
+
+import Breakable from "./Breakable.astro";
+import Inline from "./Inline.astro";
+import Sign from "./Sign.astro";
+
+/** One row of a list of pages: the page's sign, its name and what it is about. */
+interface Props {
+  topic: Topic;
+}
+
+const { topic } = Astro.props;
+const Tag = topic.href ? "a" : "div";
+const hasText = topic.abstract.length > 0 || topic.isRequired || topic.isDeprecated;
+---
+
+<li>
+  <Tag href={topic.href} class="group border-hairline flex gap-3 border-b py-4">
+    <Sign letter={topic.letter} family={topic.family} class="mt-1" />
+    <span class="flex min-w-0 flex-col gap-1">
+      <span
+        class:list={[
+          "speed-instant font-medium wrap-anywhere transition-colors",
+          topic.href ? "text-link group-hover:text-link-hover" : "text-code",
+          topic.isSymbol ? "text-ui font-mono" : "text-body-small",
+        ]}
+      >
+        <Breakable text={topic.title} />
+      </span>
+      {hasText && (
+        <span class="text-ink-muted text-ui leading-small">
+          {topic.isRequired && <Chip>{L10n.docs.required}</Chip>}
+          {topic.isDeprecated && <Chip>{L10n.docs.deprecated}</Chip>}
+          <Inline content={topic.abstract} isLinked={false} />
+        </span>
+      )}
+    </span>
+  </Tag>
+</li>

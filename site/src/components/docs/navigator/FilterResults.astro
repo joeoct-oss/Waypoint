@@ -1,0 +1,60 @@
+---
+//
+//  FilterResults.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Button from "@/components/base/Button.astro";
+import { L10n } from "@/l10n";
+
+import Sign from "../Sign.astro";
+import NavigatorLink from "./NavigatorLink.astro";
+
+/**
+ * What the filter shows in place of the navigator's tree: the pages it found, or a line that
+ * it found none. scripts/docs/filter.ts fills the list with copies of the row drawn here, one
+ * for each kind of sign.
+ */
+const { docs } = L10n;
+const families = ["type", "member", "article"] as const;
+---
+
+<ul class="flex flex-col gap-px" hidden data-filter-results></ul>
+{families.map((family) => (
+  <template data-filter-row={family}>
+    <li>
+      <NavigatorLink depth="nested">
+        <Sign letter={family === "article" ? "" : "?"} family={family} class="mt-0.5 self-start" />
+        <span class="flex min-w-0 flex-col wrap-anywhere">
+          <span data-title />
+          <small class="text-ink-faint text-label" data-inside />
+        </span>
+      </NavigatorLink>
+    </li>
+  </template>
+))}
+<div
+  class="text-ink-muted text-small leading-small flex flex-col items-start gap-3 px-3 py-6"
+  hidden
+  data-filter-empty
+>
+  <p
+    class="text-heading font-semibold wrap-anywhere"
+    data-text={docs.filterNone}
+    data-filter-empty-title
+  ></p>
+  <p>{docs.filterNoneHint}</p>
+  <Button variant="secondary" size="small" data-filter-clear>
+    {docs.filterClear}
+  </Button>
+</div>
+<p
+  class="sr-only"
+  role="status"
+  data-one={docs.filterFoundOne}
+  data-many={docs.filterFound}
+  data-filter-status
+></p>

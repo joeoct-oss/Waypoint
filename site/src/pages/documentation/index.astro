@@ -1,0 +1,76 @@
+---
+//
+//  index.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import FeatureGuides from "@/components/docs/FeatureGuides.astro";
+import PageHeader from "@/components/docs/PageHeader.astro";
+import Rail from "@/components/docs/Rail.astro";
+import DocsNavigator from "@/components/docs/navigator/DocsNavigator.astro";
+import ModuleCard from "@/components/cards/ModuleCard.astro";
+import { modules } from "@/config/modules";
+import { routes } from "@/config/site";
+import { DOCS_ROOT, flat, loadArchive, trailOf } from "@/docc";
+import Docs from "@/layouts/Docs.astro";
+import { L10n } from "@/l10n";
+import { articleData } from "@/seo/structured-data";
+
+/** The documentation's first page: the modules, and the guides to start with. */
+const { docs } = L10n;
+const { index } = docs;
+const archive = loadArchive();
+const trail = trailOf();
+
+/** Returns how many guides a module has. */
+function guideCount(id: string): number {
+  const module = archive.entries.get(`${DOCS_ROOT}/${id}`);
+  if (!module)
+    throw new Error(`config/modules.ts names ${id}, which the archive has no module for`);
+  return flat(module).filter((row) => archive.pages.get(row.path)?.metadata.role === "article")
+    .length;
+}
+---
+
+<Docs
+  section="documentation"
+  title={docs.title}
+  description={index.description}
+  structuredData={articleData({
+    kind: "CollectionPage",
+    title: L10n.meta.pageTitle(docs.title),
+    description: index.description,
+    href: routes.documentation,
+    trail,
+  })}
+  trail={trail}
+>
+  <DocsNavigator slot="navigator" />
+
+  <PageHeader eyebrow={index.eyebrow}>
+    <Fragment slot="title">{index.title}</Fragment>
+    {index.lead}
+  </PageHeader>
+  <div class="flex flex-wrap gap-5">
+    {modules.map((module) => (
+      <ModuleCard module={module} text={docs.modules[module.id].text}>
+        <span class="text-ink-faint text-label mt-1.5 font-mono tracking-normal">
+          {index.articles(guideCount(module.id))} · {docs.modules[module.id].note}
+        </span>
+      </ModuleCard>
+    ))}
+  </div>
+  <FeatureGuides />
+  <!-- prettier-ignore -->
+  <p class="text-ink-muted">
+    {index.newHere}
+    <a href={routes.tutorials} class="text-link-underlined">{index.tutorial}</a>
+    {index.or}
+    <a href={routes.examples} class="text-link-underlined">{index.examples}</a>{index.end}
+  </p>
+
+  <Rail slot="rail" headings={[]} />
+</Docs>

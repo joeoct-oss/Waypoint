@@ -1,0 +1,48 @@
+---
+//
+//  Rail.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Label from "@/components/base/Label.astro";
+import { anchorHref, type Heading } from "@/docc";
+import { L10n } from "@/l10n";
+
+/**
+ * The list of a page's main headings, beside the text on a wide screen. scripts/docs/rail.ts
+ * marks the one being read. A page with fewer than two headings has no list.
+ */
+interface Props {
+  headings: Heading[];
+}
+
+const { headings } = Astro.props;
+const label = L10n.docs.onThisPage;
+---
+
+<aside class="w-rail flex-none max-lg:hidden">
+  {headings.length > 1 && (
+    <nav class="top-sticky sticky flex flex-col gap-0.5" aria-label={label} data-rail>
+      <Label class="mb-2">{label}</Label>
+      {headings.map((heading) => (
+        <a
+          href={anchorHref(heading.anchor)}
+          class:list={[
+            "border-hairline text-ink-muted text-compact leading-heading flex min-h-8 items-center border-l-2 pl-3",
+            "speed-quick hover:text-heading transition-colors",
+            "aria-[current]:border-accent aria-[current]:text-heading",
+          ]}
+        >
+          {heading.text}
+        </a>
+      ))}
+    </nav>
+  )}
+</aside>
+
+<script>
+  import "@/scripts/docs/rail";
+</script>

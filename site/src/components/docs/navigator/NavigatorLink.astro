@@ -1,0 +1,32 @@
+---
+//
+//  NavigatorLink.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+/** One row of the navigator. A module's row is the heaviest; rows inside a page sit closer in. */
+interface Props {
+  href?: string;
+  isCurrent?: boolean;
+  depth?: keyof typeof depths;
+}
+
+const depths = {
+  module: "text-heading text-ui mt-2 pl-3 font-semibold",
+  top: "pl-7",
+  nested: "pl-3",
+};
+
+const { href, isCurrent = false, depth = "top" } = Astro.props;
+---
+
+<a
+  href={href}
+  class:list={["navigator-row", depths[depth]]}
+  aria-current={isCurrent ? "page" : undefined}
+>
+  <slot />
+</a>

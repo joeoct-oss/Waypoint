@@ -1,0 +1,12 @@
+# Cloudflare Pages' headers for the website.
+#
+# Everything the build writes under /_astro (fonts, the stylesheet, scripts) carries a hash
+# of its content in its name, so a browser may keep it for good: a changed file has a new
+# address. Everything else keeps the host's default and is checked again on each visit.
+
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

@@ -1,0 +1,30 @@
+---
+//
+//  Sign.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Icon from "@/components/base/Icon.astro";
+import type { Family } from "@/docc";
+
+import { familyColours } from "./family";
+
+/** The small sign of a kind of page: a letter in a square for a symbol, a sheet for a guide. */
+interface Props {
+  letter: string;
+  family: Family;
+  class?: string;
+}
+
+const { letter, family, class: className } = Astro.props;
+---
+
+<span
+  class:list={["sign", familyColours[family], letter && "sign-letter", className]}
+  aria-hidden="true"
+>
+  {letter || <Icon name="article" />}
+</span>

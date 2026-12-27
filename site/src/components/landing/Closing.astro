@@ -1,0 +1,31 @@
+---
+//
+//  Closing.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Button from "@/components/base/Button.astro";
+import { routes } from "@/config/site";
+import { L10n } from "@/l10n";
+
+/** The last panel of the start page: one more way to the first guide. */
+const { closing } = L10n.landing;
+---
+
+<section class="reveal page-width pt-24">
+  <div class="border-link-edge from-glow-link to-glow-accent flex flex-col items-start gap-5 rounded-xl border bg-linear-135 p-panel">
+    <h2 class="title-section">{closing.title}</h2>
+    <p class="text-ink-muted text-subheading leading-lead max-w-lead">{closing.lead}</p>
+    <div class="mt-2 flex flex-wrap gap-3">
+      <Button href={routes.guides.routes} icon="arrow-right">
+        {closing.primary}
+      </Button>
+      <Button href={routes.guides.stack} variant="secondary">
+        {closing.secondary}
+      </Button>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,59 @@
+---
+//
+//  NavigatorRows.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import { signOf, pageHref, type Entry } from "@/docc";
+
+import Breakable from "../Breakable.astro";
+import Sign from "../Sign.astro";
+import NavigatorLink from "./NavigatorLink.astro";
+
+/** One level of the navigator, with what is inside the rows the current page is in. */
+interface Props {
+  entries: Entry[];
+  /** The rows to show the inside of: the current page and the rows it is in. */
+  open: Entry[];
+  current?: Entry;
+  isNested?: boolean;
+}
+
+const { entries, open, current, isNested = false } = Astro.props;
+const inset = isNested ? "pl-3" : "pl-7";
+const startsGroup = (entry: Entry, place: number) =>
+  entry.group && entry.group !== entries[place - 1]?.group;
+---
+
+<ul class:list={["flex flex-col gap-px", isNested && "border-hairline ml-4 border-l"]}>
+  {entries.map((entry, place) => {
+    const sign = signOf(entry.kind);
+    return (
+      <>
+        {startsGroup(entry, place) && (
+          <li class:list={["text-ink-faint text-label mt-4 mb-1 pr-3 font-mono uppercase", inset]}>
+            {entry.group}
+          </li>
+        )}
+        <li>
+          <NavigatorLink
+            href={pageHref(entry.path)}
+            isCurrent={entry === current}
+            depth={isNested ? "nested" : "top"}
+          >
+            <Sign {...sign} />
+            <span class:list={["min-w-0 wrap-anywhere", sign.letter && "text-note font-mono"]}>
+              <Breakable text={entry.title} />
+            </span>
+          </NavigatorLink>
+          {open.includes(entry) && entry.children.length > 0 && (
+            <Astro.self entries={entry.children} open={open} current={current} isNested />
+          )}
+        </li>
+      </>
+    );
+  })}
+</ul>

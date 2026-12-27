@@ -1,0 +1,115 @@
+---
+//
+//  Docs.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Icon from "@/components/base/Icon.astro";
+import Legal from "@/components/chrome/Legal.astro";
+import Crumbs from "@/components/docs/Crumbs.astro";
+import type { Crumb } from "@/docc";
+import { L10n } from "@/l10n";
+
+import Frame, { type Props as FrameProps } from "./Frame.astro";
+
+/**
+ * The frame of a documentation page: the bar, the navigator at the side, then the breadcrumb,
+ * the content and what the `rail` slot holds beside it. On a small screen the navigator is a
+ * drawer that the Browse button opens (scripts/docs/drawer.ts).
+ */
+interface Props extends FrameProps {
+  trail: Crumb[];
+}
+
+const { trail, ...frame } = Astro.props;
+---
+
+<Frame {...frame}>
+  <div class="flex min-w-0 flex-auto items-stretch">
+    <aside
+      id="navigator"
+      class="navigator border-hairline bg-surface-glass w-navigator flex-none border-r"
+      data-navigator
+    >
+      <slot name="navigator" />
+    </aside>
+    <script is:inline>
+      {
+        // The navigator opens with the current page's row in view, before the first paint.
+        const list = document.querySelector("[data-navigator-scroll]");
+        const current = list?.querySelector('[aria-current="page"]');
+        if (current) list.scrollTop = current.offsetTop - list.clientHeight / 3;
+      }
+    </script>
+    <div class="layer-drawer bg-backdrop fixed inset-0" hidden data-navigator-backdrop></div>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <div class="min-h-crumbs px-docs-gutter border-hairline flex items-center gap-3 border-b py-1">
+        <button
+          type="button"
+          class="min-h-tap border-line text-heading text-compact scripted:max-md:flex hidden flex-none items-center gap-2 rounded-md border px-3 font-medium"
+          aria-expanded="false"
+          aria-controls="navigator"
+          data-navigator-open
+        >
+          <Icon name="sidebar" />
+          {L10n.docs.browse}
+        </button>
+        <Crumbs trail={trail} />
+      </div>
+      <div class="reading px-docs-gutter flex w-full flex-auto gap-14 pt-docs-top pb-20 max-lg:flex-col max-lg:gap-8">
+        <main id="content" class="max-w-reading flex min-w-0 flex-col gap-5 lg:flex-1">
+          <slot />
+        </main>
+        <slot name="rail" />
+      </div>
+      <footer class="px-docs-gutter border-hairline border-t py-6">
+        <Legal />
+      </footer>
+    </div>
+  </div>
+</Frame>
+
+<script>
+  import "@/scripts/docs/drawer";
+</script>
+
+<style>
+  /* The text, the list beside it, the gap between them and the gutters: no wider than that. */
+  .reading {
+    max-width: calc(
+      var(--container-reading) + var(--spacing-rail) + var(--spacing) * 14 + 2 *
+        var(--spacing-docs-gutter)
+    );
+  }
+
+  /* On a small screen the navigator is a drawer over the page, shut until opened. */
+  @media (width < 900px) {
+    .navigator {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: calc(var(--layer-drawer) + 1);
+      width: var(--spacing-drawer);
+      background: var(--color-page);
+      visibility: hidden;
+      translate: -100% 0;
+      transition:
+        translate var(--speed-quick) var(--ease-enter),
+        visibility 0s var(--speed-quick);
+    }
+
+    .navigator[data-open] {
+      visibility: visible;
+      translate: none;
+      transition-delay: 0s;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .navigator {
+      transition: none;
+    }
+  }
+</style>

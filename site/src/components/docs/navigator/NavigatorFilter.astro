@@ -1,0 +1,33 @@
+---
+//
+//  NavigatorFilter.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Icon from "@/components/base/Icon.astro";
+import { L10n } from "@/l10n";
+
+/** The box that filters the navigator by a page's name; the `/` key puts the cursor in it. */
+---
+
+<label class="min-h-tap border-line bg-page text-ink-faint focus-within:border-link unscripted:hidden flex flex-none items-center gap-2 rounded-md border px-3">
+  <Icon name="search" />
+  <input
+    type="search"
+    class="h-tap text-heading text-compact placeholder:text-ink-faint min-w-0 flex-auto bg-transparent outline-0"
+    aria-label={L10n.docs.filterLabel}
+    placeholder={L10n.docs.filter}
+    autocomplete="off"
+    spellcheck="false"
+    data-filter-input
+  />
+  <kbd
+    class="border-line text-label leading-small rounded-xs border px-2 py-0.5 font-mono max-md:hidden"
+    aria-hidden="true"
+  >
+    /
+  </kbd>
+</label>

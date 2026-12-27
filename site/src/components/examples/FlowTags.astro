@@ -1,0 +1,27 @@
+---
+//
+//  FlowTags.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Chip from "@/components/base/Chip.astro";
+import type { ExampleFlow } from "@/config/examples";
+import { L10n } from "@/l10n";
+
+/** What an example is about, as chips. */
+interface Props {
+  flow: ExampleFlow;
+  class?: string;
+}
+
+const { flow, class: className } = Astro.props;
+---
+
+<span class:list={["flex flex-wrap gap-2", className]}>
+  {flow.tags.map((tag) => (
+    <Chip>{L10n.examples.tags[tag]}</Chip>
+  ))}
+</span>
