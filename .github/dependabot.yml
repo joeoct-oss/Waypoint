@@ -1,9 +1,10 @@
-# Keeps the actions in the workflows and the packages in Package.swift current. Each ecosystem gets
-# one grouped pull request a month. The example app's Tuist packages and the tools in .mise.toml
-# are bumped by hand. Dependabot's pull requests read SONAR_TOKEN from the repo's Dependabot
-# secrets, since they get none of its Actions secrets. Their titles stay Dependabot's own: a
-# grouped title can't be changed, and a commit-message prefix would only add one. CodeRabbit's
-# title check passes dependabot/ branches instead (.coderabbit/pre-merge-checks/pr-title.md).
+# Keeps the actions in the workflows, the packages in Package.swift and the website's npm packages
+# (site) current. Each ecosystem gets one grouped pull request a month. The example app's Tuist
+# packages and the tools in .mise.toml are bumped by hand. Dependabot's pull requests read
+# SONAR_TOKEN from the repo's Dependabot secrets, since they get none of its Actions secrets.
+# Their titles stay Dependabot's own: a grouped title can't be changed, and a commit-message
+# prefix would only add one. CodeRabbit's title check passes dependabot/ branches instead
+# (.coderabbit/pre-merge-checks/pr-title.md).
 # A version update is offered only once the version is 7 days old, which lowers the risk of taking
 # a release that is pulled or found to be hijacked soon after it was published. Security updates
 # don't wait.
@@ -44,4 +45,15 @@ updates:
     labels: ["dependencies"]
     groups:
       swift-packages:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    labels: ["dependencies"]
+    groups:
+      website-packages:
         patterns: ["*"]

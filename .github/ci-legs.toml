@@ -48,6 +48,11 @@ never_reused = true
 pattern = 'Sources/[^/]+/[^/]+\.docc/.*|docs-theme/.*|scripts/(build-docs\.sh|shorten-sidebar-titles\.py)'
 legs = ["docs"]
 
+# The new website, which no build reads yet: the fast checks check it (scripts/check-site.sh).
+[[rules]]
+pattern = 'site/.*|scripts/check-site\.sh'
+legs = []
+
 # Read by no leg: Markdown outside a DocC catalog, licence, review tool and service config, and
 # the quarantine list, which only relaxes the Apple tests' verdict and whose rules the fast checks
 # prove (scripts/check-flaky-tests.sh).
@@ -270,6 +275,10 @@ legs = ["docs"]
 [[cases]]
 paths = ["docs-theme/waypoint.css", "scripts/build-docs.sh"]
 legs = ["docs"]
+
+[[cases]]
+paths = ["site/src/styles/theme.css", "site/package.json", "scripts/check-site.sh"]
+legs = []
 
 [[cases]]
 paths = [".github/workflows/ci.yml", "scripts/core-coverage.sh"]
