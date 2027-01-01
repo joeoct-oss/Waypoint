@@ -25,7 +25,7 @@ struct ProductsCoordinatorTests {
         defer {
             store.clearAll()
         }
-        let gate = FakeAccountGate(isSignedIn: false)
+        let gate = AccountGateSpy(isSignedIn: false)
         let shop = makeShop(store: store, gate: gate)
         let lamp = try #require(Product.find(id: Self.lampID))
 
@@ -44,7 +44,7 @@ struct ProductsCoordinatorTests {
         defer {
             store.clearAll()
         }
-        let shop = makeShop(store: store, gate: FakeAccountGate(isSignedIn: true))
+        let shop = makeShop(store: store, gate: AccountGateSpy(isSignedIn: true))
         let lamp = try #require(Product.find(id: Self.lampID))
 
         shop.save(lamp)
@@ -57,7 +57,7 @@ struct ProductsCoordinatorTests {
 
     private func makeShop(
         store: LocalStore,
-        gate: FakeAccountGate
+        gate: AccountGateSpy
     ) -> ProductsCoordinator {
         let cart = ProductsCart(
             products: { [] },
