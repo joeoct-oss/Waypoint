@@ -8,9 +8,9 @@
 
 import Observation
 import Testing
+import Understudy
+import WaypointCore
 import WaypointTestSupport
-
-@testable import WaypointCore
 
 /// `TabRouter(stacks: .shared)`: the tabs share one stack above the tab bar.
 @Suite("Shared tab stack")
@@ -53,19 +53,19 @@ struct SharedTabStackTests {
         let tabs = TabRouter(selection: MainTab.home, stacks: .shared, configuration: .permissive)
         let shared = tabs.router(for: .home)
         shared.push(ProductRoute(id: 1))
-        let fired = FireCounter()
+        let fired = Spy<Void, Void>()
         withObservationTracking {
             _ = tabs.state
             _ = shared.state
         } onChange: {
-            fired.increment()
+            fired()
         }
 
         #expect(tabs.select(.shop) == .applied)
 
         #expect(tabs.selection == .shop)
         #expect(shared.state.path.isEmpty)
-        #expect(fired.calls == 1)
+        #expect(fired.callCount == 1)
     }
 
     @Test("Reselecting the selected tab keeps the pushed screens when pop to root is off")
