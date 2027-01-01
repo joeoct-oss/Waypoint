@@ -237,6 +237,21 @@ test("A link keeps the words it was written with and the address it was given", 
   expect(page.sections[0]?.groups[0]?.topics[0]?.href).toBe(address);
 });
 
+test("A type in a declaration keeps the address it was given", () => {
+  const address = "https://example.test/type.html?q=swift";
+  const tokens = [{ kind: "typeIdentifier", text: "Route", identifier: address }];
+  const routes = guide({
+    primaryContentSections: [{ kind: "declarations", declarations: [{ tokens }] }],
+    references: { [address]: { type: "link", title: "Route", url: address } },
+  });
+
+  const page = resolvePage(twoModules(routes), `${core}/routes`);
+
+  expect(page.body).toMatchObject([
+    { type: "declaration", declarations: [[{ text: "Route", colour: "type", href: address }]] },
+  ]);
+});
+
 test("A panel of code, a heading and a list of pages never share an id", () => {
   const reference = `doc://site${core}/stack`;
   const listing = { type: "codeListing", syntax: "swift", code: ["let it = 1"] };
