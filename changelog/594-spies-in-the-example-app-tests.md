@@ -1,0 +1,3 @@
+### Changed
+
+- For contributors: the example app's unit tests use Understudy for three more hand-written doubles. A parent flow's results are collected with `Spy<FlowResult<Value>, Void>` in place of `ResultLog`, the search tests' catalog is `ProductCatalogSpy`, which `@GenerateSpies` writes and which answers each product by its id, in place of `FixedCatalog`, and their log handler is the generated `IssueLogSpy`, in place of `IssueRecorder`. The auth and lab test targets take Understudy too, and both manifests take it from 1.1.0, the first version with answers by argument. Nothing in the package changes.
