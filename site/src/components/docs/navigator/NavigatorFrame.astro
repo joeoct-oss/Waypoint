@@ -23,12 +23,16 @@ const { title } = Astro.props;
 ---
 
 <nav
-  class="top-bar sticky flex h-below-bar flex-col gap-2 px-4 pt-5 max-md:top-0 max-md:h-full"
+  class="top-bar sticky flex h-below-bar flex-col gap-2 px-4 pt-5 max-md:top-0 max-md:h-full unscripted:max-md:static unscripted:max-md:max-h-80"
   aria-label={title}
 >
   <div class="font-display text-body-small text-heading flex items-center justify-between font-semibold md:hidden">
     <span>{title}</span>
-    <RoundButton aria-label={L10n.docs.closeNavigator} data-navigator-close>
+    <RoundButton
+      class="unscripted:hidden"
+      aria-label={L10n.docs.closeNavigator}
+      data-navigator-close
+    >
       <Icon name="close" />
     </RoundButton>
   </div>

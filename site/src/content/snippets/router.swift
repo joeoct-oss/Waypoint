@@ -7,6 +7,7 @@
 //
 
 let router = StackRouter()
+router.register(ProductRoute.self)
 
 router.push(ProductRoute(id: 42))
 

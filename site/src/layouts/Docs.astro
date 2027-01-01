@@ -18,7 +18,8 @@ import Frame, { type Props as FrameProps } from "./Frame.astro";
 /**
  * The frame of a documentation page: the bar, the navigator at the side, then the breadcrumb,
  * the content and what the `rail` slot holds beside it. On a small screen the navigator is a
- * drawer that the Browse button opens (scripts/docs/drawer.ts).
+ * drawer that the Browse button opens (scripts/docs/drawer.ts); with no script it sits above
+ * the page.
  */
 interface Props extends FrameProps {
   trail: Crumb[];
@@ -28,10 +29,10 @@ const { trail, ...frame } = Astro.props;
 ---
 
 <Frame {...frame}>
-  <div class="flex min-w-0 flex-auto items-stretch">
+  <div class="unscripted:max-md:flex-col flex min-w-0 flex-auto items-stretch">
     <aside
       id="navigator"
-      class="navigator border-hairline bg-surface-glass w-navigator flex-none border-r"
+      class="navigator border-hairline bg-surface-glass w-navigator unscripted:max-md:w-full unscripted:max-md:border-r-0 unscripted:max-md:border-b flex-none border-r"
       data-navigator
     >
       <slot name="navigator" />
@@ -85,9 +86,9 @@ const { trail, ...frame } = Astro.props;
     );
   }
 
-  /* On a small screen the navigator is a drawer over the page, shut until opened. */
+  /* With its script, the small screen's navigator is a drawer over the page, shut until opened. */
   @media (width < 900px) {
-    .navigator {
+    :global(.has-script) .navigator {
       position: fixed;
       inset: 0 auto 0 0;
       z-index: calc(var(--layer-drawer) + 1);
@@ -100,7 +101,7 @@ const { trail, ...frame } = Astro.props;
         visibility 0s var(--speed-quick);
     }
 
-    .navigator[data-open] {
+    :global(.has-script) .navigator[data-open] {
       visibility: visible;
       translate: none;
       transition-delay: 0s;
@@ -108,7 +109,7 @@ const { trail, ...frame } = Astro.props;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .navigator {
+    :global(.has-script) .navigator {
       transition: none;
     }
   }
