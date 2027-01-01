@@ -1,0 +1,53 @@
+---
+//
+//  ExampleFilters.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import { exampleFilters, exampleFlows } from "@/config/examples";
+import { L10n } from "@/l10n";
+
+/** The chips that show the examples about one subject, and how many they show. */
+const { examples } = L10n;
+const chips = [
+  { id: "all", label: examples.all },
+  ...exampleFilters.map((id) => ({ id, label: examples.filters[id] })),
+];
+---
+
+<div
+  class="unscripted:hidden flex flex-wrap items-center gap-2"
+  role="group"
+  aria-label={examples.filtersLabel}
+>
+  {chips.map(({ id, label }) => (
+    <button
+      type="button"
+      class:list={[
+        "min-h-tap border-line text-ink-muted text-ui rounded-full border px-5 font-medium",
+        "speed-quick hover:border-link-edge hover:text-heading transition-colors",
+        "aria-pressed:border-selected aria-pressed:bg-selected aria-pressed:text-on-selected",
+      ]}
+      data-filter={id}
+      aria-pressed={id === "all"}
+    >
+      {label}
+    </button>
+  ))}
+  <span
+    class="text-ink-faint text-note ml-2 font-mono"
+    role="status"
+    data-one={examples.countOne}
+    data-many={examples.count}
+    data-example-count
+  >
+    {examples.count.replace("{count}", String(exampleFlows.length))}
+  </span>
+</div>
+
+<script>
+  import "@/scripts/example-filters";
+</script>

@@ -1,0 +1,35 @@
+---
+//
+//  TutorialRow.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Chip from "@/components/base/Chip.astro";
+import { L10n } from "@/l10n";
+
+/** One tutorial in its chapter's list. It is planned, so it is drawn open and links nowhere. */
+interface Props {
+  number: number;
+  title: string;
+  text: string;
+}
+
+const { number, title, text } = Astro.props;
+---
+
+<li class="border-line flex flex-wrap items-start gap-x-5 gap-y-4 rounded-lg border border-dashed p-6">
+  <span
+    class="border-line text-comet text-ui grid size-10 flex-none place-items-center rounded-full border font-mono"
+    aria-hidden="true"
+  >
+    {number}
+  </span>
+  <span class="text-ink-muted text-body-small leading-small flex min-w-0 grow basis-column flex-col gap-2">
+    <b class="title-card">{title}</b>
+    <span>{text}</span>
+  </span>
+  <Chip tone="planned">{L10n.tutorials.planned}</Chip>
+</li>

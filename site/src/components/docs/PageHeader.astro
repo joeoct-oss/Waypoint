@@ -1,0 +1,44 @@
+---
+//
+//  PageHeader.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Label from "@/components/base/Label.astro";
+import type { Family } from "@/docc";
+
+import { familyColours } from "./family";
+
+/** The top of a documentation page: what kind of page it is, its title and its summary. */
+interface Props {
+  eyebrow: string;
+  family?: Family;
+  /** True for a symbol, whose title is a name from the code. */
+  isSymbol?: boolean;
+}
+
+const { eyebrow, family = "article", isSymbol = false } = Astro.props;
+---
+
+<header class="flex flex-col gap-3">
+  <Label tone="inherit" class={familyColours[family]}>
+    {eyebrow}
+  </Label>
+  <h1
+    class:list={[
+      "text-display-2 text-heading leading-heading tracking-heading wrap-anywhere",
+      isSymbol ? "font-mono font-medium" : "font-display font-semibold",
+    ]}
+  >
+    <slot name="title" />
+  </h1>
+  {Astro.slots.has("default") && (
+    <p class="text-ink-muted text-lead">
+      <slot />
+    </p>
+  )}
+  <slot name="after" />
+</header>

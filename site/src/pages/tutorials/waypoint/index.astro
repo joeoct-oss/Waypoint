@@ -1,0 +1,65 @@
+---
+//
+//  index.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Aside from "@/components/base/Aside.astro";
+import Button from "@/components/base/Button.astro";
+import Label from "@/components/base/Label.astro";
+import JourneyMark from "@/components/brand/JourneyMark.astro";
+import Sky from "@/components/brand/Sky.astro";
+import Chapter from "@/components/tutorials/Chapter.astro";
+import TutorialRow from "@/components/tutorials/TutorialRow.astro";
+import { routes } from "@/config/site";
+import { tutorialChapters } from "@/config/tutorials";
+import Page from "@/layouts/Page.astro";
+import { L10n } from "@/l10n";
+
+/** The tutorials' overview: what they will build, and each chapter with its tutorials. */
+const { tutorials, topBar } = L10n;
+/** Tutorials are numbered through the chapters, from 1. */
+const firstNumber = (chapter: number) =>
+  tutorialChapters.slice(0, chapter).reduce((count, each) => count + each.tutorials.length, 1);
+---
+
+<Page section="tutorials" title={topBar.tutorials} description={tutorials.description}>
+  <Sky slot="sky" />
+  <section class="border-hairline border-b">
+    <div class="page-width flex flex-wrap-reverse items-center gap-x-16 gap-y-10 py-18">
+      <div class="flex min-w-0 grow basis-column-wide flex-col gap-5">
+        <Label tone="inherit" class="text-comet">
+          {tutorials.eyebrow}
+        </Label>
+        <h1 class="title-page">{tutorials.title}</h1>
+        <p class="text-ink-muted text-lead max-w-lead">{tutorials.lead}</p>
+        <div class="flex flex-wrap gap-3">
+          <Button href={routes.getStarted} icon="arrow-right">
+            {tutorials.start}
+          </Button>
+          <Button href={routes.examples} variant="secondary">
+            {tutorials.examples}
+          </Button>
+        </div>
+      </div>
+      <div class="mx-auto flex basis-card-min justify-center">
+        <JourneyMark label={tutorials.mark} class="w-full max-w-column" />
+      </div>
+    </div>
+  </section>
+  <div class="page-width pt-10">
+    <Aside label={tutorials.statusLabel}>
+      <p>{tutorials.status}</p>
+    </Aside>
+  </div>
+  {tutorialChapters.map((chapter, place) => (
+    <Chapter number={place + 1} {...tutorials.chapters[chapter.id]}>
+      {chapter.tutorials.map((id, row) => (
+        <TutorialRow number={firstNumber(place) + row} {...tutorials.list[id]} />
+      ))}
+    </Chapter>
+  ))}
+</Page>

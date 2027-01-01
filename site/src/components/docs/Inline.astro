@@ -1,0 +1,51 @@
+---
+//
+//  Inline.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import type { Inline } from "@/docc";
+
+/** A run of text with its code, emphasis and links. */
+interface Props {
+  content: Inline[];
+  /** False inside a link, where a mention can't be a link of its own. */
+  isLinked?: boolean;
+}
+
+const { content, isLinked = true } = Astro.props;
+---
+
+{content.map((item) => {
+  switch (item.type) {
+    case "text":
+      return item.text;
+    case "code":
+      return <code class="inline-code">{item.code}</code>;
+    case "strong":
+      return (
+        <strong class="font-semibold">
+          <Astro.self content={item.content} isLinked={isLinked} />
+        </strong>
+      );
+    case "emphasis":
+      return (
+        <em>
+          <Astro.self content={item.content} isLinked={isLinked} />
+        </em>
+      );
+    case "mention": {
+      const title = item.isCode ? <code class="inline-code">{item.title}</code> : item.title;
+      return item.href && isLinked ? (
+        <a href={item.href} class="text-link-underlined">
+          {title}
+        </a>
+      ) : (
+        title
+      );
+    }
+  }
+})}

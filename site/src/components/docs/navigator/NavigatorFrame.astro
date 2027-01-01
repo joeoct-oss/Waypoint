@@ -1,0 +1,42 @@
+---
+//
+//  NavigatorFrame.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Icon from "@/components/base/Icon.astro";
+import RoundButton from "@/components/base/RoundButton.astro";
+import { L10n } from "@/l10n";
+
+/**
+ * The frame of a navigator: a title and a close button, which only the drawer of a small
+ * screen shows, then what the `filter` slot holds, then the list, which scrolls on its own.
+ */
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<nav
+  class="top-bar sticky flex h-below-bar flex-col gap-2 px-4 pt-5 max-md:top-0 max-md:h-full"
+  aria-label={title}
+>
+  <div class="font-display text-body-small text-heading flex items-center justify-between font-semibold md:hidden">
+    <span>{title}</span>
+    <RoundButton aria-label={L10n.docs.closeNavigator} data-navigator-close>
+      <Icon name="close" />
+    </RoundButton>
+  </div>
+  <slot name="filter" />
+  <div
+    class="min-h-0 flex-auto overflow-y-auto overscroll-contain pb-10 scrollbar-quiet"
+    data-navigator-scroll
+  >
+    <slot />
+  </div>
+</nav>

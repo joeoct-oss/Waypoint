@@ -11,7 +11,7 @@ import { L10n } from "@/l10n";
 
 import Icon from "./Icon.astro";
 
-/** Copies the text of the element with the id `target`, and says so when it has. */
+/** Copies the text of the element with the id `target`, and says whether it could. */
 interface Props {
   target: string;
   label?: string;
@@ -25,10 +25,12 @@ const { target, label = L10n.code.copy } = Astro.props;
   class="group size-tap text-ink-muted speed-instant hover:text-heading unscripted:hidden grid flex-none place-items-center rounded-sm transition-colors"
   data-copy-target={target}
   data-copied-label={L10n.code.copied}
+  data-failed-label={L10n.code.copyFailed}
   aria-label={label}
 >
-  <Icon name="copy" class="group-data-copied:hidden" />
+  <Icon name="copy" class="group-data-copied:hidden group-data-copy-failed:hidden" />
   <Icon name="check" class="text-accent hidden group-data-copied:block" />
+  <Icon name="close" class="hidden group-data-copy-failed:block" />
   <span class="sr-only" role="status"></span>
 </button>
 

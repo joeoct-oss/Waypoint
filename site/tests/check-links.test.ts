@@ -100,6 +100,14 @@ test("An address inside a comment or a script is neither a link nor an anchor", 
   expect(broken).toEqual([{ page: "/", link: "#gone", reason: "no such anchor" }]);
 });
 
+test("A link after an element whose name only starts like a script is checked", () => {
+  const broken = check({
+    "/": '<script-note></script-note><a href="/missing/">Go</a><script>0</script>',
+  });
+
+  expect(broken).toEqual([{ page: "/", link: "/missing/", reason: "no such page" }]);
+});
+
 test("A link to a piece of text needs only the place it names beside it", () => {
   const broken = check({
     "/": '<a href="#:~:text=Start">Text</a><a href="#start:~:text=Start">Both</a><a href="#end:~:text=Start">Neither</a><h2 id="start"></h2>',

@@ -13,7 +13,8 @@ export interface ScannedPage {
 }
 
 /** A comment or a script, whose text is no part of the page, or else an element's opening tag. */
-const TAG = /<!--[^]*?-->|<(script|style)\b[^]*?<\/\1>|<([a-z][\w-]*)((?:"[^"]*"|[^">])*)>/g;
+const TAG =
+  /<!--[^]*?-->|<(script|style)(?=[\s/>])[^]*?<\/\1>|<([a-z][\w-]*)((?:"[^"]*"|[^">])*)>/g;
 const ID = /\sid="([^"]+)"/;
 const HREF = /\shref="([^"]*)"/;
 

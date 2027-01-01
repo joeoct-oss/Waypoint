@@ -1,0 +1,89 @@
+---
+//
+//  Blocks.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import { colourCode } from "@/code/swift";
+import Aside from "@/components/base/Aside.astro";
+import CodePanel from "@/components/code/CodePanel.astro";
+import CodeTokens from "@/components/code/CodeTokens.astro";
+import type { Block } from "@/docc";
+import { L10n } from "@/l10n";
+
+import Heading from "./Heading.astro";
+import Inline from "./Inline.astro";
+import Parameters from "./blocks/Parameters.astro";
+import Table from "./blocks/Table.astro";
+
+/** Paragraphs, headings, code, lists, notes and tables of a documentation page, in order. */
+interface Props {
+  blocks: Block[];
+}
+
+const list = "marker:text-ink-faint flex flex-col gap-2 pl-6";
+---
+
+{Astro.props.blocks.map((block) => {
+  switch (block.type) {
+    case "paragraph":
+      return (
+        <p>
+          <Inline content={block.content} />
+        </p>
+      );
+    case "heading":
+      return (
+        <Heading level={block.level} id={block.anchor}>
+          {block.text}
+        </Heading>
+      );
+    case "code":
+      return (
+        <CodePanel id={block.id} label={L10n.code[block.language]}>
+          <CodeTokens tokens={colourCode(block.code, block.language)} />
+        </CodePanel>
+      );
+    case "declaration":
+      return (
+        <CodePanel id={block.id} label={L10n.code.declaration}>
+          {block.declarations.map((tokens, place) => [
+            place > 0 && "\n\n",
+            <CodeTokens tokens={tokens} />,
+          ])}
+        </CodePanel>
+      );
+    case "list": {
+      const List = block.isOrdered ? "ol" : "ul";
+      return (
+        <List class:list={[list, block.isOrdered ? "list-decimal" : "list-disc"]}>
+          {block.items.map((item) => (
+            <li class="*:not-first:mt-2">
+              <Astro.self blocks={item} />
+            </li>
+          ))}
+        </List>
+      );
+    }
+    case "aside":
+      return (
+        <Aside style={block.style} label={block.label}>
+          <Astro.self blocks={block.content} />
+        </Aside>
+      );
+    case "table":
+      return <Table head={block.head} rows={block.rows} />;
+    case "parameters":
+      return <Parameters anchor={block.anchor} items={block.items} />;
+    case "mentions":
+      return (
+        <p class="text-ink-muted">
+          {L10n.docs.mentionedIn}{" "}
+          {block.pages.map((page, place) => [place > 0 && ", ", <Inline content={[page]} />])}
+        </p>
+      );
+  }
+})}

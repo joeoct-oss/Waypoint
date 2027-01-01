@@ -43,6 +43,7 @@ export const footer = {
 export const code = {
   copy: "Copy the code",
   copied: "Copied",
+  copyFailed: "Couldn't copy",
   swift: "Swift",
   text: "Text",
   declaration: "Declaration",

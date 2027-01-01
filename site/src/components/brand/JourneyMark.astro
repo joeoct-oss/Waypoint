@@ -29,7 +29,7 @@ const { label, isAnimated = false, class: className } = Astro.props;
   viewBox="0 0 64 64"
   role="img"
   aria-label={label}
-  data-animated={isAnimated}
+  data-animated={isAnimated || undefined}
 >
   <defs>
     <mask id="journey-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">

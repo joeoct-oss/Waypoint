@@ -1,0 +1,4 @@
+waypoint: push ProductRoute stack=ShopFlow depth=2 from=CartView.swift:42
+waypoint: popTo CartRoute recovered routeNotInPath by=popToRoot
+waypoint: present CheckoutFlow style=sheet from=CartView.swift:58
+waypoint: finish CheckoutFlow result=paid

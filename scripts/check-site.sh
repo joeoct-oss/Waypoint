@@ -8,7 +8,7 @@
 #
 # Checks the website's own code in the site folder: its types, its layout and its unit tests.
 # It builds no page, so it needs no DocC archive and no Swift, only the Node.js that
-# site/package.json names.
+# site/package.json names. scripts/build-docs.sh builds the pages and checks their links.
 #
 # Usage: scripts/check-site.sh
 # CI runs it in its fast checks.

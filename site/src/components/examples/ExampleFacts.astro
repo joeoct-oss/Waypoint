@@ -1,0 +1,69 @@
+---
+//
+//  ExampleFacts.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Button from "@/components/base/Button.astro";
+import Label from "@/components/base/Label.astro";
+import { exampleArticles, exampleFlows, type ExampleFlow } from "@/config/examples";
+import { site } from "@/config/site";
+import { pageHref } from "@/docc";
+import { L10n } from "@/l10n";
+
+/**
+ * The facts beside an example: where it runs, what it builds on and where its code lives.
+ * They are part of the example, so on a narrower screen they move under the text.
+ */
+interface Props {
+  flow: ExampleFlow;
+}
+
+const { flow } = Astro.props;
+const { examples } = L10n;
+const before = exampleFlows[flow.number - 2];
+const term = "text-ink-faint text-note mt-2";
+---
+
+<aside class="w-60 flex-none max-lg:w-full max-lg:max-w-reading">
+  <div class="border-hairline bg-surface text-compact leading-small top-sticky sticky flex flex-col gap-4 rounded-lg border p-5">
+    <Label>{examples.about}</Label>
+    <dl class="flex flex-col gap-1">
+      <dt class={term}>{examples.runsIn}</dt>
+      <dd>{examples.runsInValue}</dd>
+      <dt class={term}>{examples.buildsOn}</dt>
+      <dd>
+        {before ? (
+          <a href={before.href} class="text-link-underlined">
+            {examples.flows[before.slug].title}
+          </a>
+        ) : (
+          examples.buildsOnNothing
+        )}
+      </dd>
+      <dt class={term}>{examples.source}</dt>
+      <dd>
+        <a href={pageHref(exampleArticles.swiftui)} class="text-link-underlined">
+          {examples.sourceSwiftui}
+        </a>
+      </dd>
+      <dd>
+        <a href={pageHref(exampleArticles.uikit)} class="text-link-underlined">
+          {examples.sourceUikit}
+        </a>
+      </dd>
+    </dl>
+    <Button
+      href={site.exampleApp}
+      variant="secondary"
+      size="small"
+      icon="external"
+      class="text-center whitespace-normal"
+    >
+      {examples.openRepository}
+    </Button>
+  </div>
+</aside>
