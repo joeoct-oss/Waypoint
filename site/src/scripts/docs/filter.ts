@@ -29,8 +29,18 @@ const status = find("filter-status");
 
 let pages: Promise<FilterPage[]> | undefined;
 
+async function fetchPages(): Promise<FilterPage[]> {
+  const reply = await fetch("/documentation/filter.json");
+  if (!reply.ok) throw new Error(`The list of pages answered ${reply.status}.`);
+  return reply.json();
+}
+
+/** Returns the list of pages, read once. A read that fails is tried again the next time. */
 function loadPages(): Promise<FilterPage[]> {
-  pages ??= fetch("/documentation/filter.json").then((reply) => (reply.ok ? reply.json() : []));
+  pages ??= fetchPages().catch((error: unknown) => {
+    pages = undefined;
+    throw error;
+  });
   return pages;
 }
 
@@ -55,18 +65,21 @@ function matches(all: FilterPage[], query: string): FilterPage[] {
   return [...starts, ...holds].map((place) => place.page);
 }
 
+/** Shows the navigator's tree, and nothing of a filter. */
+function showTree(): void {
+  if (tree) tree.hidden = false;
+  if (results) results.hidden = true;
+  if (empty) empty.hidden = true;
+  if (status) status.textContent = "";
+}
+
 const typed = () => input?.value.trim() ?? "";
 
 async function filter(): Promise<void> {
   if (!tree || !results || !empty || !emptyTitle || !status) return;
   const query = typed().toLowerCase();
-  tree.hidden = query !== "";
-  if (!query) {
-    results.hidden = true;
-    empty.hidden = true;
-    status.textContent = "";
-    return;
-  }
+  if (!query) return showTree();
+  tree.hidden = true;
   const found = matches(await loadPages(), query);
   // The reader typed on while the list was loading: the later call shows its own results.
   if (query !== typed().toLowerCase()) return;
@@ -80,9 +93,7 @@ async function filter(): Promise<void> {
 
 /** Filters now. A list that can't be read leaves nothing to show, which the tree covers. */
 function filterNow(): void {
-  filter().catch(() => {
-    if (tree) tree.hidden = false;
-  });
+  filter().catch(showTree);
 }
 
 if (input) {
