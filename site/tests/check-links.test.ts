@@ -10,6 +10,7 @@ import { expect, test } from "vitest";
 
 import { brokenLinks } from "../integrations/links/broken";
 import { scanPage } from "../integrations/links/scan";
+import { linkErrors } from "./support/built-site";
 
 const origin = "https://example.test";
 
@@ -89,4 +90,48 @@ test("A link that leaves the site is not checked", () => {
   });
 
   expect(broken).toEqual([]);
+});
+
+test("An address inside a comment or a script is neither a link nor an anchor", () => {
+  const broken = check({
+    "/": '<a href="#gone">Go</a><!-- <p id="gone"></p><a href="/old/">Old</a> --><script>`<p id="gone"><a href="/new/">`</script>',
+  });
+
+  expect(broken).toEqual([{ page: "/", link: "#gone", reason: "no such anchor" }]);
+});
+
+test("A link to a piece of text needs only the place it names beside it", () => {
+  const broken = check({
+    "/": '<a href="#:~:text=Start">Text</a><a href="#start:~:text=Start">Both</a><a href="#end:~:text=Start">Neither</a><h2 id="start"></h2>',
+  });
+
+  expect(broken).toEqual([{ page: "/", link: "#end:~:text=Start", reason: "no such anchor" }]);
+});
+
+test("A folder's index is found by the folder's address and by its own", async () => {
+  const errors = await linkErrors({
+    "index.html":
+      '<a href="/guide/#start">Guide</a><a href="/guide/index.html#start">File</a><a href="/guide/index.html#end">End</a>',
+    "guide/index.html": '<h2 id="start"></h2>',
+  });
+
+  expect(errors).toEqual(["/: /guide/index.html#end (no such anchor)"]);
+});
+
+test("A page whose name only ends like an index is found by its whole name", async () => {
+  const errors = await linkErrors({
+    "index.html": '<a href="/myindex.html#start">Mine</a><a href="/my#start">Cut</a>',
+    "myindex.html": '<h2 id="start"></h2>',
+  });
+
+  expect(errors).toEqual(["/: /my#start (no such page)"]);
+});
+
+test("A percent sign in a file's name is part of the name", async () => {
+  const errors = await linkErrors({
+    "index.html": '<a href="/a%2520b.pdf">Right</a><a href="/a%20b.pdf">Wrong</a>',
+    "a%20b.pdf": "",
+  });
+
+  expect(errors).toEqual(["/: /a%20b.pdf (no such page)"]);
 });

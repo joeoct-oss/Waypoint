@@ -8,7 +8,7 @@
 
 import type { CodeColour, CodeToken } from "@/code/swift";
 
-import { pageHref } from "../links";
+import { referenceHref } from "../links";
 import type { Block } from "../model";
 import type { RawSection, RawToken } from "../raw";
 import { resolveBlocks } from "./blocks";
@@ -26,8 +26,10 @@ const tokenColours: Record<string, CodeColour> = {
 
 /** Returns one piece of a declaration, coloured, and linked when it names a type here. */
 function resolveToken(token: RawToken, context: PageContext): CodeToken {
-  const url = token.identifier ? context.reference(token.identifier).url : undefined;
-  if (url) return { text: token.text, colour: "type", href: pageHref(url) };
+  const target = token.identifier ? context.reference(token.identifier) : undefined;
+  if (target?.url) {
+    return { text: token.text, colour: "type", href: referenceHref(target.type, target.url) };
+  }
   const colour = tokenColours[token.kind];
   return colour ? { text: token.text, colour } : { text: token.text };
 }
@@ -46,7 +48,7 @@ function resolveSection(section: RawSection, context: PageContext): Block[] {
         name: each.name,
         content: resolveBlocks(each.content, context),
       }));
-      return [{ type: "parameters", anchor: "parameters", items }];
+      return [{ type: "parameters", anchor: context.anchors.take("parameters"), items }];
     }
     case "mentions": {
       const pages = (section.mentions ?? []).map((each) => resolveMention(each, context));

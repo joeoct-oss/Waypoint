@@ -13,10 +13,9 @@ import { ancestors, moduleOf, type Entry } from "../entries";
 import { signOf } from "../kinds";
 import { DOCS_ROOT, pageHref } from "../links";
 import type { Crumb, DocPage } from "../model";
-import { Anchors } from "./anchors";
 import { resolveBlocks } from "./blocks";
 import { PageContext } from "./context";
-import { headingsIn, mainHeadings } from "./headings";
+import { mainHeadings } from "./headings";
 import { plainText, resolveInline } from "./inline";
 import { resolveBody } from "./sections";
 import { resolveTopicSections } from "./topics";
@@ -40,12 +39,8 @@ export function resolvePage(archive: Archive, path: string): DocPage {
   const isSymbol = metadata.role === "symbol";
   const moduleTitle = moduleOf(entry).title;
   const abstract = resolveInline(raw.abstract ?? [], context);
-  const blocks = resolveBody(context);
-  const anchors = new Anchors(headingsIn(blocks).map((heading) => heading.anchor));
-  const body = blocks.map((block) =>
-    block.type === "parameters" ? { ...block, anchor: anchors.take(block.anchor) } : block,
-  );
-  const sections = resolveTopicSections(context, anchors);
+  const body = resolveBody(context);
+  const sections = resolveTopicSections(context);
   const platforms = metadata.platforms ?? [];
   const twin = archive.twins.get(path);
   return {

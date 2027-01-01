@@ -6,21 +6,25 @@
 //  Copyright © 2026 Yousef Mohamed. MIT License.
 //
 
-import { pageHref } from "../links";
+import { referenceHref } from "../links";
 import type { Inline } from "../model";
 import type { RawInline } from "../raw";
 import type { PageContext } from "./context";
 
-/** Returns a mention of a page in a sentence: a symbol in the code font, a page by title. */
-function resolveMention(identifier: string, context: PageContext): Inline {
+/**
+ * Returns a mention of a page in a sentence: a symbol in the code font, a page by title.
+ *
+ * @param label The link's own words, which stand in place of either.
+ */
+function resolveMention(identifier: string, context: PageContext, label?: string): Inline {
   const target = context.reference(identifier);
   if (target.type === "unresolvable" || !target.url) {
-    return { type: "mention", title: target.title, isCode: true };
+    return { type: "mention", title: label ?? target.title, isCode: label === undefined };
   }
   // A module's name reads as a name, not as code.
-  const isCode = target.kind === "symbol" && target.role === "symbol";
-  const href = target.type === "link" ? target.url : pageHref(target.url);
-  return { type: "mention", title: target.title, href, isCode };
+  const isCode = label === undefined && target.kind === "symbol" && target.role === "symbol";
+  const href = referenceHref(target.type, target.url);
+  return { type: "mention", title: label ?? target.title, href, isCode };
 }
 
 /** Returns a run of text with its code, emphasis and links. */
@@ -35,7 +39,7 @@ export function resolveInline(items: RawInline[], context: PageContext): Inline[
       case "emphasis":
         return { type: item.type, content: resolveInline(item.inlineContent ?? [], context) };
       case "reference":
-        return resolveMention(item.identifier ?? "", context);
+        return resolveMention(item.identifier ?? "", context, item.overridingTitle);
       default:
         throw context.fail(`unknown text of kind ${item.type}`);
     }

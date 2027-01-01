@@ -12,8 +12,10 @@ export interface ScannedPage {
   links: Set<string>;
 }
 
-const ANCHOR = /\sid="([^"]+)"/g;
-const LINK = /<a\s[^>]*?(?<=\s)href="([^"]*)"/g;
+/** A comment or a script, whose text is no part of the page, or else an element's opening tag. */
+const TAG = /<!--[^]*?-->|<(script|style)\b[^]*?<\/\1>|<([a-z][\w-]*)((?:"[^"]*"|[^">])*)>/g;
+const ID = /\sid="([^"]+)"/;
+const HREF = /\shref="([^"]*)"/;
 
 /** The characters the build writes as a code inside an attribute. */
 const CODES: Record<string, string> = { "&amp;": "&", "&#38;": "&", "&quot;": '"', "&#34;": '"' };
@@ -30,8 +32,12 @@ function valueOf(match: RegExpMatchArray): string {
 
 /** Returns the anchors and the links of a page, read from its HTML as the build wrote it. */
 export function scanPage(html: string): ScannedPage {
-  return {
-    anchors: new Set([...html.matchAll(ANCHOR)].map(valueOf)),
-    links: new Set([...html.matchAll(LINK)].map(valueOf)),
-  };
+  const page: ScannedPage = { anchors: new Set(), links: new Set() };
+  for (const [, , name, attributes = ""] of html.matchAll(TAG)) {
+    const id = ID.exec(attributes);
+    if (id) page.anchors.add(valueOf(id));
+    const href = name === "a" ? HREF.exec(attributes) : null;
+    if (href) page.links.add(valueOf(href));
+  }
+  return page;
 }

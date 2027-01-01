@@ -18,6 +18,6 @@ export const notFound = {
   cards: {
     routes: { title: "Routes", text: "The first guide" },
     tutorials: { title: "Tutorials", text: "Build it step by step" },
-    examples: { title: "Examples", text: "Five finished flows" },
+    examples: { title: "Examples", text: "Five example flows" },
   },
 };

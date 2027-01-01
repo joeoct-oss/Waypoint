@@ -34,7 +34,7 @@ function target(link: string, page: string, origin: string): URL | undefined {
 }
 
 /** Returns text of an address with its percent codes read; text that holds no valid code stays. */
-export function decoded(text: string): string {
+function decoded(text: string): string {
   try {
     return decodeURIComponent(text);
   } catch {
@@ -42,8 +42,12 @@ export function decoded(text: string): string {
   }
 }
 
-/** Says whether a page has the place a fragment names, looked up the way a browser does. */
-function hasAnchor(anchors: Set<string>, fragment: string): boolean {
+/**
+ * Says whether a page has the place a link's hash names, looked up the way a browser does. What
+ * follows `:~:` is for the browser, such as a piece of text to mark, and names no place.
+ */
+function hasAnchor(anchors: Set<string>, hash: string): boolean {
+  const [fragment = ""] = hash.slice(1).split(":~:", 1);
   if (fragment === "" || anchors.has(fragment) || anchors.has(decoded(fragment))) return true;
   return fragment.toLowerCase() === "top";
 }
@@ -61,7 +65,7 @@ export function brokenLinks(page: string, links: Iterable<string>, site: SiteMap
     const anchors = site.anchors.get(address);
     if (!anchors && !site.files.has(address)) {
       broken.push({ page, link, reason: "no such page" });
-    } else if (anchors && !hasAnchor(anchors, url.hash.slice(1))) {
+    } else if (anchors && !hasAnchor(anchors, url.hash)) {
       broken.push({ page, link, reason: "no such anchor" });
     }
   }

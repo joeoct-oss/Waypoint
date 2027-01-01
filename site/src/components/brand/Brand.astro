@@ -1,0 +1,35 @@
+---
+//
+//  Brand.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import { routes, site } from "@/config/site";
+
+import Mark from "./Mark.astro";
+
+/** The mark and the site's name, as a link to the start page. */
+interface Props {
+  /** Tells this mark's drawing from another one on the same page. */
+  id: string;
+  class?: string;
+  "aria-label"?: string;
+}
+
+const { id, class: className, ...rest } = Astro.props;
+---
+
+<a
+  href={routes.home}
+  class:list={[
+    "min-h-tap font-display text-subheading text-heading tracking-heading flex items-center gap-3 font-semibold",
+    className,
+  ]}
+  {...rest}
+>
+  <Mark id={id} />
+  {site.name}
+</a>

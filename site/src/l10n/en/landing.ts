@@ -73,7 +73,7 @@ export const landing = {
   learn: {
     eyebrow: "Learn it",
     title: "Two ways in",
-    lead: "Read the guides from the first route on, or open a finished flow and read how it is built.",
+    lead: "Read the guides from the first route on, or open an example flow and read its code.",
     tutorials: {
       label: "Tutorials",
       title: "Push your first route",

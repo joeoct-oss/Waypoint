@@ -15,8 +15,9 @@
 #    (.editorconfig), the script checks of scripts/test-linux.sh (--checks-only; it gets
 #    PRIVATE_NAMES for the public text check), the coordinator size limit, lint (swift-format,
 #    SwiftLint and the stored defaults check, through scripts/lint.sh), dependency review when the
-#    Swift packages or the CI tool pins changed, and which of the later legs the change needs
-#    (scripts/ci-legs.py).
+#    Swift packages, the website's npm packages or the CI tool pins changed, which of the later
+#    legs the change needs (scripts/ci-legs.py), and last the website's own checks
+#    (scripts/check-site.sh), which don't run when dependency review failed or in the merge queue.
 # 2. "Build all targets": every target compiles, test targets included, with warnings as errors
 #    and no tests, on Linux and on macOS side by side, before anything slower starts.
 #    - "Build every target on Linux": `swift build --build-tests` for the whole package, so every

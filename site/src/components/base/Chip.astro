@@ -1,0 +1,30 @@
+---
+//
+//  Chip.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+/** A small fact in a pill, such as a tag or the system a symbol runs on. */
+interface Props {
+  tone?: keyof typeof tones;
+}
+
+const tones = {
+  regular: "border-line text-ink-muted",
+  planned: "bg-aurora-wash text-aurora border-transparent",
+};
+
+const { tone = "regular" } = Astro.props;
+---
+
+<span
+  class:list={[
+    "text-label leading-small rounded-full border px-3 py-1 font-mono tracking-normal whitespace-nowrap",
+    tones[tone],
+  ]}
+>
+  <slot />
+</span>

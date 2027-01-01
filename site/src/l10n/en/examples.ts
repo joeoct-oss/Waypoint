@@ -11,7 +11,7 @@ export const examples = {
   title: "Five flows from the example app",
   lead: "Login, tabs, a detail push, a sheet and a deep link, in one small shop app. They build on each other, and each page shows the whole code.",
   description:
-    "Five navigation flows built with Waypoint in SwiftUI and UIKit: login then tabs, one stack per tab, a detail push, a sheet that returns a result, and a deep link.",
+    "Five draft navigation flows for Waypoint in SwiftUI and UIKit: login then tabs, one stack per tab, a detail push, a sheet that returns a result, and a deep link.",
   filtersLabel: "Show flows about",
   all: "All",
   /** The count beside the filters, which a screen reader hears when it changes. */
@@ -19,6 +19,9 @@ export const examples = {
   count: "{count} flows",
   empty: "No flow is about this yet.",
   showAll: "Show all flows",
+  draftLabel: "Draft",
+  draft:
+    "Part of the API these flows use is planned, not built yet, and can still change. The guides say what is built.",
   noteLabel: "Note",
   note: "The app is called Orbit Shop and lives in the package repository. Every flow has a SwiftUI and a UIKit version that share the same coordinators.",
   flow: (number: number) => `Flow ${number}`,

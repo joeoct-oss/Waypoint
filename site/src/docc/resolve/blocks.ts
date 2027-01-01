@@ -28,13 +28,21 @@ function resolveAside(block: RawBlock, context: PageContext): Block {
   };
 }
 
+/** Returns the text of one block of a table's cell, which can hold nothing but paragraphs. */
+function resolveCellText(block: RawBlock, context: PageContext): Inline[] {
+  if (block.type !== "paragraph") {
+    throw context.fail(`unknown content of kind ${block.type} in a table`);
+  }
+  return resolveInline(block.inlineContent ?? [], context);
+}
+
 /** Returns a table whose first row names its columns. */
 function resolveTable(block: RawBlock, context: PageContext): Block {
   const space: Inline = { type: "text", text: " " };
   const cell = (blocks: RawBlock[]) =>
     blocks.flatMap((each, place) => [
       ...(place > 0 ? [space] : []),
-      ...resolveInline(each.inlineContent ?? [], context),
+      ...resolveCellText(each, context),
     ]);
   const [head = [], ...rows] = (block.rows ?? []).map((row) => row.map(cell));
   return { type: "table", head, rows };

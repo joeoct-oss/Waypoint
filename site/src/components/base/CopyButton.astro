@@ -1,0 +1,37 @@
+---
+//
+//  CopyButton.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import { L10n } from "@/l10n";
+
+import Icon from "./Icon.astro";
+
+/** Copies the text of the element with the id `target`, and says so when it has. */
+interface Props {
+  target: string;
+  label?: string;
+}
+
+const { target, label = L10n.code.copy } = Astro.props;
+---
+
+<button
+  type="button"
+  class="group size-tap text-ink-muted speed-instant hover:text-heading unscripted:hidden grid flex-none place-items-center rounded-sm transition-colors"
+  data-copy-target={target}
+  data-copied-label={L10n.code.copied}
+  aria-label={label}
+>
+  <Icon name="copy" class="group-data-copied:hidden" />
+  <Icon name="check" class="text-accent hidden group-data-copied:block" />
+  <span class="sr-only" role="status"></span>
+</button>
+
+<script>
+  import "@/scripts/copy";
+</script>

@@ -1,0 +1,36 @@
+---
+//
+//  AppearanceSwitch.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+import Icon from "@/components/base/Icon.astro";
+import RoundButton from "@/components/base/RoundButton.astro";
+import { L10n } from "@/l10n";
+
+/** The bar's switch between night and day: a moon by night, a sun by day. */
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+const { switchToDay, switchToNight } = L10n.topBar;
+---
+
+<RoundButton
+  class:list={["unscripted:hidden", className]}
+  aria-label={switchToDay}
+  data-appearance-switch
+  data-label-day={switchToDay}
+  data-label-night={switchToNight}
+>
+  <Icon name="moon" class="day:hidden" />
+  <Icon name="sun" class="day:block hidden" />
+</RoundButton>
+
+<script>
+  import "@/scripts/appearance";
+</script>

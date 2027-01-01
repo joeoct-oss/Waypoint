@@ -17,6 +17,8 @@ export interface RawInline {
   text?: string;
   code?: string;
   identifier?: string;
+  /** The words a link was written with, when they aren't its page's title. */
+  overridingTitle?: string;
   inlineContent?: RawInline[];
 }
 

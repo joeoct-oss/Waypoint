@@ -1,0 +1,39 @@
+---
+//
+//  Tab.astro
+//  Waypoint website
+//
+//  Created by Yousef Mohamed <youseef.elserwey@gmail.com>.
+//  Copyright © 2026 Yousef Mohamed. MIT License.
+//
+
+/** One tab of a list with `role="tablist"`; scripts/tabs.ts shows the panel it names. */
+interface Props {
+  id: string;
+  /** The id of the panel the tab shows. */
+  panel: string;
+  isSelected?: boolean;
+}
+
+const { id, panel, isSelected = false } = Astro.props;
+---
+
+<button
+  type="button"
+  role="tab"
+  id={id}
+  class:list={[
+    "min-h-tap text-ink-muted text-compact rounded-sm px-4 font-medium",
+    "speed-quick hover:text-heading transition-colors",
+    "aria-selected:bg-selected aria-selected:text-on-selected",
+  ]}
+  aria-controls={panel}
+  aria-selected={isSelected}
+  tabindex={isSelected ? undefined : -1}
+>
+  <slot />
+</button>
+
+<script>
+  import "@/scripts/tabs";
+</script>
