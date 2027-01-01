@@ -77,10 +77,10 @@ struct FallbackTests {
         let changes = Spy<Void, Void>()
         countStateChanges(of: router, into: changes)
 
-        let outcome = router.transaction {
-            $0.push(ProductRoute(id: 2))
-            $0.popTo(SettingsRoute(), else: .popToRoot)
-            $0.push(ProductRoute(id: 3))
+        let outcome = router.transaction { transaction in
+            transaction.push(ProductRoute(id: 2))
+            transaction.popTo(SettingsRoute(), else: .popToRoot)
+            transaction.push(ProductRoute(id: 3))
         }
 
         #expect(outcome.description == "recovered routeNotInPath by=popToRoot")
