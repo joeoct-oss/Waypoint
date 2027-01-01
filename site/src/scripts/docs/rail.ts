@@ -18,7 +18,8 @@ function mark(): void {
   const line = window.innerHeight / 3;
   const current = headings.findLastIndex((heading) => heading!.getBoundingClientRect().top <= line);
   links.forEach((link, place) => {
-    link.toggleAttribute("aria-current", place === Math.max(current, 0));
+    if (place === Math.max(current, 0)) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
   });
 }
 

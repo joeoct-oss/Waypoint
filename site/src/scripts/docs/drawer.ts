@@ -17,13 +17,18 @@ const backdrop = document.querySelector<HTMLElement>("[data-navigator-backdrop]"
 
 const isOpen = () => navigator?.hasAttribute("data-open") ?? false;
 
-/** Opens or shuts the drawer, and moves the focus to where the reader goes on from. */
-export function setDrawer(open: boolean): void {
+/** Opens or shuts the drawer, and leaves the focus where it is. */
+function setOpen(open: boolean): void {
   if (!navigator || !browse || !backdrop) return;
   navigator.toggleAttribute("data-open", open);
   backdrop.hidden = !open;
   document.documentElement.classList.toggle("overflow-hidden", open);
   browse.setAttribute("aria-expanded", String(open));
+}
+
+/** Opens or shuts the drawer, and moves the focus to where the reader goes on from. */
+export function setDrawer(open: boolean): void {
+  setOpen(open);
   (open ? close : browse)?.focus();
 }
 
@@ -39,6 +44,10 @@ document.addEventListener("keydown", (press) => {
   if (press.key === "Escape" && isOpen()) setDrawer(false);
 });
 // The wide layout has no drawer, so a window made wide shuts it.
+// The drawer covers the page, so it shuts when the keyboard moves on to what is under it.
+navigator?.addEventListener("focusout", ({ relatedTarget }) => {
+  if (isOpen() && relatedTarget && !navigator.contains(relatedTarget as Node)) setOpen(false);
+});
 wideLayout.addEventListener("change", () => {
   if (isOpen()) setDrawer(false);
 });
