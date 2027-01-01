@@ -35,6 +35,10 @@ if (bar && button && menu) {
       button.focus();
     }
   });
+  // The panel covers the page, so it closes when the keyboard moves on to what is under it.
+  bar.addEventListener("focusout", ({ relatedTarget }) => {
+    if (isOpen() && relatedTarget && !bar.contains(relatedTarget as Node)) setOpen(false);
+  });
   // The wide layout has no panel, so a window made wide closes it.
   wideLayout.addEventListener("change", () => setOpen(false));
 

@@ -8,6 +8,9 @@
 
 /** Sections marked `reveal` show once, when a third of them is in view. */
 
+/** How much of a section is in view when it shows. */
+const SHOWN_AT = 0.3;
+
 const sections = document.querySelectorAll(".reveal");
 const lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -16,12 +19,12 @@ if (lessMotion) {
 } else {
   const watcher = new IntersectionObserver(
     (entries) => {
-      for (const entry of entries.filter((each) => each.isIntersecting)) {
+      for (const entry of entries.filter((each) => each.intersectionRatio >= SHOWN_AT)) {
         entry.target.classList.add("is-shown");
         watcher.unobserve(entry.target);
       }
     },
-    { threshold: 0.3 },
+    { threshold: SHOWN_AT },
   );
   for (const section of sections) watcher.observe(section);
 }
