@@ -14,9 +14,10 @@ const SHOWN_AT = 0.3;
 /** How much of a section comes into view between two looks at it: one part in a hundred. */
 const LOOKS = Array.from({ length: 101 }, (_, part) => part / 100);
 
-function isInView({ boundingClientRect, intersectionRect }: IntersectionObserverEntry): boolean {
+function isInView(entry: IntersectionObserverEntry): boolean {
+  const { isIntersecting, boundingClientRect, intersectionRect } = entry;
   const whole = Math.min(boundingClientRect.height, window.innerHeight);
-  return intersectionRect.height >= whole * SHOWN_AT;
+  return isIntersecting && intersectionRect.height >= whole * SHOWN_AT;
 }
 
 const sections = document.querySelectorAll(".reveal");
