@@ -77,10 +77,15 @@ struct FallbackTests {
         let changes = Spy<Void, Void>()
         countStateChanges(of: router, into: changes)
 
-        let outcome = router.popTo(SettingsRoute(), else: .popToRoot)
+        let outcome = router.transaction {
+            $0.push(ProductRoute(id: 2))
+            $0.popTo(SettingsRoute(), else: .popToRoot)
+            $0.push(ProductRoute(id: 3))
+        }
 
         #expect(outcome.description == "recovered routeNotInPath by=popToRoot")
-        #expect(router.state.path.isEmpty)
+        let expectedPath = [AnyRoute(ProductRoute(id: 3))]
+        #expect(router.state.path == expectedPath)
         #expect(oneCallChanges.wasCalled)
         #expect(changes.callCount == oneCallChanges.callCount)
     }
