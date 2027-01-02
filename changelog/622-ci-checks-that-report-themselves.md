@@ -1,6 +1,6 @@
 ### Added
 
-- For contributors: CI reports more by itself. The **Nightly Apple checks** (`nightly-apple.yml`) test `main` on Apple's platforms every night and keep one issue open while they fail, **Flaky tests** (`flaky-tests.yml`) files an issue for a UI test that passes only on its retry, and **Mark conflicts** (`mark-conflicts.yml`) labels each open pull request that conflicts with `main` `conflict`, until it merges cleanly again.
+- For contributors: CI reports more by itself. The **Nightly Apple checks** (`nightly-apple.yml`) test `main` on Apple's platforms every night, start the jobs GitHub had no Mac for again, and keep one issue open while they fail, **Flaky tests** (`flaky-tests.yml`) files an issue for a UI test that passes only on its retry, and **Mark conflicts** (`mark-conflicts.yml`) labels each open pull request that conflicts with `main` `conflict`, until it merges cleanly again.
 
 ### Changed
 
