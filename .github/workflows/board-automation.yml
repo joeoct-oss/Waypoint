@@ -27,7 +27,8 @@ jobs:
   move-item:
     name: Move the pull request to its column
     if: vars.BOARD_AUTOMATION == 'true' && github.event.pull_request.user.login != 'dependabot[bot]'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       # GraphQL directly: actions/add-to-project makes a draft card instead when the PR's owner
       # (the org) isn't the board's owner (the user), and `gh project` asks for extra token scopes.
