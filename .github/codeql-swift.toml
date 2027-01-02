@@ -5,8 +5,15 @@
 
 # The package's sources, the test-support target (a regular target in Package.swift, so the
 # scan's build compiles it) and the manifests. The example app isn't scanned until CodeQL reads
-# Swift 6.4 (codeql-swift.yml says why), so a change to Example/ alone reuses main's result.
+# Swift 6.4 (see `xcode` below), so a change to Example/ alone reuses main's result.
 swift_paths = '^(Sources/|Tests/WaypointTestSupport/|Package\.swift$|Package\.resolved$)'
 # The DocC catalogs (Sources/<module>/<module>.docc): SwiftPM compiles nothing in them, so a change
 # to them alone reuses main's Swift result.
 ignored_paths = '^Sources/.*\.docc/'
+
+# The macOS runner and the Xcode that compile the package for the scan: not the Xcode 27.2 the
+# checks use, since CodeQL reads Swift up to 6.3, and the package's tools version is 6.2. The
+# example app isn't scanned: it doesn't build with Swift 6.3, whose isolation checks reject
+# conformances Swift 6.4 accepts. It joins the scan once CodeQL reads Swift 6.4.
+runner = 'macos-26'
+xcode = '/Applications/Xcode_26.6.app'
